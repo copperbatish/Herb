@@ -32,7 +32,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font:14px/1.45 sy
 </style></head>
 <body>
 <iframe id="f" allow="fullscreen; gamepad; autoplay; clipboard-read; clipboard-write; pointer-lock; microphone; camera; encrypted-media; picture-in-picture" allowfullscreen></iframe>
-<div id="tip"><div class="r"><img id="tipi" alt=""><div><b>Add this app to your Home Screen</b><br>Tap <b>Share</b> &#x2191;, then <b>More</b> &hellip; if needed, then <b>Add to Home Screen</b> and <b>Add</b>. It opens full screen, through the proxy.</div></div><button id="tipok">Got it</button></div>
+<div id="tip"><div class="r"><img id="tipi" alt=""><div><b>Add this app to your Home Screen</b><br>Tap <b>Share</b> &#x2191;, then <b>More</b> &hellip; if needed, then <b>Add to Home Screen</b> and <b>Add</b>. It opens full screen like a real app, through the proxy.</div></div><button id="tipok">Got it</button></div>
 <div id="err"></div>
 <script>
 (function () {
@@ -40,7 +40,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font:14px/1.45 sy
   var PAGES = { homestore: '/apps/homestore.html', gfn: '/apps/cloud.html?site=geforcenow', xbox: '/apps/cloud.html?site=xbox' };   // Herb pages that can be home-screen apps
   var standalone = false; try { standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch (e) {}
   var cl = /^[a-z]{2,20}$/.test(q.get('clone') || '') ? '&clone=' + q.get('clone') : '';   // a plant clone's shortcut keeps its look
-  if (u && /^https?:\/\//i.test(u)) f.src = '/apps/browser.html?app=1' + cl + '&url=' + encodeURIComponent(u);   // address bar + Share, no tabs
+  if (u && /^https?:\/\//i.test(u)) f.src = '/apps/browser.html?bare=1' + cl + '&url=' + encodeURIComponent(u);   // just the site, full screen, like a real app
   else if (g && /^[^\/\\]+\.html$/i.test(g)) f.src = '/games/' + encodeURIComponent(g);
   else if (a && PAGES[a]) f.src = PAGES[a];
   else { var e = document.getElementById('err'); e.style.display = 'flex'; e.textContent = 'This shortcut is missing its website or game.'; }

@@ -33,6 +33,17 @@
     if (window.HerbConfig && HerbConfig.single && HerbConfig.pageHost) return Promise.resolve(HerbConfig.pageHost()).then(function (h) { return h || location.origin; });
     return Promise.resolve(location.origin);
   }
+  // Herb itself opened from the Home Screen on iPad/iPhone (no Safari around it)
+  function iosApp() {
+    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var sa = navigator.standalone === true; try { sa = sa || matchMedia('(display-mode: standalone)').matches || (window.top !== window && window.top.navigator.standalone === true); } catch (e) {}
+    return ios && sa;
+  }
+  // iOS 17+: x-safari-https://… opens the address in the Safari app
+  function toSafari(u) {
+    var x = 'x-safari-' + u, a = document.createElement('a'); a.href = x; a.target = '_top'; a.rel = 'noopener'; document.body.appendChild(a);
+    try { a.click(); } catch (e) { try { window.open(x, '_blank'); } catch (e2) {} } setTimeout(function () { a.remove(); }, 1000);
+  }
   function open(o) {
     o = o || {}; var name = String(o.name || 'App').slice(0, 40), icon = null;
     var base = null; hostBase().then(function (b) { base = b; });
@@ -64,18 +75,21 @@
     function close() { back.remove(); }
     q('.cancel').onclick = close; back.addEventListener('pointerdown', function (e) { if (e.target === back) close(); });
     // Add to Home Screen only exists in Safari's own Share menu (a website's share sheet doesn't have it), so the app opens in the browser first
-    q('.hsc-note').innerHTML = '<ol class="hsc-steps"><li>Tap <b>Open in browser</b> below.</li><li>In Safari, tap <b>Share</b> <span class="k">\u2191</span>.</li><li>Tap <b>More</b> <span class="k">\u2026</span> if you don\u2019t see the next step.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>';
-    q('.go').textContent = 'Open in browser';
+    q('.hsc-note').innerHTML = '<ol class="hsc-steps"><li>Tap <b>Open in Safari</b> below.</li><li>In Safari, tap <b>Share</b> <span class="k">\u2191</span>.</li><li>Tap <b>More</b> <span class="k">\u2026</span> if you don\u2019t see the next step.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>';
+    q('.go').textContent = 'Open in Safari';
     var canShare = false;
     if (!canShare) q('.go').onclick = function () {
       var n = nm.value.trim() || name, w = null;
+      // Herb running as a home-screen app: a new window would open in iOS's in-app viewer (no Add to Home Screen), so hand the page to Safari itself
+      if (iosApp() && base) { toSafari(base + appPath(o, n)); close(); return; }
       try { w = window.open('', '_blank'); } catch (e) {}   // open now, while the click still counts (popup blockers)
       hostBase().then(function (base) {
-        var u = base + '/apps/app.html?' + (o.kind === 'game' ? 'g=' + encodeURIComponent(o.file) : o.kind === 'page' ? 'a=' + encodeURIComponent(o.page) : 'u=' + encodeURIComponent(o.url)) + '&n=' + encodeURIComponent(n) + '#i=' + encodeURIComponent(icon || '');
+        var u = base + appPath(o, n);
         if (w) { w.location.href = u; close(); }
         else { q('.err').innerHTML = 'Your browser blocked the new tab. <a target="_blank" rel="noopener">Open it here</a>.'; q('.err a').href = u; }
       });
     };
+    function appPath(o, n) { return '/apps/app.html?' + (o.kind === 'game' ? 'g=' + encodeURIComponent(o.file) : o.kind === 'page' ? 'a=' + encodeURIComponent(o.page) : 'u=' + encodeURIComponent(o.url)) + '&n=' + encodeURIComponent(n) + '#i=' + encodeURIComponent(icon || ''); }
     setTimeout(function () { try { nm.focus(); nm.select(); } catch (e) {} }, 30);
   }
   window.HerbShortcut = { open: open, squareIcon: squareIcon };
