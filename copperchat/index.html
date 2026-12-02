@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="CopperChat"/>
-<meta name="theme-color" content="#080808"/>
+<meta name="theme-color" content="#07090a"/>
 <!-- no inline event handlers, no third-party scripts except Google's Firebase SDK -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https: wss:; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com; object-src 'none'; base-uri 'self'"/>
 <link rel="manifest" href="manifest.webmanifest"/>
@@ -15,71 +15,96 @@
 <title>CopperChat</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html,body,#R{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;font-size:14px;-webkit-text-size-adjust:100%}
-#R{display:flex;flex-direction:column;background:#080808;color:#e2e2e2;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-button{cursor:pointer;font:inherit;border:none;background:none;color:inherit;padding:0}
-input,textarea{font:inherit;color:#e2e2e2;background:none;border:none;outline:none;font-size:16px}
-input::placeholder{color:#555}
-:root{--c1:#080808;--c2:#101010;--c3:#181818;--c4:#222;--c5:#2e2e2e;--t1:#e2e2e2;--t2:#999;--t3:#666;--acc:#4f7fff;--acc2:rgba(79,127,255,.14);--r:10px;--rL:16px;--rXL:22px;--bd:1px solid rgba(255,255,255,.07)}
+/* Herb look: near-black glass, one accent colour (Herb passes its theme in ?acc=r,g,b) with a soft glow */
+:root{--accr:52,211,153;--acc:rgb(var(--accr));--acc2:rgba(var(--accr),.13);--ink:#04130c;--c1:#07090a;--c2:#0c100f;--c3:#121816;--c4:#19201d;--c5:#25302b;--t1:#e9f1ec;--t2:#9aa8a1;--t3:#64716b;--r:11px;--rL:16px;--rXL:22px;--bd:1px solid rgba(255,255,255,.06);--glass:rgba(16,22,20,.72);--vh:100dvh}
+html,body{height:100%;overflow:hidden;background:var(--c1);overscroll-behavior:none}
+html,body,#R{font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;font-size:14px;-webkit-text-size-adjust:100%}
+#R{position:fixed;left:0;right:0;top:0;height:var(--vh);display:flex;flex-direction:column;color:var(--t1);
+  background:radial-gradient(900px 500px at 0% 0%,rgba(var(--accr),.07),transparent 60%),radial-gradient(700px 500px at 100% 100%,rgba(var(--accr),.05),transparent 60%),var(--c1);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+button{cursor:pointer;font:inherit;border:none;background:none;color:inherit;padding:0;-webkit-tap-highlight-color:transparent}
+input,textarea{font:inherit;color:var(--t1);background:none;border:none;outline:none;font-size:16px}
+input::placeholder,textarea::placeholder{color:var(--t3)}
 .lw{flex:1;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
-.lb{width:100%;max-width:360px;background:var(--c2);border:1px solid rgba(255,255,255,.09);border-radius:var(--rXL);padding:30px;display:flex;flex-direction:column;gap:14px}
-.llogo{text-align:center;font-size:24px;font-weight:700;letter-spacing:-.4px}.llogo b{color:var(--acc)}
+.lb{width:100%;max-width:360px;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:var(--bd);border-radius:var(--rXL);padding:30px;display:flex;flex-direction:column;gap:14px;box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 1px rgba(var(--accr),.06)}
+.llogo{text-align:center;font-size:24px;font-weight:700;letter-spacing:-.4px}.llogo b{color:var(--acc);text-shadow:0 0 18px rgba(var(--accr),.45)}
 .lsub{text-align:center;color:var(--t3);font-size:12px;margin-top:-8px}
-.inp{width:100%;background:var(--c3);border:1px solid rgba(255,255,255,.08);border-radius:var(--r);padding:11px 13px;color:var(--t1)}
-.inp:focus{border-color:rgba(79,127,255,.55)}
-.err{font-size:12px;color:#f87171;min-height:15px;text-align:center}.ok{color:#4ade80}
+.inp{width:100%;background:rgba(255,255,255,.035);border:var(--bd);border-radius:var(--r);padding:11px 13px;color:var(--t1);transition:border-color .15s,box-shadow .15s}
+.inp:focus{border-color:rgba(var(--accr),.55);box-shadow:0 0 0 3px rgba(var(--accr),.12)}
+.err{font-size:12px;color:#f87171;min-height:15px;text-align:center}.ok{color:var(--acc)}
 .row{display:flex;gap:8px}
-.btnP{flex:1;padding:11px;background:var(--acc);color:#fff;font-weight:600;border-radius:var(--r)}
-.btnS{flex:1;padding:11px;background:var(--c4);color:var(--t1);font-weight:600;border-radius:var(--r);border:1px solid rgba(255,255,255,.08)}
+.btnP{flex:1;padding:11px;background:var(--acc);color:var(--ink);font-weight:650;border-radius:var(--r);box-shadow:0 6px 22px rgba(var(--accr),.25);transition:transform .1s,box-shadow .15s}
+.btnP:active{transform:scale(.98)}
+.btnS{flex:1;padding:11px;background:rgba(255,255,255,.05);color:var(--t1);font-weight:600;border-radius:var(--r);border:var(--bd)}
 .btnG{display:flex;align-items:center;justify-content:center;gap:10px;padding:11px;background:#fff;color:#111;font-weight:600;border-radius:var(--r)}
 .btnP:disabled,.btnS:disabled{opacity:.5}
 .link{color:var(--t2);font-size:12px;text-align:center;text-decoration:underline}
 .div{display:flex;align-items:center;gap:10px;color:var(--t3);font-size:11px}.div::before,.div::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.07)}
 .shell{flex:1;display:flex;overflow:hidden;min-height:0}
-.sb{width:64px;background:#0a0a0a;border-right:var(--bd);display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:6px;flex-shrink:0}
-.sbi{position:relative;width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--t3);flex-shrink:0;transition:all .2s}
-.sbi:hover{background:var(--c3);color:var(--t1)}.sbi.on{background:var(--acc2);color:var(--acc)}
+.sb{width:64px;background:rgba(0,0,0,.25);border-right:var(--bd);display:flex;flex-direction:column;align-items:center;padding:10px 0 calc(10px + env(safe-area-inset-bottom));gap:6px;flex-shrink:0}
+.sbi{position:relative;width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--t3);flex-shrink:0;transition:background .15s,color .15s}
+.sbi:hover{background:var(--c3);color:var(--t1)}.sbi.on{background:var(--acc2);color:var(--acc);box-shadow:0 0 18px rgba(var(--accr),.18)}
 .sbi svg{width:19px;height:19px}
 .sep{width:28px;height:1px;background:rgba(255,255,255,.07);flex-shrink:0}
 .srvl{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;overflow-y:auto;scrollbar-width:none}
-.srb{position:relative;width:44px;height:44px;border-radius:22px;background:var(--c3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;overflow:hidden;color:var(--t2);flex-shrink:0;transition:all .22s}
-.srb:hover,.srb.on{border-radius:14px;background:var(--acc);color:#fff}.srb img{width:100%;height:100%;object-fit:cover}
-.dot{position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 4px;background:#f87171;border-radius:8px;font-size:10px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center;border:2px solid #0a0a0a}
-.col{width:250px;background:#0b0b0b;border-right:var(--bd);display:flex;flex-direction:column;flex-shrink:0;min-height:0}
-.colh{padding:16px 16px 10px;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.cols{overflow-y:auto;flex:1;padding:4px 8px}
-.item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:9px;cursor:pointer;color:var(--t2);position:relative}
-.item:hover{background:rgba(255,255,255,.04)}.item.on{background:var(--acc2);color:var(--t1)}
-.item.unread{color:#fff;font-weight:600}.item.unread::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--acc);margin-left:auto}
-.item .meta{flex:1;min-width:0}.item .nm{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item .ls{font-size:11px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}
-.main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:#0c0c0c;min-width:0}
-.chdr{min-height:52px;border-bottom:var(--bd);display:flex;align-items:center;padding:0 14px;gap:9px;flex-shrink:0}
-.chdr .t{font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ib{color:var(--t3);border-radius:8px;padding:6px;display:flex}.ib:hover{color:var(--t1);background:var(--c3)}.ib svg{width:18px;height:18px}
+.srb{position:relative;width:44px;height:44px;border-radius:22px;background:var(--c3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;overflow:hidden;color:var(--t2);flex-shrink:0;transition:border-radius .2s,background .2s}
+.srb:hover,.srb.on{border-radius:14px;background:var(--acc);color:var(--ink)}.srb.on{box-shadow:0 0 18px rgba(var(--accr),.3)}.srb img{width:100%;height:100%;object-fit:cover}
+.dot[hidden]{display:none!important}
+.dot{position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 4px;background:#f87171;border-radius:8px;font-size:10px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center;border:2px solid var(--c1)}
+.col{width:260px;background:rgba(0,0,0,.14);border-right:var(--bd);display:flex;flex-direction:column;flex-shrink:0;min-height:0}
+.colh{padding:16px 16px 10px;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:space-between;gap:8px;letter-spacing:-.2px}
+.cols{overflow-y:auto;flex:1;padding:4px 8px calc(8px + env(safe-area-inset-bottom))}
+.item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:11px;cursor:pointer;color:var(--t2);position:relative;transition:background .12s}
+.item:hover{background:rgba(255,255,255,.035)}.item.on{background:var(--acc2);color:var(--t1)}
+.item.unread{color:#fff;font-weight:600}.item.unread::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--acc);margin-left:auto;box-shadow:0 0 8px rgba(var(--accr),.7)}
+.item .meta{flex:1;min-width:0}.item .nm{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item .ls{font-size:11.5px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;position:relative}
+.chdr{min-height:54px;border-bottom:var(--bd);display:flex;align-items:center;padding:0 14px;gap:10px;flex-shrink:0;background:rgba(7,9,10,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.chdr .t{font-weight:650;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chdr .st{display:block;font-size:11px;font-weight:400;color:var(--t3)}.chdr .st.on{color:var(--acc)}
+.ib{color:var(--t3);border-radius:9px;padding:7px;display:flex}.ib:hover{color:var(--t1);background:var(--c3)}.ib svg{width:18px;height:18px}
 .back{display:none}
 .item .ts{font-size:10px;color:var(--t3);font-weight:400;flex-shrink:0;align-self:flex-start;margin-top:2px}
-.av.gav{background:linear-gradient(135deg,#4f7fff,#a78bfa)}.av.gav svg{width:55%;height:55%}
-.srb.unr{box-shadow:0 0 0 2px #fff}
+.av.gav{background:linear-gradient(135deg,var(--acc),#60a5fa);color:var(--ink)}.av.gav svg{width:55%;height:55%}
+.srb.unr{box-shadow:0 0 0 2px var(--acc)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{display:flex;align-items:center;gap:6px;background:var(--c4);border-radius:14px;padding:4px 6px 4px 10px;font-size:12px}.chip button{color:var(--t3);font-size:13px}
-.msgs{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch}
-.day{align-self:center;font-size:10px;color:var(--t3);margin:10px 0 4px;letter-spacing:.5px}
-.mr{display:flex;gap:11px;padding:2px 6px;border-radius:8px;margin-top:8px}.mr.cont{margin-top:0}.mr.cont .av,.mr.cont .mm{visibility:hidden;height:0}.mr.cont .av{height:0}
-.mr:hover{background:rgba(255,255,255,.02)}
-.av{width:36px;height:36px;border-radius:50%;flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;background:var(--acc);color:#fff}.av img{width:100%;height:100%;object-fit:cover}
-.av.sm{width:30px;height:30px;font-size:11px}.av.lg{width:72px;height:72px;font-size:26px}
-.mb{flex:1;min-width:0}.mm{display:flex;align-items:baseline;gap:7px;margin-bottom:1px}.mn{font-weight:600;font-size:13px;color:#fff}.mt{font-size:10px;color:var(--t3)}
-.mx{font-size:14px;color:#c4c8d0;line-height:1.5;word-break:break-word;white-space:pre-wrap}.mx a{color:#7aa2ff}
-.mdel{opacity:0;color:var(--t3);font-size:11px;margin-left:auto}.mr:hover .mdel{opacity:1}
-.ftr{padding:10px 12px;flex-shrink:0}
-.irow{display:flex;align-items:flex-end;gap:8px;background:var(--c3);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:4px 8px 4px 14px}
-.mi{flex:1;padding:9px 0;max-height:120px;resize:none;overflow-y:auto;line-height:1.4}
-.bsend{width:34px;height:34px;border-radius:10px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-bottom:1px}.bsend:disabled{opacity:.3}.bsend svg{width:15px;height:15px}
-.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--t3);padding:32px;text-align:center}.empty h3{color:var(--t1);font-size:16px}.empty p{font-size:13px;max-width:280px;line-height:1.6;color:var(--t2)}
-.mwrap{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.72)}
-.mc{width:100%;max-width:380px;max-height:90vh;overflow:auto;background:var(--c2);border:1px solid rgba(255,255,255,.1);border-radius:var(--rXL);padding:24px;display:flex;flex-direction:column;gap:14px}
+.msgs{flex:1;overflow-y:auto;padding:12px 14px 6px;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.older{align-self:center;font-size:11px;color:var(--t3);padding:8px}
+.day{align-self:center;font-size:10px;color:var(--t3);margin:12px 0 4px;letter-spacing:.6px;font-weight:600}
+.mr{position:relative;display:flex;gap:11px;padding:3px 8px;border-radius:10px;margin-top:10px}.mr.cont{margin-top:0}.mr.cont>.av{visibility:hidden;height:0}.mr.cont .mm{display:none}
+.mr:hover,.mr.act{background:rgba(255,255,255,.025)}.mr.ment{background:rgba(var(--accr),.08);box-shadow:inset 2px 0 0 var(--acc)}
+.av{position:relative;width:36px;height:36px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;background:var(--acc);color:var(--ink)}.av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.av.sm{width:32px;height:32px;font-size:11px}.av.lg{width:72px;height:72px;font-size:26px}
+.av.online::after{content:'';position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid var(--c1);box-shadow:0 0 6px rgba(34,197,94,.7)}
+.mb{flex:1;min-width:0}.mm{display:flex;align-items:baseline;gap:7px;margin-bottom:1px}.mn{font-weight:650;font-size:13.5px;color:#fff}.mt{font-size:10px;color:var(--t3)}
+.mx{font-size:14.5px;color:#d3dbd6;line-height:1.5;word-break:break-word;white-space:pre-wrap}.mx a{color:var(--acc)}.mx .at{color:var(--acc);background:var(--acc2);border-radius:5px;padding:0 3px;font-weight:600}
+.mx .ed{font-size:10px;color:var(--t3);margin-left:4px}
+.rq{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--t3);margin:2px 0 2px;cursor:pointer;min-width:0}.rq::before{content:'';width:14px;height:8px;border:2px solid var(--c5);border-right:0;border-bottom:0;border-top-left-radius:6px;margin-top:6px;flex-shrink:0}
+.rq b{color:var(--t2);font-weight:600;flex-shrink:0}.rq span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mimg{display:block;margin-top:4px;max-width:min(320px,100%);max-height:320px;border-radius:12px;border:var(--bd);cursor:zoom-in;object-fit:cover}
+.rx{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.rx button{display:flex;align-items:center;gap:4px;font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.05);border:var(--bd);color:var(--t2)}.rx button.mine{background:var(--acc2);border-color:rgba(var(--accr),.45);color:var(--t1)}
+.ma{position:absolute;right:8px;top:-14px;display:none;gap:2px;padding:3px;border-radius:10px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:var(--bd);box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:3}
+.ma button{min-width:30px;height:28px;border-radius:7px;font-size:14px;display:flex;align-items:center;justify-content:center;color:var(--t2);padding:0 6px}.ma button:hover{background:rgba(255,255,255,.07);color:var(--t1)}.ma .del{color:#f87171}
+@media (hover:hover){.mr:hover .ma{display:flex}}.mr.act .ma{display:flex}
+.typing{height:18px;padding:0 22px;font-size:11.5px;color:var(--t3);flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.typing i{display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--t3);margin-right:2px;animation:tp 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s;margin-right:6px}
+@keyframes tp{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-2px)}}
+.ftr{padding:4px 12px calc(10px + env(safe-area-inset-bottom));flex-shrink:0;position:relative}
+.bar{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--t2);padding:6px 10px;margin-bottom:6px;border-radius:10px;background:rgba(255,255,255,.04);border:var(--bd)}.bar span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar button{color:var(--t3);font-size:14px;padding:0 4px}
+.irow{display:flex;align-items:flex-end;gap:6px;background:rgba(255,255,255,.04);border:var(--bd);border-radius:16px;padding:4px 6px 4px 6px;transition:border-color .15s,box-shadow .15s}
+.irow:focus-within{border-color:rgba(var(--accr),.45);box-shadow:0 0 0 3px rgba(var(--accr),.1),0 0 24px rgba(var(--accr),.08)}
+.mi{flex:1;padding:9px 4px;max-height:140px;resize:none;overflow-y:auto;line-height:1.4;min-width:0}
+.batt{width:34px;height:34px;border-radius:10px;color:var(--t3);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-bottom:1px}.batt:hover{color:var(--t1);background:rgba(255,255,255,.06)}.batt svg{width:19px;height:19px}
+.bsend{width:34px;height:34px;border-radius:10px;background:var(--acc);color:var(--ink);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-bottom:1px;box-shadow:0 0 16px rgba(var(--accr),.35);transition:opacity .15s}.bsend:disabled{opacity:.25;box-shadow:none}.bsend svg{width:15px;height:15px}
+.mpop{position:absolute;left:12px;right:12px;bottom:calc(100% - 2px);background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:var(--bd);border-radius:12px;padding:4px;box-shadow:0 12px 32px rgba(0,0,0,.5);max-height:220px;overflow:auto;z-index:5}
+.mpop .item{padding:7px 9px}.mpop .item.sel{background:var(--acc2);color:var(--t1)}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--t3);padding:32px;text-align:center}.empty svg{width:34px;height:34px;color:var(--acc);filter:drop-shadow(0 0 12px rgba(var(--accr),.5))}.empty h3{color:var(--t1);font-size:16px}.empty p{font-size:13px;max-width:280px;line-height:1.6;color:var(--t2)}
+.mwrap{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.mc{width:100%;max-width:380px;max-height:85vh;overflow:auto;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:var(--bd);border-radius:var(--rXL);padding:24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 .mhdr{display:flex;justify-content:space-between;align-items:center}.mhdr h3{font-size:16px}
+.lbx{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:20px}.lbx img{max-width:100%;max-height:100%;border-radius:10px}
 .sub{font-size:12px;color:var(--t3)}.slbl{font-size:10px;font-weight:700;color:var(--t3);letter-spacing:.7px;text-transform:uppercase;margin:6px 0 8px}
-.pr{flex:1;overflow-y:auto;padding:22px 18px}.card{background:var(--c3);border:var(--bd);border-radius:var(--rL);padding:16px;margin-bottom:16px}
+.pr{flex:1;overflow-y:auto;padding:22px 18px calc(22px + env(safe-area-inset-bottom))}.card{background:rgba(255,255,255,.03);border:var(--bd);border-radius:var(--rL);padding:16px;margin-bottom:16px}
 .hero{display:flex;align-items:center;gap:16px}.hero b{font-size:18px}.hero small{display:block;color:var(--t3);margin-top:2px}
 .tog{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;font-size:13px}
 .swt{width:42px;height:24px;border-radius:12px;background:var(--c5);position:relative;flex-shrink:0;transition:background .2s}.swt::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}.swt.on{background:var(--acc)}.swt.on::after{left:21px}
@@ -87,12 +112,14 @@ input::placeholder{color:#555}
 .danger{color:#f87171;font-size:13px;font-weight:600;padding:8px 0}
 .code{font-family:ui-monospace,Menlo,monospace;font-size:22px;letter-spacing:3px;text-align:center;background:var(--c3);border:1px dashed rgba(255,255,255,.2);border-radius:var(--r);padding:12px;user-select:all}
 .mem{display:flex;align-items:center;gap:9px;padding:6px 0}.mem .nm{flex:1;font-size:13px}.mem small{color:var(--t3)}
+@media (max-width:1100px){.col{width:230px}}
 @media (max-width:760px){
   .col{width:100%;border-right:none}
   .shell[data-pane="chat"] .col,.shell[data-pane="chat"] .sb{display:none}
   .shell[data-pane="list"] .main{display:none}
   .back{display:flex}
-  .sb{width:58px}
+  .sb{width:60px}
+  .msgs{padding:10px 8px 6px}.mr{padding:3px 6px}
 }
 </style>
 </head>
@@ -114,6 +141,17 @@ const mpAuth = getAuth(mpApp), mpDb = getFirestore(mpApp);
 const mpReady = async () => { if (!mpAuth.currentUser) await signInAnonymously(mpAuth); };
 
 const $ = (id) => document.getElementById(id);
+// Herb passes its theme colour as ?acc=r,g,b; it is remembered for when CopperChat is opened on its own
+try { const q = new URLSearchParams(location.search).get('acc'), ok = (v) => /^\d{1,3},\d{1,3},\d{1,3}$/.test(v || ''); const v = ok(q) ? q : localStorage.getItem('cc_acc'); if (ok(v)) document.documentElement.style.setProperty('--accr', v); if (ok(q)) localStorage.setItem('cc_acc', q); } catch (e) {}
+// the app is exactly as tall as what you can see (iPad keyboard included), so nothing slides under it and no white strip shows
+const VV = window.visualViewport;
+function fitVh() {
+  const msgs = document.getElementById('msgs'), atEnd = msgs && msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 60;
+  document.documentElement.style.setProperty('--vh', (VV ? VV.height : innerHeight) + 'px');
+  if (window.scrollY || (VV && VV.offsetTop)) window.scrollTo(0, 0);
+  if (atEnd) msgs.scrollTop = msgs.scrollHeight;
+}
+if (VV) { VV.addEventListener('resize', fitVh); VV.addEventListener('scroll', fitVh); } window.addEventListener('resize', fitVh); fitVh();
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const safePhoto = (p) => (typeof p === 'string' && p.length < 60000 && PHOTO.test(p)) ? p : '';
@@ -127,6 +165,11 @@ const ICON = {
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
   join: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>',
   more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  clip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
+  reply: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
+  smile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>',
   grp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
   gplus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="17" y1="11" x2="23" y2="11"/></svg>',
   ppl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
@@ -135,9 +178,11 @@ const ICON = {
 /* ---------------- state ---------------- */
 let me = null, prof = null;
 const S = { tab: 'dms', dmUid: null, grpId: null, groups: [], friends: [], freqs: [], srvChans: {}, srvId: null, chId: null, dms: [], servers: [], reads: {}, blocks: {}, channels: [], members: [], srvDoc: null, pane: 'list', showMembers: false };
+const known = new Map();                    // uid -> profile, once loaded
 const users = new Map();                    // uid -> profile (cached promises, so a name is fetched once)
-const subs = { top: [], chat: null, srv: [], sw: {} };
-const getUser = (uid) => { if (!users.has(uid)) users.set(uid, getDoc(doc(db, 'cc_users', uid)).then((s) => (s.exists() ? { uid, ...s.data() } : { uid, name: 'Unknown', handle: '?' })).catch(() => ({ uid, name: 'Unknown', handle: '?' }))); return users.get(uid); };
+const subs = { top: [], chat: null, typ: null, srv: [], sw: {} };
+let soonT = 0; const soon = () => { if (!soonT) soonT = setTimeout(() => { soonT = 0; paint(); }, 16); };   // many updates arriving together = one redraw
+const getUser = (uid) => { if (!users.has(uid)) users.set(uid, getDoc(doc(db, 'cc_users', uid)).then((s) => (s.exists() ? { uid, ...s.data() } : { uid, name: 'Unknown', handle: '?' })).catch(() => ({ uid, name: 'Unknown', handle: '?' })).then((p) => { known.set(uid, p); return p; })); return users.get(uid); };
 const findUsers = async (v) => { try { const snap = await getDocs(query(collection(db, 'cc_users'), orderBy('handle'), startAt(v), endAt(v + '\uf8ff'), limit(8))); return snap.docs.filter((d) => d.id !== me.uid).map((d) => ({ uid: d.id, ...d.data() })); } catch (e) { return []; } };
 const dmId = (a, b) => [a, b].sort().join('_');
 const ms = (t) => (t && t.toMillis ? t.toMillis() : (typeof t === 'number' ? t : 0));
@@ -231,6 +276,7 @@ function go(p) {
   else if (p.tab && p.tab !== 'srv') { closeServerSubs(); S.srvId = null; S.chId = null; }
   S.pane = S.tab === 'fr' ? 'list' : (S.tab === 'dms' && !S.dmUid && !S.grpId) || (S.tab === 'srv' && !S.chId) ? 'list' : 'chat';
   if (S.tab === 'me') S.pane = 'chat';
+  if (p.dmUid) watchPresence();
   paint();
 }
 function paint(force) {
@@ -266,7 +312,7 @@ async function paintCol() {
     if (S.tab !== 'dms') return;
     const when = (t) => { if (!t) return ''; const d = new Date(t); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); };
     $('dml').innerHTML = rows.map(({ k, d, o }) => k === 'dm'
-      ? `<div class="item ${S.dmUid === o.uid ? 'on' : ''} ${unreadOf(d.id, d.lastAt, d.lastFrom) ? 'unread' : ''}" data-u="${esc(o.uid)}">${avatar(o, o.name, 'sm')}<div class="meta"><div class="nm">${esc(o.name)}</div><div class="ls">${esc(d.lastText || 'No messages yet')}</div></div><span class="ts">${esc(when(ms(d.lastAt)))}</span></div>`
+      ? `<div class="item ${S.dmUid === o.uid ? 'on' : ''} ${unreadOf(d.id, d.lastAt, d.lastFrom) ? 'unread' : ''}" data-u="${esc(o.uid)}">${avatar(o, o.name, 'sm' + onl(o.uid))}<div class="meta"><div class="nm">${esc(o.name)}</div><div class="ls">${esc(d.lastText || 'No messages yet')}</div></div><span class="ts">${esc(when(ms(d.lastAt)))}</span></div>`
       : `<div class="item ${S.grpId === d.id ? 'on' : ''} ${unreadOf('g_' + d.id, d.lastAt, d.lastFrom) ? 'unread' : ''}" data-g="${esc(d.id)}"><div class="av sm gav">${ICON.grp}</div><div class="meta"><div class="nm">${esc(d.name)} <span class="sub" style="font-weight:400">· ${d.members.length}</span></div><div class="ls">${esc(d.lastText ? (d.lastFrom === me.uid ? 'You' : o.name) + ': ' + d.lastText : 'No messages yet')}</div></div><span class="ts">${esc(when(ms(d.lastAt)))}</span></div>`).join('') || '<div class="sub" style="padding:14px">No conversations yet. Search for a @handle above, or start a group with the button in the top corner.</div>';
     $('dml').querySelectorAll('.item').forEach((it) => { it.onclick = () => go(it.dataset.g ? { tab: 'dms', grpId: it.dataset.g } : { tab: 'dms', dmUid: it.dataset.u }); });
     if (!fresh) return;
@@ -287,12 +333,14 @@ async function paintCol() {
     $('chl').querySelectorAll('.item').forEach((it) => { it.onclick = () => go({ tab: 'srv', chId: it.dataset.c }); });
     $('srvm').onclick = modalServer;
   } else if (S.tab === 'fr') {
+    const keep = $('fa') ? { v: $('fa').value, f: document.activeElement === $('fa') } : null;
     const people = await Promise.all([...S.freqs, ...S.friends].map(getUser)); if (S.tab !== 'fr') return;
     const byId = Object.fromEntries(people.map((u) => [u.uid, u]));
     col.innerHTML = `<div class="colh">Friends</div>
       <div style="padding:0 12px 8px"><div class="row"><input class="inp" id="fa" placeholder="Add by exact @handle" autocapitalize="none" autocomplete="off"><button class="btnP" id="fag" style="flex:none;padding:0 14px">Add</button></div><div class="err" id="fe"></div></div>
       <div class="cols">${S.freqs.length ? `<div class="slbl" style="padding:0 6px">Requests</div>` + S.freqs.map((id) => { const u = byId[id]; return `<div class="item" style="cursor:default">${avatar(u, u.name, 'sm')}<div class="meta"><div class="nm">${esc(u.name)}</div><div class="ls">@${esc(u.handle)}</div></div><button class="btnP" data-ok="${esc(id)}" style="flex:none;padding:6px 10px;font-size:12px">Accept</button><button class="btnS" data-no="${esc(id)}" style="flex:none;padding:6px 10px;font-size:12px">✕</button></div>`; }).join('') : ''}
-      <div class="slbl" style="padding:0 6px">Friends (${S.friends.length})</div>${S.friends.map((id) => { const u = byId[id]; return `<div class="item" style="cursor:default">${avatar(u, u.name, 'sm')}<div class="meta"><div class="nm">${esc(u.name)}</div><div class="ls">@${esc(u.handle)}</div></div><button class="ib" data-dm="${esc(id)}" title="Message">${ICON.dm}</button><button class="ib" data-rm="${esc(id)}" title="Remove">✕</button></div>`; }).join('') || '<div class="sub" style="padding:8px 10px">No friends yet. Add someone by their @handle.</div>'}</div>`;
+      <div class="slbl" style="padding:0 6px">Friends (${S.friends.length})</div>${S.friends.map((id) => { const u = byId[id]; return `<div class="item" style="cursor:default">${avatar(u, u.name, 'sm' + onl(id))}<div class="meta"><div class="nm">${esc(u.name)}</div><div class="ls">${isOn(id) ? '<span style="color:#22c55e">Online</span>' : '@' + esc(u.handle)}</div></div><button class="ib" data-dm="${esc(id)}" title="Message">${ICON.dm}</button><button class="ib" data-rm="${esc(id)}" title="Remove">✕</button></div>`; }).join('') || '<div class="sub" style="padding:8px 10px">No friends yet. Add someone by their @handle.</div>'}</div>`;
+    if (keep) { $('fa').value = keep.v; if (keep.f) $('fa').focus({ preventScroll: true }); }
     $('fag').onclick = async () => {
       const h = $('fa').value.trim().toLowerCase().replace(/^@/, ''), err = (m) => { $('fe').textContent = m; }; if (!h) return;
       try {
@@ -315,7 +363,7 @@ async function paintMain(force) {
   const M = $('main'); if (!M) return;
   const key = [S.tab, S.dmUid, S.grpId, (S.groups.find((x) => x.id === S.grpId) || { members: [] }).members.length, S.srvId, S.chId, S.tab === 'srv' ? S.channels.some((c) => c.id === S.chId) : '', S.tab === 'dms' && S.dmUid ? (!!S.blocks[S.dmUid]) + '/' + S.dms.some((d) => d.id === dmId(me.uid, S.dmUid)) : ''].join('|');
   if (!force && key === mainKey && M.firstChild) return; mainKey = key;
-  closeChatSub();
+  leaveChat();
   if (S.tab === 'me') return paintProfile(M);
   if (S.tab === 'dms' && S.dmUid) {
     const o = await getUser(S.dmUid); if (S.dmUid !== o.uid || S.tab !== 'dms') return;
@@ -335,73 +383,282 @@ async function paintMain(force) {
 async function acceptFriend(from) {
   try { const b = writeBatch(db); b.set(doc(db, 'cc_friends', me.uid, 'list', from), { at: serverTimestamp() }); b.set(doc(db, 'cc_friends', from, 'list', me.uid), { at: serverTimestamp() }); b.delete(doc(db, 'cc_freq', me.uid, 'from', from)); await b.commit(); toast('You are friends now.'); } catch (e) { fail(e); }
 }
+/* ---------------- the open chat ---------------- */
+const QUICK = ['👍', '❤️', '😂'], EMOJI = ['👍', '❤️', '😂', '😮', '😢', '🔥', '🎉', '👀', '💯', '🙏', '😡', '✅', '👎', '🤔', '😭', '💀', '🥳', '🫡'];
+const drafts = new Map();   // chat id -> what you had typed, kept when the screen redraws or you switch chats
+let chat = null;            // { c, list, byId, lim, more, reply, edit, img, actId, typers, pop }
+const IMG = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const safeImg = (p) => (typeof p === 'string' && p.length < 700000 && IMG.test(p)) ? p : '';
+const timeOf = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const nameOf = (uid) => (uid === me.uid ? 'You' : ((known.get(uid) || {}).name || 'Someone'));
+const chatPeople = (c) => (c.dm ? [c.dm.uid, me.uid] : c.grp ? c.grp.members : S.members.map((m) => m.uid));
+function fmtText(m) {
+  let h = linkify(m.text || '');
+  if (m.mentions && m.mentions.length) h = h.replace(/(^|\s)@([a-z0-9_]{3,20})\b/g, (x, sp, hd) => `${sp}<span class="at">@${hd}</span>`);
+  return h;
+}
+// photos: shrunk on the device (jpeg) until they fit in one Firestore message
+async function shrinkPhoto(file) {
+  const src = await new Promise((ok, no) => { const r = new FileReader(); r.onerror = no; r.onload = () => ok(r.result); r.readAsDataURL(file); });
+  const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  for (const [mx, q] of [[1280, 0.72], [1024, 0.62], [800, 0.55], [640, 0.5]]) {
+    const k = Math.min(1, mx / Math.max(im.width, im.height)), c = document.createElement('canvas');
+    c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    const d = c.toDataURL('image/jpeg', q); if (d.length < 650000) return d;
+  }
+  throw new Error('too big');
+}
+function lightbox(src) { const d = document.createElement('div'); d.className = 'lbx'; d.innerHTML = '<img alt="">'; d.firstChild.src = src; d.onclick = () => d.remove(); document.body.appendChild(d); }
 function closeChatSub() { if (subs.chat) { subs.chat(); subs.chat = null; } }
+function leaveChat() {
+  closeChatSub(); if (subs.typ) { subs.typ(); subs.typ = null; } clearInterval(typTimer);
+  if (chat) stopTyping(chat.c); chat = null;
+}
 
 function paintChat(M, c) {
   const blocked = c.dm && S.blocks[c.dm.uid];
-  M.innerHTML = `<div class="chdr"><button class="ib back" id="bk">${ICON.back}</button>${c.dm ? avatar(c.dm, c.dm.name, 'sm') : (c.grp ? `<div class="av sm gav">${ICON.grp}</div>` : '')}<div class="t">${esc(c.title)} <span class="sub" style="font-weight:400">${esc(c.sub)}</span></div>
+  const hadFocus = document.activeElement && document.activeElement.id === 'mi';
+  chat = { c, list: [], byId: {}, lim: 50, more: false, reply: null, edit: null, img: null, actId: null, typers: [], pop: null };
+  M.innerHTML = `<div class="chdr"><button class="ib back" id="bk">${ICON.back}</button>${c.dm ? avatar(c.dm, c.dm.name, 'sm' + onl(c.dm.uid)) : (c.grp ? `<div class="av sm gav">${ICON.grp}</div>` : '')}<div class="t">${esc(c.title)} <span class="sub" style="font-weight:400">${esc(c.sub)}</span>${c.dm ? '<span class="st" id="hst"></span>' : ''}</div>
       ${c.grp ? `<button class="ib" id="grm" title="Group info">${ICON.more}</button>` : c.dm ? `<button class="ib" id="dmm" title="More">${ICON.more}</button>` : (S.tab === 'srv' ? `<button class="ib" id="mbr" title="Members">${ICON.ppl}</button>` : '')}</div>
-    <div class="msgs" id="msgs"></div>
-    <div class="ftr">${blocked ? '<div class="sub" style="text-align:center;padding:8px">You blocked this person. Unblock them from the ⋯ menu to chat.</div>' : `<div class="irow"><textarea class="mi" id="mi" rows="1" placeholder="Message ${esc(c.title)}" maxlength="2000"></textarea><button class="bsend" id="bs" disabled>${ICON.send}</button></div>`}</div>`;
+    <div class="msgs" id="msgs"></div><div class="typing" id="typ"></div>
+    <div class="ftr" id="ftr">${blocked ? '<div class="sub" style="text-align:center;padding:8px">You blocked this person. Unblock them from the ⋯ menu to chat.</div>' : `<div id="cbar"></div><div class="irow"><button class="batt" id="ba" title="Send a photo">${ICON.clip}</button><input type="file" accept="image/*" id="bf" hidden><textarea class="mi" id="mi" rows="1" placeholder="Message ${esc(c.title)}" maxlength="2000" autocomplete="off"></textarea><button class="bsend" id="bs" disabled title="Send">${ICON.send}</button></div>`}</div>`;
   $('bk').onclick = () => { if (S.tab === 'dms') go({ dmUid: null, grpId: null }); else go({ chId: null }); };
   if (c.grp) $('grm').onclick = () => modalGroupInfo(c.grp.id);
   if (c.dm) $('dmm').onclick = () => modalDm(c.dm);
   if ($('mbr')) $('mbr').onclick = modalMembers;
+  paintPresence();
+  Promise.all(chatPeople(c).map(getUser)).catch(() => {});   // names for @mentions
   const mi = $('mi'), bs = $('bs');
   if (mi) {
-    mi.oninput = () => { bs.disabled = !mi.value.trim(); mi.style.height = 'auto'; mi.style.height = Math.min(120, mi.scrollHeight) + 'px'; };
-    mi.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(c); } };
+    mi.value = drafts.get(c.id) || ''; composerChanged(false);
+    mi.oninput = () => { if (!chat.edit) drafts.set(c.id, mi.value); composerChanged(true); };
+    mi.onkeydown = (e) => {
+      if (mentionKey(e)) return;
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); send(c); }
+      else if (e.key === 'Escape' && (chat.reply || chat.edit || chat.img)) { cancelBar('all'); }
+      else if (e.key === 'ArrowUp' && !mi.value) { const mine = [...chat.list].reverse().find((m) => m.from === me.uid && m.text); if (mine) { e.preventDefault(); startEdit(mine); } }
+    };
+    mi.onblur = () => setTimeout(closePop, 150);
+    bs.onpointerdown = (e) => e.preventDefault();   // tapping Send keeps the keyboard up
     bs.onclick = () => send(c);
-    if (matchMedia('(pointer:fine)').matches) mi.focus();
+    $('ba').onclick = () => $('bf').click();
+    $('bf').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { chat.img = await shrinkPhoto(f); paintBar(); composerChanged(false); } catch (x) { toast('That photo couldn\'t be used. Try another one.'); } };
+    if (hadFocus || matchMedia('(pointer:fine)').matches) mi.focus({ preventScroll: true });
   }
-  if (c.dm && !S.dms.find((d) => d.id === c.id)) { $('msgs').innerHTML = '<div class="empty"><p>No messages yet. Say hi 👋 (the conversation is created when you send the first one)</p></div>'; return; }   // no conversation document yet, so there is nothing the rules would let us read
-  const q = query(collection(db, ...c.path), orderBy('at', 'desc'), limit(100));
-  subs.chat = onSnapshot(q, async (snap) => {
-    const list = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })).reverse();
-    const profs = await Promise.all([...new Set(list.map((m) => m.from))].map(getUser)); const byId = Object.fromEntries(profs.map((p) => [p.uid, p]));
-    const el = $('msgs'); if (!el) return;
-    const stick = el.scrollHeight - el.scrollTop - el.clientHeight < 120; let html = '', lastDay = '', prev = null;
-    for (const m of list) {
-      const t = ms(m.at), d = new Date(t), day = d.toDateString(), p = byId[m.from] || { name: '?' };
-      if (day !== lastDay) { html += `<div class="day">${esc(d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase())}</div>`; lastDay = day; prev = null; }
-      const cont = prev && prev.from === m.from && t - ms(prev.at) < 300000;
-      html += `<div class="mr ${cont ? 'cont' : ''}">${avatar(p, p.name)}<div class="mb"><div class="mm"><span class="mn">${esc(p.name)}</span><span class="mt">${esc(d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</span>${m.from === me.uid ? `<button class="mdel" data-m="${esc(m.id)}">delete</button>` : ''}</div><div class="mx">${linkify(m.text)}</div></div></div>`;
-      prev = m;
+  const box = $('msgs');
+  box.onclick = (e) => {
+    const t = e.target, row = t.closest('.mr');
+    if (t.classList.contains('mimg')) return lightbox(t.src);
+    const j = t.closest('.rq'); if (j) return jumpTo(j.dataset.j);
+    if (!row || t.closest('a')) return; const m = chat.list.find((x) => x.id === row.dataset.m); if (!m) return;
+    const r = t.closest('[data-r]'); if (r) { chat.actId = null; return react(m, r.dataset.r); }
+    const a = t.closest('[data-a]'); if (a) { chat.actId = null; row.classList.remove('act'); return act(m, a.dataset.a); }
+    if (t.closest('.rx')) return;
+    if (!matchMedia('(hover:hover)').matches) {   // touch: tap a message for its actions
+      box.querySelectorAll('.mr.act').forEach((x) => { if (x !== row) x.classList.remove('act'); });
+      chat.actId = row.classList.toggle('act') ? m.id : null;
     }
-    el.innerHTML = html || '<div class="empty"><p>No messages yet. Say hi 👋</p></div>';
-    el.querySelectorAll('.mdel').forEach((b) => { b.onclick = () => deleteDoc(doc(db, ...c.path, b.dataset.m)).catch(fail); });
-    if (stick) el.scrollTop = el.scrollHeight;
-    markRead(c);
+  };
+  box.onscroll = () => { if (chat && chat.more && !chat.loading && box.scrollTop < 80) loadOlder(); };
+  if (c.dm && !S.dms.find((d) => d.id === c.id)) { box.innerHTML = '<div class="empty"><p>No messages yet. Say hi 👋</p></div>'; return; }   // no conversation document yet, so there is nothing the rules would let us read
+  subscribe(c);
+  subs.typ = onSnapshot(collection(db, ...c.path.slice(0, -1), 'typing'), (snap) => {
+    if (!chat || chat.c !== c) return;
+    chat.typers = snap.docs.filter((d) => d.id !== me.uid).map((d) => ({ uid: d.id, at: ms(d.data({ serverTimestamps: 'estimate' }).at) }));
+    chat.typers.forEach((t) => getUser(t.uid)); paintTyping();
+  }, () => {});
+  clearInterval(typTimer); typTimer = setInterval(paintTyping, 2000);
+}
+function composerChanged(typed) {
+  const mi = $('mi'), bs = $('bs'); if (!mi || !chat) return;
+  mi.style.height = 'auto'; mi.style.height = Math.min(140, mi.scrollHeight) + 'px';
+  bs.disabled = !(mi.value.trim() || chat.img);
+  if (typed) { if (!chat.edit) typingPing(chat.c); mentionPop(); }
+}
+function subscribe(c) {
+  closeChatSub(); const lim = chat.lim;
+  subs.chat = onSnapshot(query(collection(db, ...c.path), orderBy('at', 'desc'), limit(lim)), async (snap) => {
+    const list = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })).reverse();
+    const ids = new Set(); list.forEach((m) => { ids.add(m.from); if (m.reply) ids.add(m.reply.from); });
+    const profs = await Promise.all([...ids].map(getUser));
+    if (!chat || chat.c !== c) return;
+    chat.list = list; chat.more = snap.docs.length >= lim; profs.forEach((p) => { chat.byId[p.uid] = p; });
+    renderMsgs(); paintTyping(); markRead(c);
   }, fail);
 }
+function loadOlder() { chat.loading = true; chat.lim += 50; subscribe(chat.c); }
+function renderMsgs() {
+  const el = $('msgs'); if (!el || !chat) return; const { list, byId } = chat;
+  const fromBottom = el.scrollHeight - el.scrollTop - el.clientHeight, stick = fromBottom < 120 || chat.toBottom || !el.firstChild;
+  const canMod = S.tab === 'srv' && S.srvDoc && S.srvDoc.ownerId === me.uid;
+  let html = chat.more ? '<div class="older">Loading older messages as you scroll up…</div>' : (list.length ? '<div class="older">This is the start of the conversation</div>' : ''), lastDay = '', prev = null;
+  for (const m of list) {
+    const t = ms(m.at), d = new Date(t), day = d.toDateString(), p = byId[m.from] || { name: '?' }, mine = m.from === me.uid;
+    if (day !== lastDay) { html += `<div class="day">${esc(d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase())}</div>`; lastDay = day; prev = null; }
+    const cont = prev && prev.from === m.from && t - ms(prev.at) < 300000 && !m.reply;
+    const counts = {}; Object.entries(m.reacts || {}).forEach(([u, e]) => { (counts[e] = counts[e] || []).push(u); });
+    const rx = Object.entries(counts).map(([e, us]) => `<button data-r="${esc(e)}" class="${us.includes(me.uid) ? 'mine' : ''}" title="${esc(us.map(nameOf).join(', '))}">${esc(e)} ${us.length}</button>`).join('');
+    const img = safeImg(m.img);
+    html += `<div class="mr ${cont ? 'cont' : ''} ${(m.mentions || []).includes(me.uid) ? 'ment' : ''} ${chat.actId === m.id ? 'act' : ''}" data-m="${esc(m.id)}">${avatar(p, p.name)}<div class="mb">
+      <div class="mm"><span class="mn">${esc(p.name)}</span><span class="mt">${esc(timeOf(t))}</span></div>
+      ${m.reply ? `<div class="rq" data-j="${esc(m.reply.id)}"><b>${esc(nameOf(m.reply.from))}</b><span>${esc(m.reply.text || 'Photo')}</span></div>` : ''}
+      ${m.text ? `<div class="mx">${fmtText(m)}${m.edited ? '<span class="ed">(edited)</span>' : ''}</div>` : ''}
+      ${img ? `<img class="mimg" alt="Photo" loading="lazy" src="${img}">` : ''}
+      ${rx ? `<div class="rx">${rx}</div>` : ''}</div>
+      <div class="ma">${QUICK.map((e) => `<button data-r="${e}">${e}</button>`).join('')}<button data-a="more" title="More reactions">${ICON.smile}</button><button data-a="reply" title="Reply">${ICON.reply}</button>${mine && m.text ? `<button data-a="edit" title="Edit">${ICON.edit}</button>` : ''}${mine || canMod ? `<button class="del" data-a="del" title="Delete">${ICON.trash}</button>` : ''}</div></div>`;
+    prev = m;
+  }
+  el.innerHTML = html || '<div class="empty"><p>No messages yet. Say hi 👋</p></div>';
+  if (stick) el.scrollTop = el.scrollHeight; else el.scrollTop = el.scrollHeight - el.clientHeight - fromBottom;   // older messages appear above without moving what you're reading
+  chat.toBottom = false; chat.loading = false;
+}
+function jumpTo(id) {
+  const row = $('msgs').querySelector(`[data-m="${CSS.escape(id)}"]`); if (!row) return toast('That message is further back.');
+  row.scrollIntoView({ block: 'center', behavior: 'smooth' }); row.classList.add('ment'); setTimeout(() => row.classList.remove('ment'), 1400);
+}
+function react(m, e) {
+  const cur = (m.reacts || {})[me.uid];
+  updateDoc(doc(db, ...chat.c.path, m.id), { ['reacts.' + me.uid]: cur === e ? deleteField() : e }).catch(fail);
+}
+function act(m, kind) {
+  const mi = $('mi');
+  if (kind === 'reply') { chat.reply = { id: m.id, from: m.from, name: nameOf(m.from), text: (m.text || '').slice(0, 140) }; paintBar(); if (mi) mi.focus(); }
+  else if (kind === 'edit') startEdit(m);
+  else if (kind === 'del') { if (confirm('Delete this message for everyone?')) deleteDoc(doc(db, ...chat.c.path, m.id)).catch(fail); }
+  else if (kind === 'more') modal(`<div class="mhdr"><h3>React</h3><button class="ib" data-x>✕</button></div><div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px">${EMOJI.map((e) => `<button class="btnS" data-e="${e}" style="font-size:20px;padding:8px 0">${e}</button>`).join('')}</div>`, (close) => {
+    document.querySelectorAll('[data-e]').forEach((b) => { b.onclick = () => { react(m, b.dataset.e); close(); }; });
+  });
+}
+function startEdit(m) {
+  const mi = $('mi'); if (!mi) return; chat.edit = m.id; chat.reply = null; chat.img = null; mi.value = m.text; paintBar(); composerChanged(false);
+  mi.focus(); mi.setSelectionRange(mi.value.length, mi.value.length);
+}
+function paintBar() {
+  const el = $('cbar'); if (!el || !chat) return; const parts = [];
+  if (chat.edit) parts.push('<div class="bar"><span>Editing your message (Enter saves)</span><button data-x="edit" title="Cancel">✕</button></div>');
+  if (chat.reply) parts.push(`<div class="bar"><span>Replying to <b>${esc(chat.reply.name)}</b>: ${esc(chat.reply.text || 'Photo')}</span><button data-x="reply" title="Cancel">✕</button></div>`);
+  if (chat.img) parts.push(`<div class="bar"><img alt="" src="${chat.img}" style="width:36px;height:36px;border-radius:8px;object-fit:cover"><span>Photo ready to send</span><button data-x="img" title="Remove">✕</button></div>`);
+  el.innerHTML = parts.join('');
+  el.querySelectorAll('[data-x]').forEach((b) => { b.onpointerdown = (e) => e.preventDefault(); b.onclick = () => cancelBar(b.dataset.x); });
+}
+function cancelBar(k) {
+  if (k === 'edit' || k === 'all') { if (chat.edit) { chat.edit = null; $('mi').value = drafts.get(chat.c.id) || ''; } }
+  if (k === 'reply' || k === 'all') chat.reply = null;
+  if (k === 'img' || k === 'all') chat.img = null;
+  paintBar(); composerChanged(false);
+}
+
+/* typing: a tiny document per person, refreshed at most every 4 seconds while they type */
+let typT = 0, typTimer = 0;
+const typingRef = (c) => doc(db, ...c.path.slice(0, -1), 'typing', me.uid);
+function typingPing(c) {
+  const mi = $('mi'); if (!mi || !mi.value.trim() || (c.dm && !S.dms.find((d) => d.id === c.id))) return;
+  const now = Date.now(); if (now - typT < 4000) return; typT = now; setDoc(typingRef(c), { at: serverTimestamp() }).catch(() => {});
+}
+function stopTyping(c) { if (!typT) return; typT = 0; deleteDoc(typingRef(c)).catch(() => {}); }
+function paintTyping() {
+  const el = $('typ'); if (!el || !chat) return; const now = Date.now();
+  const lastFrom = {}; chat.list.forEach((m) => { lastFrom[m.from] = ms(m.at); });
+  const who = chat.typers.filter((t) => now - t.at < 8000 && !(lastFrom[t.uid] > t.at)).map((t) => nameOf(t.uid));
+  el.innerHTML = who.length ? `<i></i><i></i><i></i>${esc(who.length > 2 ? 'Several people are' : who.join(' and ') + (who.length > 1 ? ' are' : ' is'))} typing…` : '';
+}
+
+/* @mentions (groups and servers): type @ for a list of people in the chat */
+function mentionPop() {
+  const mi = $('mi'); if (!chat || chat.c.dm || !mi) return closePop();
+  const m = /(^|\s)@([a-z0-9_]*)$/i.exec(mi.value.slice(0, mi.selectionStart)); if (!m) return closePop();
+  const q = m[2].toLowerCase();
+  const list = chatPeople(chat.c).filter((u) => u !== me.uid).map((u) => known.get(u)).filter(Boolean)
+    .filter((p) => p.handle.startsWith(q) || String(p.name).toLowerCase().startsWith(q)).slice(0, 6);
+  if (!list.length) return closePop();
+  chat.pop = { list, sel: 0, start: mi.selectionStart - m[2].length - 1 }; drawPop();
+}
+function drawPop() {
+  let el = $('mpop'); if (!el) { el = document.createElement('div'); el.id = 'mpop'; el.className = 'mpop'; $('ftr').appendChild(el); }
+  el.innerHTML = chat.pop.list.map((p, i) => `<div class="item ${i === chat.pop.sel ? 'sel' : ''}" data-i="${i}">${avatar(p, p.name, 'sm')}<div class="meta"><div class="nm">${esc(p.name)}</div><div class="ls">@${esc(p.handle)}</div></div></div>`).join('');
+  el.querySelectorAll('.item').forEach((it) => { it.onpointerdown = (e) => { e.preventDefault(); pickMention(+it.dataset.i); }; });
+}
+function closePop() { if (chat) chat.pop = null; const el = $('mpop'); if (el) el.remove(); }
+function mentionKey(e) {
+  if (!chat || !chat.pop) return false; const P = chat.pop;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); P.sel = (P.sel + (e.key === 'ArrowDown' ? 1 : P.list.length - 1)) % P.list.length; drawPop(); return true; }
+  if ((e.key === 'Enter' || e.key === 'Tab') && !e.isComposing) { e.preventDefault(); pickMention(P.sel); return true; }
+  if (e.key === 'Escape') { e.preventDefault(); closePop(); return true; }
+  return false;
+}
+function pickMention(i) {
+  const mi = $('mi'), P = chat.pop, p = P.list[i]; if (!p) return;
+  mi.value = mi.value.slice(0, P.start) + '@' + p.handle + ' ' + mi.value.slice(mi.selectionStart);
+  const at = P.start + p.handle.length + 2; mi.setSelectionRange(at, at); closePop(); drafts.set(chat.c.id, mi.value); composerChanged(false); mi.focus();
+}
+function findMentions(c, text) {
+  if (c.dm) return []; const hs = new Set((text.match(/(^|\s)@([a-z0-9_]{3,20})\b/g) || []).map((x) => x.trim().slice(1)));
+  return chatPeople(c).filter((u) => u !== me.uid && known.get(u) && hs.has(known.get(u).handle)).slice(0, 20);
+}
+
 function markRead(c) {
   const last = c.dm ? S.dms.find((d) => d.id === c.id) : c.grp ? S.groups.find((g) => 'g_' + g.id === c.id) : c.ch; const t = last ? ms(last.lastAt) : 0;
   if (!t || (S.reads[c.id] || 0) >= t || document.hidden) return;
   S.reads[c.id] = t; setDoc(doc(db, 'cc_users', me.uid, 'reads', c.id), { at: serverTimestamp() }).catch(() => {});
   paintServers(); updateBadge();
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) paint(); });
+document.addEventListener('visibilitychange', () => { beat(!document.hidden); if (!document.hidden) paint(); });
 
 async function send(c) {
-  const mi = $('mi'), text = (mi.value || '').trim(); if (!text) return;
-  mi.value = ''; $('bs').disabled = true; mi.style.height = 'auto';
+  const mi = $('mi'); if (!mi || !chat) return; const text = (mi.value || '').trim();
+  if (chat.edit) {
+    const id = chat.edit; if (!text) return; cancelBar('edit');
+    try { await updateDoc(doc(db, ...c.path, id), { text, edited: serverTimestamp() }); } catch (e) { fail(e); } return;
+  }
+  const img = chat.img, reply = chat.reply; if (!text && !img) return;
+  const mentions = findMentions(c, text);
+  mi.value = ''; drafts.delete(c.id); chat.img = null; chat.reply = null; paintBar(); composerChanged(false); closePop(); chat.toBottom = true; stopTyping(c);
+  const msg = { from: me.uid, text, at: serverTimestamp() };
+  if (img) msg.img = img; if (reply) msg.reply = { id: reply.id, from: reply.from, text: reply.text }; if (mentions.length) msg.mentions = mentions;
+  const last = (text || '📷 Photo').slice(0, 120);
   try {
     const b = writeBatch(db), mref = doc(collection(db, ...c.path));
     if (c.dm) {
       const ref = doc(db, 'cc_dms', c.id);
       if (!S.dms.find((d) => d.id === c.id)) { const s = await getDoc(ref); if (!s.exists()) await setDoc(ref, { members: [me.uid, c.dm.uid].sort(), lastText: '', lastFrom: me.uid, lastAt: serverTimestamp() }); }
-      b.set(mref, { from: me.uid, text, at: serverTimestamp() });
-      b.update(ref, { lastText: text.slice(0, 120), lastFrom: me.uid, lastAt: serverTimestamp() });
+      b.set(mref, msg); b.update(ref, { lastText: last, lastFrom: me.uid, lastAt: serverTimestamp() });
     } else if (c.grp) {
-      b.set(mref, { from: me.uid, text, at: serverTimestamp() });
-      b.update(doc(db, 'cc_groups', c.grp.id), { lastText: text.slice(0, 120), lastFrom: me.uid, lastAt: serverTimestamp() });
+      b.set(mref, msg); b.update(doc(db, 'cc_groups', c.grp.id), { lastText: last, lastFrom: me.uid, lastAt: serverTimestamp() });
     } else {
-      b.set(mref, { from: me.uid, text, at: serverTimestamp() });
-      b.update(doc(db, 'cc_servers', S.srvId, 'channels', c.ch.id), { lastAt: serverTimestamp(), lastBy: me.uid });
+      b.set(mref, msg); b.update(doc(db, 'cc_servers', S.srvId, 'channels', c.ch.id), { lastAt: serverTimestamp(), lastBy: me.uid });
     }
     await b.commit();
-  } catch (e) { mi.value = text; $('bs').disabled = false; fail(e); }
+  } catch (e) { mi.value = text; drafts.set(c.id, text); if (chat && chat.c === c) { chat.img = img; chat.reply = reply; paintBar(); composerChanged(false); } fail(e); }
 }
+
+/* online status: a heartbeat while the app is open; dots for people in your chats and friends list */
+const pres = new Map(), presSubs = new Map();
+const isOn = (uid) => { const p = pres.get(uid); return !!p && p.on && Date.now() - p.at < 200000; };
+const onl = (uid) => (isOn(uid) ? ' online' : '');
+function beat(on) { if (!me || !prof) return; setDoc(doc(db, 'cc_presence', me.uid), { at: serverTimestamp(), on }).catch(() => {}); }
+setInterval(() => { if (!document.hidden) beat(true); }, 90000);
+setInterval(() => { if (!document.hidden && prof) paintPresence(); }, 60000);
+window.addEventListener('pagehide', () => beat(false));
+function watchPresence() {
+  if (!me) return;
+  const want = new Set([...S.dms.map((d) => d.members.find((x) => x !== me.uid)), ...S.friends].filter(Boolean).slice(0, 40)); if (S.dmUid) want.add(S.dmUid);
+  for (const [u, un] of presSubs) if (!want.has(u)) { un(); presSubs.delete(u); }
+  for (const u of want) if (!presSubs.has(u)) presSubs.set(u, onSnapshot(doc(db, 'cc_presence', u), (s) => {
+    const d = s.exists() ? s.data({ serverTimestamps: 'estimate' }) : null; pres.set(u, d ? { at: ms(d.at), on: !!d.on } : null); paintPresence();
+  }, () => {}));
+}
+function stopPresence() { presSubs.forEach((u) => u()); presSubs.clear(); pres.clear(); }
+let presT = 0;
+function paintPresence() {
+  if (chat && chat.c.dm) {
+    const u = chat.c.dm.uid, h = $('hst'), av = document.querySelector('.chdr .av'), p = pres.get(u);
+    if (av) av.classList.toggle('online', isOn(u));
+    if (h) { h.className = 'st' + (isOn(u) ? ' on' : ''); h.textContent = isOn(u) ? 'Online' : p && p.at ? 'Active ' + ago(p.at) : ''; }
+  }
+  clearTimeout(presT); presT = setTimeout(() => { if (S.tab === 'dms' || S.tab === 'fr') paintCol(); }, 300);
+}
+function ago(t) { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; }
 
 /* ---------------- servers ---------------- */
 function closeServerSubs() { subs.srv.forEach((u) => u()); subs.srv = []; S.channels = []; S.members = []; S.srvDoc = null; }
@@ -416,7 +673,7 @@ function openServer(id, chId) {
     S.channels = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     if (!S.chId && S.tab === 'srv' && !matchMedia('(max-width:760px)').matches) S.chId = (S.channels.find((c) => c.id === 'general') || S.channels[0] || {}).id || null;
     if (S.chId) S.pane = 'chat';
-    paint();
+    soon();
   }, () => {}));
   subs.srv.push(onSnapshot(collection(db, 'cc_servers', id, 'members'), (snap) => { S.members = snap.docs.map((d) => ({ uid: d.id, ...d.data() })); }, () => {}));
 }
@@ -647,10 +904,10 @@ function alertChats(list, kind) {
 }
 // every server I'm in is watched (just the channel list), so channels light up as unread and a banner can fire for a new server message
 async function alertChannel(sid, c) {
-  const srv = S.servers.find((x) => x.id === sid); if (!document.hidden || (srv && srv.notify === false)) return;
+  const srv = S.servers.find((x) => x.id === sid); if (!document.hidden) return;
   try {
-    const q = await getDocs(query(collection(db, 'cc_servers', sid, 'channels', c.id, 'messages'), orderBy('at', 'desc'), limit(1))); const m = q.docs[0] && q.docs[0].data(); if (!m || m.from === me.uid) return;
-    const u = await getUser(m.from); bannerFor(`${srv ? srv.name : 'Server'} · #${c.name}`, `${u.name}: ${m.text}`, `srv-${sid}-${c.id}`, `${location.origin}/copperchat/#srv=${sid}/${c.id}`);
+    const q = await getDocs(query(collection(db, 'cc_servers', sid, 'channels', c.id, 'messages'), orderBy('at', 'desc'), limit(1))); const m = q.docs[0] && q.docs[0].data(); if (!m || m.from === me.uid) return; const ment = (m.mentions || []).includes(me.uid); if (srv && srv.notify === false && !ment) return;
+    const u = await getUser(m.from); bannerFor(`${srv ? srv.name : 'Server'} · #${c.name}`, `${u.name}${ment ? ' mentioned you' : ''}: ${m.text || '📷 Photo'}`, `srv-${sid}-${c.id}`, `${location.origin}/copperchat/#srv=${sid}/${c.id}`);
   } catch (e) {}
 }
 const chSeen = new Map();
@@ -665,7 +922,7 @@ function watchServers() {
 }
 
 /* ---------------- boot ---------------- */
-function stopAll() { subs.top.forEach((u) => u()); subs.top = []; Object.values(subs.sw).forEach((u) => u()); subs.sw = {}; S.srvChans = {}; chSeen.clear(); closeChatSub(); closeServerSubs(); }
+function stopAll() { subs.top.forEach((u) => u()); subs.top = []; Object.values(subs.sw).forEach((u) => u()); subs.sw = {}; S.srvChans = {}; chSeen.clear(); leaveChat(); closeServerSubs(); stopPresence(); }
 async function sendDmTo(uid, text) {
   const id = dmId(me.uid, uid), ref = doc(db, 'cc_dms', id);
   if (!S.dms.find((d) => d.id === id)) { const s = await getDoc(ref); if (!s.exists()) await setDoc(ref, { members: [me.uid, uid].sort(), lastText: '', lastFrom: me.uid, lastAt: serverTimestamp() }); }
@@ -694,6 +951,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'open') { try { location.hash = new URL(e.data.url).hash; } catch (x) {} } });
 }
 onAuthStateChanged(auth, (u) => {
+  if (me && !u) beat(false);
   stopAll(); me = u; prof = null; S.dms = []; S.groups = []; S.friends = []; S.freqs = []; S.servers = []; S.reads = {}; S.blocks = {}; users.clear(); lastAtSeen.clear();
   if (!u) { renderLogin(); return; }
   subs.top.push(onSnapshot(doc(db, 'cc_users', u.uid), (s) => {
@@ -701,14 +959,14 @@ onAuthStateChanged(auth, (u) => {
     const first = !prof; prof = { uid: u.uid, ...s.data() };
     if (first) {
       renderShell();
-      subs.top.push(onSnapshot(query(collection(db, 'cc_dms'), where('members', 'array-contains', u.uid)), (q) => { S.dms = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); alertChats(S.dms, 'd'); paint(); }, failAt('conversations')));
-      subs.top.push(onSnapshot(query(collection(db, 'cc_groups'), where('members', 'array-contains', u.uid)), (q) => { S.groups = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); if (S.grpId && !S.groups.find((g) => g.id === S.grpId)) { S.grpId = null; if (S.tab === 'dms') S.pane = 'list'; } alertChats(S.groups, 'g'); paint(); }, failAt('groups')));
-      subs.top.push(onSnapshot(collection(db, 'cc_friends', u.uid, 'list'), (q) => { S.friends = q.docs.map((d) => d.id); paint(); }, () => {}));
-      subs.top.push(onSnapshot(collection(db, 'cc_freq', u.uid, 'from'), (q) => { S.freqs = q.docs.map((d) => d.id); paint(); }, () => {}));
+      subs.top.push(onSnapshot(query(collection(db, 'cc_dms'), where('members', 'array-contains', u.uid)), (q) => { S.dms = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); alertChats(S.dms, 'd'); watchPresence(); soon(); }, failAt('conversations')));
+      subs.top.push(onSnapshot(query(collection(db, 'cc_groups'), where('members', 'array-contains', u.uid)), (q) => { S.groups = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); if (S.grpId && !S.groups.find((g) => g.id === S.grpId)) { S.grpId = null; if (S.tab === 'dms') S.pane = 'list'; } alertChats(S.groups, 'g'); soon(); }, failAt('groups')));
+      subs.top.push(onSnapshot(collection(db, 'cc_friends', u.uid, 'list'), (q) => { S.friends = q.docs.map((d) => d.id); watchPresence(); soon(); }, () => {}));
+      subs.top.push(onSnapshot(collection(db, 'cc_freq', u.uid, 'from'), (q) => { S.freqs = q.docs.map((d) => d.id); soon(); }, () => {}));
       subs.top.push(onSnapshot(collection(db, 'cc_users', u.uid, 'servers'), (q) => { S.servers = q.docs.map((d) => ({ id: d.id, ...d.data() })); watchServers(); paintServers(); }, failAt('servers')));
-      subs.top.push(onSnapshot(collection(db, 'cc_users', u.uid, 'reads'), (q) => { S.reads = Object.fromEntries(q.docs.map((d) => [d.id, ms(d.data().at)])); paint(); }, () => {}));
+      subs.top.push(onSnapshot(collection(db, 'cc_users', u.uid, 'reads'), (q) => { S.reads = Object.fromEntries(q.docs.map((d) => [d.id, ms(d.data().at)])); soon(); }, () => {}));
       subs.top.push(onSnapshot(collection(db, 'cc_users', u.uid, 'blocks'), (q) => { S.blocks = Object.fromEntries(q.docs.map((d) => [d.id, 1])); }, () => {}));
-      route();
+      route(); beat(true);
     } else if (S.tab === 'me') paintProfile($('main'));
   }, failAt('profile')));
 });

@@ -54,7 +54,9 @@
   function ready(fn) { if (document.readyState === 'loading') addEventListener('DOMContentLoaded', fn); else fn(); }
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
   function clean(u) { u = String(u || '').trim().replace(/\/+$/, ''); return /^https?:\/\/[^\s/]+/i.test(u) ? u : ''; }
-  function server() { return clean(window.HERB_CONFIG && window.HERB_CONFIG.serverUrl) || clean(ls(KEY)) || DEFAULT_SERVER_URL; }
+  // herb-games.web.app (Herb's old Firebase site) is gone: older saved loader files still name it, so read it as the default
+  function legacy(u) { return /^https:\/\/herb-games\.(web\.app|firebaseapp\.com)$/i.test(u) ? '' : u; }
+  function server() { return legacy(clean(window.HERB_CONFIG && window.HERB_CONFIG.serverUrl)) || legacy(clean(ls(KEY))) || DEFAULT_SERVER_URL; }
   function top() { try { return window.parent && window.parent !== window ? window.parent.HERB_DATA : null; } catch (e) { return null; } }
   // ---- update check (single-file mode): compare this file's build with the version the server publishes ----
   var lastCheck = 0, asked = false;
