@@ -51,7 +51,7 @@
     bing: ['Bing', 'https://www.bing.com/search?q='],
     brave: ['Brave', 'https://search.brave.com/search?q='],
   };
-  function load() { try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return Object.assign({}, DEFAULTS); } }
+  function load() { var s; try { s = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { s = Object.assign({}, DEFAULTS); } if (window.HERB_CLONE && HERB_CLONE.ui) s.ui = HERB_CLONE.ui; return s; }
   function hexToRgb(h) { var n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(','); }
   function apply(doc) {
     doc = doc || document; var s = load(), r = doc.documentElement;

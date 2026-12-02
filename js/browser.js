@@ -6,6 +6,7 @@
   var tabs = [], active = null;
   // ?bare=1: just the page, no tabs or toolbar (community apps and home-screen shortcuts use this)
   var BARE = /[?&]bare=1/.test(location.search); if (BARE) document.body.classList.add('bare');
+  var APPMODE = /[?&]app=1/.test(location.search);
   // Herb apps opened as tabs (herb://games, herb://settings…) live one frame deeper; give them the shell's APIs under the same names.
   try { if (parent !== window) ['HerbDesktop', 'HerbStore', 'HerbConfig'].forEach(function (k) { if (!window[k] && parent[k]) window[k] = parent[k]; }); } catch (e) {}
   function appList() { try { return (window.HerbDesktop && HerbDesktop.apps) || []; } catch (e) { return []; } }

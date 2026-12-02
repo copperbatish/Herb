@@ -24,7 +24,7 @@
 </script>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;font:14px/1.45 system-ui,-apple-system,sans-serif;color:#e9f1ec}
-#f{position:fixed;top:env(safe-area-inset-top);left:0;right:0;bottom:0;width:100%;height:calc(100% - env(safe-area-inset-top));border:0;background:#000}
+#f{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000}
 #tip{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;width:min(420px,calc(100% - 32px));box-sizing:border-box;padding:16px 18px;border-radius:18px;background:rgba(14,20,18,.94);border:1px solid rgba(255,255,255,.12);box-shadow:0 20px 60px rgba(0,0,0,.6);display:none}
 #tip b{color:#5eead4}#tip .r{display:flex;gap:12px;align-items:center}#tip img{width:52px;height:52px;border-radius:13px;flex:none}
 #tip button{margin-top:12px;width:100%;padding:10px;border:0;border-radius:11px;background:#34d399;color:#03110a;font:inherit;font-weight:700;cursor:pointer}
@@ -40,7 +40,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font:14px/1.45 sy
   var PAGES = { homestore: '/apps/homestore.html', gfn: '/apps/cloud.html?site=geforcenow', xbox: '/apps/cloud.html?site=xbox' };   // Herb pages that can be home-screen apps
   var standalone = false; try { standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch (e) {}
   var cl = /^[a-z]{2,20}$/.test(q.get('clone') || '') ? '&clone=' + q.get('clone') : '';   // a plant clone's shortcut keeps its look
-  if (u && /^https?:\/\//i.test(u)) f.src = '/apps/browser.html?bare=1' + cl + '&url=' + encodeURIComponent(u);
+  if (u && /^https?:\/\//i.test(u)) f.src = '/apps/browser.html?app=1' + cl + '&url=' + encodeURIComponent(u);   // address bar + Share, no tabs
   else if (g && /^[^\/\\]+\.html$/i.test(g)) f.src = '/games/' + encodeURIComponent(g);
   else if (a && PAGES[a]) f.src = PAGES[a];
   else { var e = document.getElementById('err'); e.style.display = 'flex'; e.textContent = 'This shortcut is missing its website or game.'; }

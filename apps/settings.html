@@ -132,6 +132,7 @@ nav button{font-weight:500}nav button.on{background:rgba(var(--accent-rgb),.1)!i
 (function(){
 var $=function(i){return document.getElementById(i)}, S=HerbSettings, I=HerbIcons.glyph;
 var SECTIONS=[['interface','Interface','ui'],['appearance','Appearance','appearance'],['desktop','Desktop','apps'],['taskbar','Taskbar','settings'],['proxy','Proxy','proxy'],['browser','Browser','browser'],['privacy','Privacy','shield'],['faq','Help & FAQ','search'],['about','About','info']];
+if(window.HERB_CLONE)SECTIONS=SECTIONS.filter(function(x){return['interface','desktop','taskbar'].indexOf(x[0])<0});   // clones: no layout/desktop/taskbar pages (left in the page, just not reachable)
 SECTIONS.forEach(function(s){var b=document.createElement('button');b.dataset.s=s[0];b.innerHTML=I(s[2],18)+s[1];b.onclick=function(){show(s[0])};$('nav').appendChild(b)});
 function show(id){document.querySelectorAll('section').forEach(function(e){e.classList.toggle('on',e.id==='s-'+id)});document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.s===id)})}
 function seg(id,key,opts){var box=$(id);function draw(){box.innerHTML='';opts.forEach(function(o){var b=document.createElement('button');b.textContent=o[1];b.className=S.get(key)===o[0]?'on':'';b.onclick=function(){S.set(key,o[0]);draw();if(key==='iconSize'||key==='taskbarSize')try{parent.HerbDesktop.layout()}catch(e){}};box.appendChild(b)})}draw()}
@@ -229,7 +230,8 @@ $('disg').value=S.get('disguise')||'none';$('disgt').value=S.get('disguiseTitle'
 function disgRow(){$('r-disgc').style.display=$('disg').value==='custom'?'flex':'none'}disgRow();
 $('disg').onchange=function(){S.set('disguise',this.value);disgRow()};
 $('disgt').onchange=function(){S.set('disguiseTitle',this.value.trim())};$('disgi').onchange=function(){S.set('disguiseIcon',this.value.trim())};
-var sec=new URLSearchParams(location.search).get('section')||'interface';show(sec);
+if(window.HERB_CLONE&&S.THEMES.length<2){var wl=document.getElementById('walls');if(wl)wl.style.display='none'}
+var sec=new URLSearchParams(location.search).get('section')||SECTIONS[0][0];if(!SECTIONS.some(function(x){return x[0]===sec}))sec=SECTIONS[0][0];show(sec);
 window.addEventListener('message',function(e){if(e.origin===location.origin&&e.data&&e.data.herb==='nav'&&e.data.section)show(e.data.section)});
 })();
 </script></body></html>

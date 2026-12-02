@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="/images/logo/herb.svg" type="image/svg+xml"><title>Web Browser</title>
-<script>if(/[?&]bare=1(&|$)/.test(location.search))document.documentElement.className+=' bare'</script>
+<script>if(/[?&]bare=1(&|$)/.test(location.search))document.documentElement.className+=' bare';if(/[?&]app=1(&|$)/.test(location.search))document.documentElement.className+=' appmode'</script>
 <script>(function(){var m=/[?&]clone=([a-z]{2,20})(?:&|$)/.exec(location.search);if(m)document.write('<script src="https://cdn.jsdelivr.net/gh/copperbatish/'+m[1]+'@main/js/clone.js"><\/script>')})()</script>
 <link rel="stylesheet" href="/css/herb.css"><link rel="stylesheet" href="/css/app.css">
 <style>
@@ -49,7 +49,7 @@ body{overflow:hidden;display:flex;flex-direction:column;height:100vh}
 .tab .ti .hicon{width:16px!important;height:16px!important;border-radius:4px!important;box-shadow:none!important}.tab .ti .hicon svg{width:11px;height:11px;filter:none}
 .tab .tl{flex:1;overflow:hidden;text-overflow:ellipsis}
 .tile .hicon img{display:block}
-html.bare #tabs,html.bare #nav,html.bare #ntp,body.bare #tabs,body.bare #nav,body.bare #ntp{display:none}html.bare,html.bare body{background:#000}
+html.bare #tabs,html.bare #nav,html.bare #ntp,body.bare #tabs,body.bare #nav,body.bare #ntp{display:none}html.bare,html.bare body{background:#000}html.appmode #tabs,html.appmode #ntp,html.appmode #newtab{display:none}html.appmode #nav{padding-top:calc(7px + env(safe-area-inset-top))}
 #zoomw{display:flex;align-items:center;gap:0}#zoomw .zb{width:28px;height:28px;font-size:16px}
 #zoomw .zl{background:none;border:0;color:var(--muted);font:inherit;font-size:11.5px;min-width:42px;cursor:pointer;font-variant-numeric:tabular-nums;border-radius:8px;height:26px}
 #zoomw .zl:hover{background:var(--surface-2);color:var(--text)}#zoomw:not(.changed) .zl{opacity:.7}
