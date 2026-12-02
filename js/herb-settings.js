@@ -88,7 +88,7 @@
     wall: {
       db: function () {
         return new Promise(function (ok, no) {
-          var r = indexedDB.open('herb-wall', 1);
+          var r = indexedDB.open(window.HERB_CLONE ? 'herb-wall-' + HERB_CLONE.id : 'herb-wall', 1);
           r.onupgradeneeded = function () { r.result.createObjectStore('img'); };
           r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); };
         });

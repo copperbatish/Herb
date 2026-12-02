@@ -36,6 +36,10 @@
   }
   var hostPick = null;   // { h, t }
   function pickHost() {
+    if (window.HERB_CLONE) {   // a clone's only server is server 6 (the tunnel), which also serves the proxy pages
+      if (window.HERB_CLONE_HOST) return Promise.resolve(window.HERB_CLONE_HOST);
+      return (window.HerbWisp ? HerbWisp.fetchTunnel() : Promise.resolve(ls('herb.tunnel'))).then(function (u) { return clean(u) || ''; });
+    }
     if (hostPick && Date.now() - hostPick.t < 180000) return Promise.resolve(hostPick.h);
     var list = pageHostList();
     return Promise.all(list.map(probeHost)).then(function (oks) {
@@ -176,7 +180,7 @@
         frame.srcdoc = rootFix(apps[path]).replace(/<head[^>]*>/i, function (m) { return m + '<base href="' + server() + '/">' + pre; });
       } else if (SW_APPS.indexOf(path) >= 0) {   // proxy apps need a real origin for their service worker; a CDN can't give them one
         frame.srcdoc = '<body style="margin:0;background:#0b1c15;color:#cde7dc;font:14px system-ui;display:flex;align-items:center;justify-content:center;height:100vh">Finding a server\u2026</body>';
-        pickHost().then(function (host) { frame.removeAttribute('srcdoc'); frame.src = host + src; openChip(frame, host + src); });
+        pickHost().then(function (host) { var s2 = window.HERB_CLONE ? src + (src.indexOf('?') < 0 ? '?' : '&') + 'clone=' + HERB_CLONE.id : src; frame.removeAttribute('srcdoc'); frame.src = host + s2; openChip(frame, host + s2); });
       } else if (/cdn\.jsdelivr\.net/.test(server())) { C.htmlFrame(frame, server() + path + qs); }
       else { frame.src = server() + src; checkVersion(); openChip(frame, server() + src); }
     },

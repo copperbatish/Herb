@@ -22,13 +22,23 @@ h2{font-size:20px;margin:26px 0 6px;letter-spacing:-.01em}
 .how{margin-top:30px;padding:16px 18px;border-radius:16px;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);font-size:13px;line-height:1.6}
 .how b{color:var(--text)}
 .empty{color:var(--muted);padding:10px 0}
+.steps{margin:8px 0 14px;padding:14px 16px;border-radius:16px;background:rgba(var(--accent-rgb),.08);border:1px solid rgba(var(--accent-rgb),.25)}
+.steps b{color:var(--text)}.steps ol{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px;font-size:13px;color:var(--muted);line-height:1.45}
+.steps .n{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:rgb(var(--accent-rgb));color:#03110a;font-weight:800;font-size:11.5px;margin-right:7px;vertical-align:1px}
+.steps .k{display:inline-block;min-width:18px;text-align:center;border:1px solid var(--border);border-radius:5px;font-size:11px;line-height:16px}
 </style></head>
 <body>
 <div class="wrap">
   <div class="top"><div><h1>App Store</h1><p class="sub">Put websites on your Home Screen as their own apps, opened through Herb.</p></div></div>
+  <div class="steps"><b>How to get an app</b><ol>
+    <li><span class="n">1</span>Tap <b>GET</b> next to an app.</li>
+    <li><span class="n">2</span>Pick a name and icon, then tap <b>Open in browser</b>.</li>
+    <li><span class="n">3</span>In Safari, tap <b>Share</b> <span class="k">&#x2191;</span>.</li>
+    <li><span class="n">4</span>Tap <b>More</b> <span class="k">&hellip;</span> if you don&rsquo;t see the next step.</li>
+    <li><span class="n">5</span>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol></div>
   <input id="q" type="search" placeholder="Search apps" autocomplete="off">
   <div id="sections"></div>
-  <div class="how"><b>How it works:</b> tap <b>Get</b>, pick a name and an icon (or your own photo), then tap <b>Create app</b>. A page opens in Safari: tap <b>Share</b> &#x2191; and <b>Add to Home Screen</b>. The app opens full screen and loads through Herb’s proxy, so it works on networks that block the site.</div>
+  <div class="how">Apps you add open full screen and load through Herb’s proxy, so they work on networks that block the site.</div>
 </div>
 <script src="/js/herb-settings.js"></script><script src="/js/icons.js"></script>
 <script src="/uv/uv.bundle.js"></script><script src="/uv/uv.config.js"></script><script src="/baremux/index.js"></script>
@@ -51,6 +61,7 @@ h2{font-size:20px;margin:26px 0 6px;letter-spacing:-.01em}
       { name: 'Xbox Cloud Gaming', sub: 'Play Xbox games', kind: 'page', page: 'xbox', icon: '/images/cloud/xbox-512.png' },
     ]],
     ['Video & social', [
+      { name: 'YouTube', sub: 'Videos', url: 'https://www.youtube.com/' },
       { name: 'TikTok', sub: 'Short videos', url: 'https://www.tiktok.com/' },
       { name: 'Twitch', sub: 'Live streams', url: 'https://www.twitch.tv/' },
       { name: 'Reddit', sub: 'Communities', url: 'https://www.reddit.com/' },

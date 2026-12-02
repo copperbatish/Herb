@@ -45,7 +45,7 @@
       '.hsc .col{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}.hsc input[type=text]{height:38px;border-radius:10px;border:1px solid var(--border,rgba(255,255,255,.12));background:rgba(255,255,255,.04);color:inherit;padding:0 12px;font:inherit;width:100%;box-sizing:border-box}' +
       '.hsc button{font:inherit;cursor:pointer;border-radius:10px;padding:9px 14px;border:1px solid var(--border,rgba(255,255,255,.12));background:rgba(255,255,255,.05);color:inherit}' +
       '.hsc .go{background:rgb(var(--accent-rgb,52,211,153));color:#03110a;border:0;font-weight:700}.hsc .btns{display:flex;gap:8px;justify-content:flex-end}.hsc .note{font-size:12px;color:var(--muted,#8a9a91);margin:0 0 14px}' +
-      '.hsc .err{color:#f87171;font-size:12.5px;min-height:0}.hsc a{color:rgb(var(--accent-rgb,52,211,153))}';
+      '.hsc .err{color:#f87171;font-size:12.5px;min-height:0}.hsc .hsc-steps{margin:0;padding-left:20px;line-height:1.7}.hsc .hsc-steps .k{display:inline-block;min-width:18px;text-align:center;border:1px solid var(--border,rgba(255,255,255,.2));border-radius:5px;font-size:11px;line-height:16px}.hsc a{color:rgb(var(--accent-rgb,52,211,153))}';
       document.head.appendChild(css); }
     var back = el('div'); back.className = 'hsc-back';
     back.innerHTML = '<div class="hsc" role="dialog" aria-label="Add to Home Screen"><h3>Add to Home Screen</h3><p class="sub">' + (o.sub || ('Make ' + (o.kind === 'game' ? 'this game' : 'this site') + ' its own app' + (o.kind === 'game' ? '.' : ' that opens through Herb\u2019s proxy.'))) + '</p>' +
@@ -63,15 +63,10 @@
     file.onchange = function () { var f = file.files[0]; if (!f) return; var u = URL.createObjectURL(f); squareIcon(u).then(function (d) { q('.hsc').dataset.photo = '1'; setIcon(d); }, function () { q('.err').textContent = 'That photo couldn’t be read.'; }).then(function () { URL.revokeObjectURL(u); }); };
     function close() { back.remove(); }
     q('.cancel').onclick = close; back.addEventListener('pointerdown', function (e) { if (e.target === back) close(); });
-    var canShare = !!(navigator.share && (/iPad|iPhone|Android/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent))));
-    q('.hsc-note').innerHTML = canShare ? 'Tap <b>Share</b>, then <b>Add to Home Screen</b> in the list. If it isn\u2019t there, use <b>Open page</b> and add it from Safari\u2019s Share button.' : 'Next, a page opens: tap <b>Share</b> \u2191 then <b>Add to Home Screen</b>.';
-    if (canShare) { q('.go').textContent = 'Share\u2026'; q('.alt').hidden = false; }
-    function link() { var n = nm.value.trim() || name; return (base || location.origin) + '/apps/app.html?' + (o.kind === 'game' ? 'g=' + encodeURIComponent(o.file) : o.kind === 'page' ? 'a=' + encodeURIComponent(o.page) : 'u=' + encodeURIComponent(o.url)) + '&n=' + encodeURIComponent(n) + '#i=' + encodeURIComponent(icon || ''); }
-    // iPad / phone: the device's own share sheet, like PDF or scanner apps (it has to start inside the tap)
-    if (canShare) q('.go').onclick = function () {
-      navigator.share({ title: nm.value.trim() || name, url: link() }).then(close, function (e) { if (e && e.name !== 'AbortError') q('.err').textContent = 'Sharing didn\u2019t work here. Use Open page instead.'; });
-    };
-    q('.alt').onclick = function () { var w = null; try { w = window.open(link(), '_blank'); } catch (e) {} if (w) close(); else { q('.err').innerHTML = 'Your browser blocked the new tab. <a target="_blank" rel="noopener">Open it here</a>.'; q('.err a').href = link(); } };
+    // Add to Home Screen only exists in Safari's own Share menu (a website's share sheet doesn't have it), so the app opens in the browser first
+    q('.hsc-note').innerHTML = '<ol class="hsc-steps"><li>Tap <b>Open in browser</b> below.</li><li>In Safari, tap <b>Share</b> <span class="k">\u2191</span>.</li><li>Tap <b>More</b> <span class="k">\u2026</span> if you don\u2019t see the next step.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>';
+    q('.go').textContent = 'Open in browser';
+    var canShare = false;
     if (!canShare) q('.go').onclick = function () {
       var n = nm.value.trim() || name, w = null;
       try { w = window.open('', '_blank'); } catch (e) {}   // open now, while the click still counts (popup blockers)
