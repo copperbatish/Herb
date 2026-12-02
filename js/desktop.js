@@ -12,6 +12,7 @@
     { id: 'store', title: 'Herb App Store', icon: 'store', src: '/apps/store.html', w: 900, h: 640 },
     { id: 'settings', title: 'Settings', icon: 'settings', src: '/apps/settings.html', w: 860, h: 600 },
   ];
+  if (window.HERB_CLONE && HERB_CLONE.apps) APPS = APPS.filter(function (a) { return HERB_CLONE.apps.indexOf(a.id) >= 0; });   // clones: proxy basics only
   var byId = {}; APPS.forEach(function (a) { byId[a.id] = a; });
   var wins = {}, z = 10, focused = null, offset = 0;
   var D = $('desktop'), WINS = $('wins'), mobile = function () { return innerWidth < 720; };
@@ -62,7 +63,7 @@
     var lay = UI === 'desktop' ? (S.get('tbLayout') || 'dock') : 'bar', tray = $('tbtray');
     if (lay === 'side') { if (tray.parentNode !== $('tb-right')) $('tb-right').appendChild(tray); }
     else if (tray.parentNode !== $('taskbar')) $('taskbar').appendChild(tray);
-    $('start-btn').innerHTML = lay === 'side' ? HerbIcons.glyph('apps', 20, 1.9) : HerbIcons.glyph('leaf', 20, 2);
+    $('start-btn').innerHTML = lay === 'side' ? HerbIcons.glyph('apps', 20, 1.9) : (window.HERB_CLONE && HERB_CLONE.mark ? HERB_CLONE.mark : HerbIcons.glyph('leaf', 20, 2));
     $('start-btn').title = lay === 'side' ? 'All apps' : 'Start';
   }
   applyLayout();
@@ -323,7 +324,7 @@
   // ---------- iPadOS-style interface ----------
   // Status bar, home screen with widgets, dock (favourites + recents), Search pill, home indicator (tap / swipe up = home,
   // swipe up and hold = app switcher), Control Center (swipe down from the top-right) and Spotlight (swipe down on the home screen).
-  var ipClock = null, ipStat = null, TUT_KEY = 'herb.iptut', ipFrom = null, recents = [], FAV = ['browser', 'copperchat', 'games', 'movies', 'settings'];
+  var ipClock = null, ipStat = null, TUT_KEY = 'herb.iptut', ipFrom = null, recents = [], FAV = ['browser', 'copperchat', 'games', 'movies', 'settings'].filter(function (id) { return !window.HERB_CLONE || (HERB_CLONE.apps || []).indexOf(id) >= 0; });
   try { recents = JSON.parse(localStorage.getItem('herb.ip.recents') || '[]'); } catch (e) {}
   function iconRect(id) {
     var el = document.querySelector('#ipdock button[data-app="' + id + '"] .hicon') || (icons[id] && icons[id].querySelector('.hicon'));
@@ -529,7 +530,7 @@
   }
   if (UI === 'standard') {
     var side = document.createElement('aside'); side.id = 'side';
-    side.innerHTML = '<div class="sd-top"><span class="sd-logo">' + SPROUT + '<b>herb</b></span><button id="sd-rail" title="Collapse sidebar">' + I('rail', 17, 1.8) + '</button></div>' +
+    side.innerHTML = '<div class="sd-top"><span class="sd-logo">' + (window.HERB_CLONE ? (HERB_CLONE.mark || SPROUT) : SPROUT) + '<b>' + (window.HERB_CLONE ? HERB_CLONE.name.toLowerCase() : 'herb') + '</b></span><button id="sd-rail" title="Collapse sidebar">' + I('rail', 17, 1.8) + '</button></div>' +
       '<nav id="sd-apps"></nav><div class="sd-bot"><div id="sideacct"></div><button class="sd-item" id="sd-ping" title="Proxy servers"><span class="sd-ic"><span class="sdot" id="sd-dot"></span></span><span class="sd-l" id="sd-pt">checking…</span></button></div>';
     D.appendChild(side);
     try { document.body.classList.toggle('side-rail', localStorage.getItem(RAIL) === '1'); } catch (e) {}

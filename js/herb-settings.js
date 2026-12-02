@@ -34,6 +34,14 @@
     ['sky', 'Sky', '#eaf1fa', '#ffffff', '#f2f6fc', '#e2eaf5', '#162a40', '#52677f', '#2563eb', 1],
     ['paper', 'Paper', '#f4eee3', '#fffdf8', '#f7f1e6', '#ece3d4', '#3b2f22', '#7a6a55', '#c2410c', 1],
   ];
+  // Clones (window.HERB_CLONE) keep only their own few themes, with the clone's colour as the default
+  var CL = window.HERB_CLONE;
+  if (CL) {
+    if (CL.themes) THEMES = THEMES.filter(function (t) { return CL.themes.indexOf(t[0]) >= 0; });
+    if (CL.extraThemes) THEMES = CL.extraThemes.concat(THEMES);
+    DEFAULTS.theme = THEMES[0][0]; DEFAULTS.accent = CL.accent || THEMES[0][8];
+    if (CL.ui) DEFAULTS.ui = CL.ui;
+  }
   // a theme name saved on another device that this build doesn't have falls back to the default
   function themeOf(s) { return THEMES.some(function (t) { return t[0] === s.theme; }) ? s.theme : 'emerald'; }
   var ACCENTS = ['#34d399', '#2dd4bf', '#38bdf8', '#a78bfa', '#f472b6', '#fbbf24', '#fb7185'];

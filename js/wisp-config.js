@@ -12,6 +12,8 @@
     ],
   };
   var TUNNEL_DB = 'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json', K_TUNNEL = 'herb.tunnel';
+  var CLONE = window.HERB_CLONE;
+  if (CLONE) { DEFAULTS = { primary: '', fallbacks: [] }; }   // clones: server 6 only, its address comes from CLONE.server6
   var K_STATUS = 'herb.wisp.status', K_CUSTOM = 'herb.wisp.custom', K_PIN = 'herb.wisp.pin', TTL = 90000;
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -37,7 +39,9 @@
   function tunnelUrl() { var u = get(K_TUNNEL); return /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u || '') ? u : ''; }
   function fetchTunnel() {
     var c = typeof AbortController === 'function' ? new AbortController() : null, t = c && setTimeout(function () { c.abort(); }, 4000);
-    return fetch(TUNNEL_DB, c ? { signal: c.signal } : {}).then(function (r) { return r.json(); }).then(function (u) {
+    var srcs = CLONE ? [].concat(CLONE.server6 || []) : [TUNNEL_DB];
+    var go = srcs.reduce(function (p, src) { return p.catch(function () { return fetch(src + (CLONE ? (src.indexOf('?') < 0 ? '?' : '&') + 't=' + Math.floor(Date.now() / 60000) : ''), c ? { signal: c.signal, cache: 'no-store' } : { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }); }, Promise.reject());
+    return go.then(function (u) { if (u && typeof u === 'object') u = u.url;
       if (typeof u === 'string' && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u)) set(K_TUNNEL, u);
     }).catch(function () {}).then(function () { if (t) clearTimeout(t); return tunnelUrl(); });
   }
@@ -58,9 +62,9 @@
     list: function () {
       var seen = {}, out = [];
       function add(url, label) { if (url && !seen[url]) { seen[url] = 1; out.push({ url: url, label: label }); } }
-      add(DEFAULTS.primary, 'Primary');
+      if (DEFAULTS.primary) add(DEFAULTS.primary, 'Primary');
       DEFAULTS.fallbacks.forEach(function (u, i) { add(u, 'Backup ' + (i + 1)); });
-      var tu = tunnelUrl(); if (tu) add(tu.replace(/^https/, 'wss') + '/wisp/', 'Tunnel');
+      var tu = tunnelUrl(); if (tu) add(tu.replace(/^https/, 'wss') + '/wisp/', CLONE ? 'Server 6' : 'Tunnel');
       customList().forEach(function (u) { add(u, 'Custom'); });
       return out;
     },
@@ -88,9 +92,9 @@
     ensure: function () {
       var st = status();
       if (st && st.best && Date.now() - st.ts < TTL) return Promise.resolve(st.best);
-      return H.check().then(function (s) { return s.best || DEFAULTS.primary; });
+      return H.check().then(function (s) { return s.best || DEFAULTS.primary || (tunnelUrl() ? tunnelUrl().replace(/^https/, 'wss') + '/wisp/' : ''); });
     },
-    best: function () { var st = status(); return (st && st.best) || DEFAULTS.primary; },
+    best: function () { var st = status(); return (st && st.best) || DEFAULTS.primary || (tunnelUrl() ? tunnelUrl().replace(/^https/, 'wss') + '/wisp/' : ''); },
     selected: function () { return H.best(); },
     workingCount: function () { var st = status(); if (!st) return [0, H.list().length]; var n = 0; for (var k in st.results) if (st.results[k].ok) n++; return [n, H.list().length]; },
     addCustom: function (url) {

@@ -140,6 +140,7 @@
     asset: function (path) { return cdnOn() ? CDN_BASE + path : path; },
     // jsDelivr serves .html as text/plain, so a game is downloaded as text and opened from a blob: URL.
     gameFrame: function (frame, file) {
+      if (window.HERB_CLONE) { if (HERB_CLONE.ownGames && /^https?:$/.test(location.protocol)) { frame.removeAttribute('srcdoc'); frame.src = '/games/' + encodeURIComponent(file); return; } return C.gameFromGitHub(frame, file); }   // clones: games from their own address (which fetches them from GitHub), never Herb's
       var enc0 = encodeURIComponent(file);
       probeHost(CF_HOST).then(function (ok) {
         if (ok) { frame.removeAttribute('srcdoc'); frame.src = CF_HOST + '/games/' + enc0; return; }   // real page, real address
@@ -147,11 +148,20 @@
       });
     },
     gameFromGitHub: function (frame, file) {
+      // <base> only at a real <head> (one that comes before any script — some games have "<head>" inside script strings), else right after the doctype
+      function addBase(html, dir) {
+        if (/<base\s/i.test(html)) return html; var tag = '<base href="' + dir + '">', m = /<head(\s[^>]*)?>/i.exec(html), sc = html.search(/<script/i);
+        if (m && (sc < 0 || m.index < sc)) return html.slice(0, m.index + m[0].length) + tag + html.slice(m.index + m[0].length);
+        var d = /^\s*<!doctype[^>]*>/i.exec(html); return d ? d[0] + tag + html.slice(d[0].length) : tag + html;
+      }
       frame.srcdoc = '<body style="margin:0;background:#0b1c15;color:#cde7dc;font:14px system-ui;display:flex;align-items:center;justify-content:center;height:100vh">Loading game\u2026</body>';
       C.json('/games/games.json').catch(function () {}).then(function () {
         var repo = REPO_OF[file] || 'copperbatish/Herb', enc = encodeURIComponent(file);
         var urls = ['https://cdn.jsdelivr.net/gh/' + repo + '@main/games/' + enc, 'https://raw.githubusercontent.com/' + repo + '/main/games/' + enc, server() + '/games/' + enc];
-        return urls.reduce(function (p, u) { return p.catch(function () { return fetch(u).then(function (r) { if (!r.ok) throw 0; return r.text(); }); }); }, Promise.reject());
+        // the game's own files (wasm, sounds, the Flash player…) sit next to it on GitHub: point relative addresses there
+        var baseDir = 'https://cdn.jsdelivr.net/gh/' + repo + '@main/games/';
+        return urls.reduce(function (p, u) { return p.catch(function () { return fetch(u).then(function (r) { if (!r.ok) throw 0; return r.text(); }); }); }, Promise.reject())
+          .then(function (html) { return window.HERB_NO_GAME_BASE ? html : addBase(html, baseDir); });
       }).then(function (html) { frame.removeAttribute('srcdoc'); frame.src = URL.createObjectURL(new Blob([html], { type: 'text/html' })); })
         .catch(function () { frame.srcdoc = '<body style="margin:0;background:#0b1c15;color:#fca5a5;font:14px system-ui;display:flex;align-items:center;justify-content:center;height:100vh">Couldn\u2019t load this game from GitHub.</body>'; });
     },
@@ -176,7 +186,7 @@
     try { var bs = document.createElement('base'); bs.href = server() + '/'; (document.head || document.documentElement).insertBefore(bs, (document.head || document.documentElement).firstChild); } catch (e) {}
   }
   if (single && window === window.top && window.HERB_BUILD) ready(function () { setTimeout(checkVersion, 2500); });
-  ready(function () { setTimeout(probeApi, 1500); });   // learn which of Herb's addresses this network can reach
+  if (!window.HERB_CLONE) ready(function () { setTimeout(probeApi, 1500); });   // learn which of Herb's addresses this network can reach
   // settings gear (shell only, single-file mode)
   if (single) ready(function () {   // only the shell has #tbtray, so app frames skip this
     var tray = document.getElementById('tbtray'); if (!tray) return;

@@ -220,6 +220,8 @@ try{$('peng-sel').value=localStorage.getItem('herb.proxyEngine')==='uv'?'uv':'sj
 $('peng-sel').onchange=function(){try{localStorage.setItem('herb.proxyEngine',this.value);sessionStorage.removeItem('herb.engine.fallback');$('pengmsg').textContent='Saved – '+(this.value==='uv'?'Ultraviolet':'Scramjet')+' will be used the next time a page opens (reload open windows).'}catch(e){}};
 try{$('engine-sel').value=localStorage.getItem('herb.transport')||'libcurl'}catch(e){}
 $('engine-sel').onchange=function(){try{localStorage.setItem('herb.transport',this.value);$('engmsg').textContent='Saved – reload the Web Browser window to use '+this.value+'.'}catch(e){}};
+// clones: drop help about features they don't have
+if(window.HERB_CLONE){document.querySelectorAll('#s-faq details').forEach(function(d){if(/Copperchat|Cloud gaming|GeForce|Xbox|Netflix|Hulu|Movies|Herb AI|App Store|Virtual Machine|sign in|signed in|account|Copperchat|herb:\/\//i.test(d.textContent))d.remove()});document.querySelectorAll('#s-faq .faqsec').forEach(function(x){if(!x.querySelector('details'))x.remove()})}
 // FAQ search
 $('faqq').oninput=function(){var q=this.value.trim().toLowerCase(),any=false;document.querySelectorAll('.faqsec').forEach(function(sec){var vis=0;sec.querySelectorAll('details').forEach(function(d){var m=!q||d.textContent.toLowerCase().indexOf(q)>=0;d.style.display=m?'':'none';if(m){vis++;if(q)d.open=true}});sec.style.display=vis?'':'none';if(vis)any=true});$('faqnone').style.display=any?'none':'block'};
 // tab disguise
