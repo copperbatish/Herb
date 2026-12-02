@@ -39,7 +39,7 @@
   function clean(u) { u = String(u || '').trim().replace(/\/+$/, ''); return /^https?:\/\/[^\s/]+/i.test(u) ? u : ''; }
   // BUNDLE_URL: where herb.js/herb.css come from. Empty = the Herb server itself. Override: localStorage 'herb.bundleUrl'.
   var BUNDLE_URL = 'https://cdn.jsdelivr.net/gh/copperbatish/Herb@main', BKEY = 'herb.bundleUrl';
-  var server = clean(ls(KEY)).replace(/^https://herb-games.(web.app|firebaseapp.com)$/i, '') || DEFAULT_SERVER_URL, bundle = clean(ls(BKEY)) || BUNDLE_URL || server, badge = document.getElementById('hboot');
+  var server = clean(ls(KEY)).replace(/^https:\/\/herb-games\.(web\.app|firebaseapp\.com)$/i, '') || DEFAULT_SERVER_URL, bundle = clean(ls(BKEY)) || BUNDLE_URL || server, badge = document.getElementById('hboot');
   window.HERB_CONFIG = { serverUrl: server }; window.HERB_SINGLE_FILE = true;
   // Tries the pinned/@main jsDelivr address first, then other jsDelivr hosts, raw GitHub and the Wisp VM, so it still loads where one of them is blocked.
   var MIRRORS = ['https://fastly.jsdelivr.net/gh/copperbatish/Herb@main', 'https://gcore.jsdelivr.net/gh/copperbatish/Herb@main', 'https://raw.githubusercontent.com/copperbatish/Herb/main', 'https://129-158-194-64.nip.io', 'https://lightspeedspeed.duckdns.org', 'https://leweirdlink.twilightparadox.com'];
