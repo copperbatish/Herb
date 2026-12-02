@@ -9,7 +9,6 @@
     { id: 'movies', title: 'Movies', icon: 'movies', src: '/apps/movies.html', w: 1020, h: 700 },
     { id: 'games', title: 'Games', icon: 'games', src: '/apps/launcher.html?type=games', w: 920, h: 640 },
     { id: 'ai', title: 'Herb AI', icon: 'ai', src: '/apps/ai.html', w: 860, h: 660 },
-    { id: 'mineplacer', title: 'Mineplacer', icon: 'mineplacer', src: '/mineplacer/index.html', w: 1100, h: 720 },
     { id: 'store', title: 'Herb App Store', icon: 'store', src: '/apps/store.html', w: 900, h: 640 },
     { id: 'settings', title: 'Settings', icon: 'settings', src: '/apps/settings.html', w: 860, h: 600 },
   ];
@@ -160,6 +159,23 @@
   }
   IC.addEventListener('pointerdown', function (e) { if (e.target === IC) Object.keys(icons).forEach(function (k) { icons[k].classList.remove('sel'); }); });
 
+  // ---------- per-app zoom (remembered per app; the app's frame is drawn bigger/smaller) ----------
+  var ZK = 'herb.zoom';
+  function zooms() { try { return JSON.parse(localStorage.getItem(ZK) || '{}') || {}; } catch (e) { return {}; } }
+  function applyZoom(id) {
+    var w = wins[id]; if (!w) return; var z = zooms()[id] || 1, f = w.frame;
+    if (z === 1) { f.style.width = f.style.height = f.style.transform = f.style.transformOrigin = ''; }
+    else { f.style.width = (100 / z) + '%'; f.style.height = (100 / z) + '%'; f.style.transform = 'scale(' + z + ')'; f.style.transformOrigin = '0 0'; }
+    var l = w.el.querySelector('.zl'); if (l) l.textContent = Math.round(z * 100) + '%';
+    if (window.__ccZoom) window.__ccZoom();
+  }
+  function zoomApp(id, d) {
+    if (!id || !wins[id]) return; var m = zooms(), z = m[id] || 1;
+    z = d === 0 ? 1 : Math.round(Math.min(2, Math.max(0.5, z + d)) * 100) / 100;
+    if (z === 1) delete m[id]; else m[id] = z; try { localStorage.setItem(ZK, JSON.stringify(m)); } catch (e) {}
+    applyZoom(id);
+  }
+
   // ---------- windows ----------
   // Standard mode is browser-first: every app opens as a tab (herb://games, herb://settings…) inside the Web Browser.
   var bReady = false, bq = [];
@@ -184,10 +200,12 @@
     var x = Math.max(6, (vw - width) / 2 + (offset % 5) * 28 - 56), y = Math.max(6, (vh - height) / 2 + (offset % 5) * 24 - 30); offset++;
     var el = document.createElement('div'); el.className = 'win'; el.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + width + 'px;height:' + height + 'px';
     var src = a.src; if (opts.section) src += (src.indexOf('?') < 0 ? '?' : '&') + 'section=' + opts.section; if (opts.url) src += (src.indexOf('?') < 0 ? '?' : '&') + 'url=' + encodeURIComponent(opts.url);
-    el.innerHTML = '<div class="tb"><span class="wi">' + I(a.icon, 15) + '</span><span class="ttl">' + a.title + '</span><div class="wc"><button class="m" title="Minimize">' + I('min', 14, 1.6) + '</button><button class="x" title="Maximize">' + I('max', 12, 1.6) + '</button><button class="c" title="Close">' + I('close', 14, 1.6) + '</button></div></div><div class="body"><iframe title="' + a.title + '" allow="fullscreen; gamepad; clipboard-read; clipboard-write; autoplay"></iframe></div>';
+    el.innerHTML = '<div class="tb"><span class="wi">' + I(a.icon, 15) + '</span><span class="ttl">' + a.title + '</span><div class="wz"><button class="zo" title="Zoom out">\u2212</button><button class="zl" title="Reset zoom">100%</button><button class="zi" title="Zoom in">+</button></div><div class="wc"><button class="m" title="Minimize">' + I('min', 14, 1.6) + '</button><button class="x" title="Maximize">' + I('max', 12, 1.6) + '</button><button class="c" title="Close">' + I('close', 14, 1.6) + '</button></div></div><div class="body"><iframe title="' + a.title + '" allow="fullscreen; gamepad; clipboard-read; clipboard-write; autoplay"></iframe></div>';
     ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].forEach(function (d) { var h = document.createElement('div'); h.className = 'rz ' + d; h.dataset.dir = d; el.appendChild(h); });
     WINS.appendChild(el); w = wins[id] = { id: id, app: a, el: el, frame: el.querySelector('iframe') };
     if (id === 'browser') { bReady = false; w.frame.addEventListener('load', function () { bReady = true; var q = bq; bq = []; q.forEach(function (m) { try { w.frame.contentWindow.postMessage(m, '*'); } catch (e) {} }); }); } (window.HerbConfig ? HerbConfig.setFrame(w.frame, src) : (w.frame.src = src)); w.frame.addEventListener('load', hookLock); mouseLockNotice(String(a.title) + ' ' + String(src));
+    el.querySelector('.zo').onclick = function () { zoomApp(id, -0.1); }; el.querySelector('.zi').onclick = function () { zoomApp(id, 0.1); }; el.querySelector('.zl').onclick = function () { zoomApp(id, 0); };
+    applyZoom(id);
     el.querySelector('.c').onclick = function () { close(id); }; el.querySelector('.m').onclick = function () { minimize(id); }; el.querySelector('.x').onclick = function () { maximize(id); };
     el.addEventListener('pointerdown', function () { focus(id); }, true);
     var tb = el.querySelector('.tb'); tb.addEventListener('pointerdown', function (e) { if (!e.target.closest('.wc')) startDrag(e, w); });
@@ -372,6 +390,7 @@
     $('cc-net').classList.toggle('on', !!(st && st.best));
     $('cc-full').classList.toggle('on', !!document.fullscreenElement);
     var light = document.documentElement.classList.contains('th-light'); $('cc-dark').classList.toggle('on', !light); $('cc-dark').querySelector('.v').textContent = light ? 'Off' : 'On';
+    if (window.__ccZoom) window.__ccZoom();
     $('cc-bright').value = S.get('ipBright') || 100; $('cc-b').style.setProperty('--bv', ((S.get('ipBright') || 100) - 35) / 65 * 100 + '%');
   }
   function applyBright() { var v = +S.get('ipBright') || 100; D.style.filter = v < 100 ? 'brightness(' + (v / 100) + ')' : ''; }
@@ -426,6 +445,7 @@
       '<button class="cct" id="cc-cloak">' + I('shield', 20, 2) + '<span class="n">Cloak</span></button>' +
       '<button class="cct" id="cc-set">' + I('settings', 20, 2) + '<span class="n">Settings</span></button>' +
       '<button class="cct" id="cc-help">' + I('info', 20, 2) + '<span class="n">How to use</span></button>' +
+      '<div class="cct wide" id="cc-zoom"><span class="n">App zoom</span><span class="zrow"><button id="cc-zo">\u2212</button><b id="cc-zv">100%</b><button id="cc-zi">+</button></span></div>' +
       '</div>';
     D.appendChild(cc);
     $('ipcchit').onclick = function (e) { e.stopPropagation(); ccToggle(); };
@@ -439,6 +459,8 @@
     $('cc-cloak').onclick = function () { ccToggle(false); cloak(); };
     $('cc-set').onclick = function () { ccToggle(false); open('settings'); };
     $('cc-help').onclick = function () { ccToggle(false); startTutorial(); };
+    window.__ccZoom = function () { var on = !!(focused && wins[focused]); $('cc-zoom').classList.toggle('dis', !on); $('cc-zv').textContent = on ? Math.round((zooms()[focused] || 1) * 100) + '%' : 'No app'; };
+    $('cc-zo').onclick = function (e) { e.stopPropagation(); zoomApp(focused, -0.1); }; $('cc-zi').onclick = function (e) { e.stopPropagation(); zoomApp(focused, 0.1); }; $('cc-zv').onclick = function (e) { e.stopPropagation(); zoomApp(focused, 0); };
     $('cc-bright').oninput = function () { S.set('ipBright', +this.value); applyBright(); $('cc-b').style.setProperty('--bv', (this.value - 35) / 65 * 100 + '%'); };
     applyBright();
     // Spotlight
@@ -559,9 +581,10 @@
     replayTutorial: function () { try { localStorage.removeItem(TUT_KEY); } catch (e) {} return startTutorial(); },
     ui: UI,
     openUrl: function (url) { open('browser', { url: url }); },
+    zoom: function (id, d) { zoomApp(id || focused, d); }, zoomOf: function (id) { return zooms()[id || focused] || 1; }, focusedApp: function () { return focused; },
     // Open a self-hosted page (e.g. a game) in its own window.
     openLocal: function (id, title, src, size) {
-      if (!byId[id]) byId[id] = { id: id, title: title, icon: 'games', src: src, w: (size && size[0]) || 980, h: (size && size[1]) || 660 };
+      if (!byId[id]) byId[id] = { id: id, title: title, icon: id === 'mineplacer' ? 'mineplacer' : 'games', src: src, w: (size && size[0]) || 980, h: (size && size[1]) || 660 };
       return open(id);
     },
   };

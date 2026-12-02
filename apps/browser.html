@@ -47,6 +47,10 @@ body{overflow:hidden;display:flex;flex-direction:column;height:100vh}
 .tab .ti .hicon{width:16px!important;height:16px!important;border-radius:4px!important;box-shadow:none!important}.tab .ti .hicon svg{width:11px;height:11px;filter:none}
 .tab .tl{flex:1;overflow:hidden;text-overflow:ellipsis}
 .tile .hicon img{display:block}
+body.bare #tabs,body.bare #nav{display:none}body.bare #ntp{display:none}
+#zoomw{display:flex;align-items:center;gap:0}#zoomw .zb{width:28px;height:28px;font-size:16px}
+#zoomw .zl{background:none;border:0;color:var(--muted);font:inherit;font-size:11.5px;min-width:42px;cursor:pointer;font-variant-numeric:tabular-nums;border-radius:8px;height:26px}
+#zoomw .zl:hover{background:var(--surface-2);color:var(--text)}#zoomw:not(.changed) .zl{opacity:.7}
 </style></head>
 <body>
 <div id="tabs"><button id="newtab" title="New tab"></button></div>
@@ -66,5 +70,5 @@ body{overflow:hidden;display:flex;flex-direction:column;height:100vh}
 <script src="/js/herb-settings.js"></script><script src="/js/icons.js"></script>
 <script src="/uv/uv.bundle.js"></script><script src="/uv/uv.config.js"></script><script src="/baremux/index.js"></script>
 <script src="/js/wisp-config.js"></script><script src="/js/proxy-init.js"></script>
-<script src="/js/browser.js"></script>
+<script src="/js/shortcut.js"></script><script src="/js/browser.js"></script>
 </body></html>

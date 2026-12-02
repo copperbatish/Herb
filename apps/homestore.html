@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>App Store</title>
+<link rel="stylesheet" href="/css/herb.css"><link rel="stylesheet" href="/css/app.css">
+<style>
+html,body{height:100%;margin:0}
+body{background:var(--surface);color:var(--text);overflow:auto;-webkit-overflow-scrolling:touch}
+.wrap{max-width:900px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 20px 60px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{margin:0;font-size:34px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:2px 0 0;font-size:13.5px}
+#q{width:100%;height:40px;margin:12px 0 6px;border-radius:12px}
+h2{font-size:20px;margin:26px 0 6px;letter-spacing:-.01em}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 22px}
+.app{display:flex;align-items:center;gap:13px;padding:11px 0;border-bottom:1px solid var(--border)}
+.app .ic{width:58px;height:58px;border-radius:14px;flex:none;object-fit:cover;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:24px;color:rgb(var(--accent-rgb));box-shadow:0 4px 12px rgba(0,0,0,.25);overflow:hidden}
+.app .ic img{width:100%;height:100%;object-fit:cover}
+.app .tx{flex:1;min-width:0}.app b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app span{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.get{flex:none;border:0;border-radius:99px;padding:6px 18px;font:inherit;font-weight:800;font-size:13px;letter-spacing:.02em;background:rgba(var(--accent-rgb),.16);color:rgb(var(--accent-rgb));cursor:pointer}
+.get:hover{background:rgba(var(--accent-rgb),.28)}
+.how{margin-top:30px;padding:16px 18px;border-radius:16px;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);font-size:13px;line-height:1.6}
+.how b{color:var(--text)}
+.empty{color:var(--muted);padding:10px 0}
+</style></head>
+<body>
+<div class="wrap">
+  <div class="top"><div><h1>App Store</h1><p class="sub">Put websites on your Home Screen as their own apps, opened through Herb.</p></div></div>
+  <input id="q" type="search" placeholder="Search apps" autocomplete="off">
+  <div id="sections"></div>
+  <div class="how"><b>How it works:</b> tap <b>Get</b>, pick a name and an icon (or your own photo), then tap <b>Create app</b>. A page opens in Safari: tap <b>Share</b> &#x2191; and <b>Add to Home Screen</b>. The app opens full screen and loads through Herb’s proxy, so it works on networks that block the site.</div>
+</div>
+<script src="/js/herb-settings.js"></script><script src="/js/icons.js"></script>
+<script src="/uv/uv.bundle.js"></script><script src="/uv/uv.config.js"></script><script src="/baremux/index.js"></script>
+<script src="/js/wisp-config.js"></script><script src="/js/proxy-init.js"></script><script src="/js/shortcut.js"></script>
+<script>
+(function () {
+  // Pre-chosen apps. kind 'site' = opens through the proxy; kind 'page' = a Herb page (cloud gaming); kind 'game' = a Herb game.
+  var SECTIONS = [
+    ['Games', [
+      { name: 'Geometry Dash', sub: 'Web Dashers', url: 'https://web-dashers.github.io/' },
+      { name: 'Poki', sub: 'Free online games', url: 'https://poki.com/' },
+      { name: 'CrazyGames', sub: 'Browser games', url: 'https://www.crazygames.com/' },
+      { name: 'Coolmath Games', sub: 'Logic & puzzle games', url: 'https://www.coolmathgames.com/' },
+      { name: '2048', sub: 'Herb game', kind: 'game', file: '2048.html' },
+      { name: 'Basket Random', sub: 'Herb game', kind: 'game', file: 'basket-random.html' },
+      { name: 'Minecraft 1.8', sub: 'Herb game (Eaglercraft)', kind: 'game', file: '1.8.html' },
+    ]],
+    ['Cloud gaming', [
+      { name: 'GeForce NOW', sub: 'Stream PC games', kind: 'page', page: 'gfn', icon: '/images/cloud/gfn-512.png' },
+      { name: 'Xbox Cloud Gaming', sub: 'Play Xbox games', kind: 'page', page: 'xbox', icon: '/images/cloud/xbox-512.png' },
+    ]],
+    ['Video & social', [
+      { name: 'TikTok', sub: 'Short videos', url: 'https://www.tiktok.com/' },
+      { name: 'Twitch', sub: 'Live streams', url: 'https://www.twitch.tv/' },
+      { name: 'Reddit', sub: 'Communities', url: 'https://www.reddit.com/' },
+      { name: 'Discord', sub: 'Chat', url: 'https://discord.com/app' },
+      { name: 'Pinterest', sub: 'Ideas', url: 'https://www.pinterest.com/' },
+      { name: 'Spotify', sub: 'Music', url: 'https://open.spotify.com/' },
+    ]],
+    ['School & tools', [
+      { name: 'Kahoot!', sub: 'Join a game', url: 'https://kahoot.it/' },
+      { name: 'Desmos', sub: 'Graphing calculator', url: 'https://www.desmos.com/calculator' },
+      { name: 'Wikipedia', sub: 'Encyclopedia', url: 'https://en.wikipedia.org/' },
+      { name: 'GitHub', sub: 'Code', url: 'https://github.com/' },
+    ]],
+  ];
+  var $ = function (i) { return document.getElementById(i); };
+  function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
+  // icons: the site's own icon, fetched once through the proxy and kept on this device
+  var FK = 'herb.favicons', cache = {}; try { cache = JSON.parse(localStorage.getItem(FK) || '{}'); } catch (e) {}
+  var ready = null;
+  function favicon(h) {
+    if (cache[h]) return Promise.resolve(cache[h]);
+    if (!ready) ready = HerbProxy.init().catch(function () {});
+    return ready.then(function () { return new BareMux.BareClient().fetch('https://www.google.com/s2/favicons?domain=' + encodeURIComponent(h) + '&sz=128'); })
+      .then(function (r) { if (!r.ok) throw 0; return r.blob(); })
+      .then(function (b) { return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.readAsDataURL(b); }); })
+      .then(function (d) { cache[h] = d; try { localStorage.setItem(FK, JSON.stringify(cache)); } catch (e) {} return d; }).catch(function () { return null; });
+  }
+  function iconFor(a) {
+    if (a.icon) return Promise.resolve(a.icon);
+    if (a.kind === 'game') return Promise.resolve('/games/icons/' + encodeURIComponent(a.file.replace(/\.html$/, '')) + '.jpg');
+    return favicon(host(a.url));
+  }
+  function row(a) {
+    var r = document.createElement('div'); r.className = 'app'; r.dataset.q = (a.name + ' ' + (a.sub || '')).toLowerCase();
+    r.innerHTML = '<div class="ic"></div><div class="tx"><b></b><span></span></div><button class="get">GET</button>';
+    r.querySelector('b').textContent = a.name; r.querySelector('span').textContent = a.sub || host(a.url || '');
+    var ic = r.querySelector('.ic'); ic.textContent = a.name.charAt(0);
+    iconFor(a).then(function (src) { if (!src) return; var im = new Image(); im.alt = ''; im.onload = function () { ic.textContent = ''; ic.appendChild(im); }; im.src = src; });
+    r.querySelector('.get').onclick = function () {
+      iconFor(a).then(function (src) {
+        if (a.kind === 'page') HerbShortcut.open({ kind: 'page', page: a.page, name: a.name, icon: src, sub: 'Add ' + a.name + ' to your Home Screen.' });
+        else if (a.kind === 'game') HerbShortcut.open({ kind: 'game', file: a.file, name: a.name, icon: src });
+        else HerbShortcut.open({ kind: 'site', url: a.url, name: a.name, icon: src });
+      });
+    };
+    return r;
+  }
+  function section(title, list) {
+    var h = document.createElement('h2'); h.textContent = title; var l = document.createElement('div'); l.className = 'list';
+    list.forEach(function (a) { l.appendChild(row(a)); }); $('sections').appendChild(h); $('sections').appendChild(l); return l;
+  }
+  SECTIONS.forEach(function (s) { section(s[0], s[1]); });
+  // website apps from the Herb App Store's community section
+  fetch('https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/store/apps.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (v) {
+    var list = Object.keys(v || {}).map(function (k) { return v[k]; }).filter(function (a) { return a && a.kind === 'link' && /^https?:\/\//.test(a.url || ''); })
+      .map(function (a) { return { name: String(a.title).slice(0, 40), sub: 'by ' + (a.byName || 'community'), url: a.url }; });
+    if (list.length) section('From the community', list);
+  }).catch(function () {});
+  $('q').oninput = function () {
+    var q = this.value.trim().toLowerCase();
+    [].forEach.call(document.querySelectorAll('.app'), function (r) { r.style.display = !q || r.dataset.q.indexOf(q) >= 0 ? '' : 'none'; });
+    [].forEach.call(document.querySelectorAll('.list'), function (l) { var any = [].some.call(l.children, function (r) { return r.style.display !== 'none'; }); l.style.display = any ? '' : 'none'; l.previousElementSibling.style.display = any ? '' : 'none'; });
+  };
+})();
+</script>
+</body></html>

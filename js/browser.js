@@ -4,6 +4,8 @@
   var I = HerbIcons.glyph;
   var tabsEl = $('tabs'), views = $('views'), urlEl = $('url'), ntp = $('ntp'), banner = $('banner');
   var tabs = [], active = null;
+  // ?bare=1: just the page, no tabs or toolbar (community apps and home-screen shortcuts use this)
+  var BARE = /[?&]bare=1/.test(location.search); if (BARE) document.body.classList.add('bare');
   // Herb apps opened as tabs (herb://games, herb://settings…) live one frame deeper; give them the shell's APIs under the same names.
   try { if (parent !== window) ['HerbDesktop', 'HerbStore', 'HerbConfig'].forEach(function (k) { if (!window[k] && parent[k]) window[k] = parent[k]; }); } catch (e) {}
   function appList() { try { return (window.HerbDesktop && HerbDesktop.apps) || []; } catch (e) { return []; } }
@@ -145,6 +147,39 @@
   var BK = 'herb.bookmarks';
   function bms() { try { return JSON.parse(localStorage.getItem(BK) || '[]'); } catch (e) { return []; } }
   function saveBms(l) { try { localStorage.setItem(BK, JSON.stringify(l.slice(0, 60))); } catch (e) {} drawBms(); paintStar(); }
+  // ---------- zoom (per app or website, remembered) ----------
+  var ZK = 'herb.zoom';
+  function zkey(t) { if (!t || !t.loaded) return null; if (t.app) return t.app.id; var u = currentUrl(t) || t.last || ''; try { return 'site:' + new URL(u).hostname; } catch (e) { return null; } }
+  function zget(k) { try { return (JSON.parse(localStorage.getItem(ZK) || '{}') || {})[k] || 1; } catch (e) { return 1; } }
+  function zset(k, v) { try { var m = JSON.parse(localStorage.getItem(ZK) || '{}') || {}; if (v === 1) delete m[k]; else m[k] = v; localStorage.setItem(ZK, JSON.stringify(m)); } catch (e) {} }
+  function applyTabZoom(t) {
+    if (!t) return; var k = zkey(t), z = k ? zget(k) : 1, f = t.frame;
+    if (z === 1) { f.style.width = f.style.height = f.style.transform = f.style.transformOrigin = ''; } else { f.style.width = (100 / z) + '%'; f.style.height = (100 / z) + '%'; f.style.transform = 'scale(' + z + ')'; f.style.transformOrigin = '0 0'; }
+    if (t === active) { zl.textContent = Math.round(z * 100) + '%'; zw.style.display = k ? '' : 'none'; zw.classList.toggle('changed', z !== 1); }
+  }
+  function zoomTab(d) { var t = active, k = zkey(t); if (!k) return; var z = d === 0 ? 1 : Math.round(Math.min(2, Math.max(0.5, zget(k) + d)) * 100) / 100; zset(k, z); applyTabZoom(t); }
+  var zw = document.createElement('div'); zw.id = 'zoomw'; zw.innerHTML = '<button class="nb zb" title="Zoom out">\u2212</button><button class="zl" title="Reset zoom">100%</button><button class="nb zb" title="Zoom in">+</button>';
+  var zl = zw.querySelector('.zl'); zw.children[0].onclick = function () { zoomTab(-0.1); }; zw.children[2].onclick = function () { zoomTab(0.1); }; zl.onclick = function () { zoomTab(0); };
+  $('nav').insertBefore(zw, $('home'));
+  setInterval(function () { applyTabZoom(active); }, 1000);
+
+  // ---------- Share: make the current site (or game) its own home-screen app ----------
+  var shareB = document.createElement('button'); shareB.className = 'nb'; shareB.id = 'share'; shareB.title = 'Add to Home Screen';
+  shareB.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+  $('nav').insertBefore(shareB, $('home'));
+  function shareInfo() {
+    var t = active; if (!t || !t.loaded) return null;
+    if (t.app) { var gm = /^game:(.+)$/.exec(t.app.id); return gm ? { kind: 'game', file: gm[1], name: t.app.title } : null; }
+    var u = currentUrl(t); if (!u || !/^https?:/.test(u)) return null;
+    var h = hostOf(u); return { kind: 'site', url: u, name: (tabTitle(t) || h).replace(/\s*[|\-–—].*$/, '').slice(0, 30) || h, host: h };
+  }
+  setInterval(function () { shareB.style.display = shareInfo() ? '' : 'none'; }, 800);
+  shareB.onclick = function () {
+    var i = shareInfo(); if (!i || !window.HerbShortcut) return;
+    if (i.kind === 'game') return HerbShortcut.open({ kind: 'game', file: i.file, name: i.name, icon: (window.HerbConfig && HerbConfig.asset ? HerbConfig.asset('/games/icons/' + encodeURIComponent(i.file.replace(/\.html$/, '')) + '.jpg') : null) });
+    favicon(i.host).then(function (ic) { HerbShortcut.open({ kind: 'site', url: i.url, name: i.name, icon: ic }); });
+  };
+
   var star = document.createElement('button'); star.id = 'star'; star.className = 'nb'; star.title = 'Bookmark this page'; $('addr').appendChild(star);
   function curInfo() { if (!active || !active.loaded) return null; var u = currentUrl(active) || active.last; return u ? { u: u, t: tabTitle(active) } : null; }
   function paintStar() { var c = curInfo(), on = !!(c && bms().some(function (b) { return b.u === c.u; }));

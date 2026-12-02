@@ -60,7 +60,7 @@ textarea:focus{border-color:var(--accent)}
 
 <script src="/js/herb-config.js"></script><script src="/js/herb-settings.js"></script><script src="/js/icons.js"></script>
 <script src="/js/vendor/firebase-app-compat.js"></script><script src="/js/vendor/firebase-auth-compat.js"></script><script src="/js/vendor/firebase-database-compat.js"></script>
-<script src="/js/auth.js"></script><script src="/js/store-scan.js"></script>
+<script src="/js/auth.js"></script><script src="/js/store-scan.js"></script><script src="/js/shortcut.js"></script>
 <script>
 var $=function(i){return document.getElementById(i)},P=parent.HerbStore,D=parent.HerbDesktop,DB='https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/store/';
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -71,13 +71,17 @@ var community=[];
 function card(a,o){
   var id=o.id,on=P.has(id),c=document.createElement('div');c.className='card';
   c.innerHTML=HerbIcons.tile(o.icon||'apps',52)+'<div class="tx"><b>'+esc(a.title)+'</b><span class="tag">'+esc(o.tag)+(o.by?'<span class="by">by '+esc(o.by)+'</span>':'')+'</span><p>'+esc(a.desc||'')+'</p><div class="row"></div></div>';
-  var r=c.querySelector('.row'),b=document.createElement('button');b.className='btn'+(on?' ghost':' primary');b.textContent=on?'Uninstall':'Install';
+  var r=c.querySelector('.row');
+  if(o.shortcut){var hb=document.createElement('button');hb.className='btn primary';hb.textContent='Add to Home Screen';
+    hb.onclick=function(){if(window.HerbShortcut)HerbShortcut.open({kind:'page',page:'homestore',name:'App Store',icon:(window.HerbConfig&&HerbConfig.asset?HerbConfig.asset('/images/cloud/appstore-512.png'):'/images/cloud/appstore-512.png'),sub:'Put Herb\u2019s App Store on your Home Screen. Pick a photo for its icon or keep this one.'})};
+    r.appendChild(hb);return c}
+  var b=document.createElement('button');b.className='btn'+(on?' ghost':' primary');b.textContent=on?'Uninstall':'Install';
   b.onclick=function(){on?P.uninstall(id):P.install(id,o.meta);draw()};r.appendChild(b);
   if(on){var op=document.createElement('button');op.className='btn';op.textContent='Open';op.onclick=function(){D.open(id)};r.appendChild(op)}
   return c;
 }
 function draw(){
-  var go=$('g-off');go.innerHTML='';P.catalog.forEach(function(a){go.appendChild(card(a,{id:a.id,icon:a.icon,tag:a.tag}))});
+  var go=$('g-off');go.innerHTML='';P.catalog.forEach(function(a){go.appendChild(card(a,{id:a.id,icon:a.icon,tag:a.tag,shortcut:a.shortcut}))});
   var gc=$('g-com');gc.innerHTML='';
   if(!community.length){gc.innerHTML='<div class="empty" style="grid-column:1/-1">No community apps yet. Be the first: use “Submit an app”.</div>';return}
   community.forEach(function(a){gc.appendChild(card(a,{id:'c_'+a.id,icon:'apps',tag:a.kind==='link'?(a.mode==='proxy'?'Website · proxy':'Website'):'Web app',by:a.byName,meta:{title:a.title,kind:a.kind}}))});

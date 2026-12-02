@@ -4,6 +4,9 @@
   var CATALOG = [
     { id: 'shows', title: 'Shows', icon: 'shows', src: '/apps/shows.html', w: 1100, h: 720, tag: 'Streaming',
       desc: 'A Netflix-style home for series. Starts with Unstable SMP Season 1, with Continue Watching and resume.' },
+    // not a Herb app: "installing" it puts a separate App Store on your iPad/phone Home Screen (see apps/homestore.html)
+    { id: 'homestore', title: 'App Store for iPad', icon: 'store', tag: 'Home Screen', shortcut: true,
+      desc: 'Adds an App Store to your iPad Home Screen. From it, install websites as their own Home Screen apps that open through Herb’s proxy.' },
   ];
   function installed() { var v = HerbSettings.get('installed'); return Array.isArray(v) ? v : []; }
   function metas() { var m = HerbSettings.get('installedMeta'); return m && typeof m === 'object' ? m : {}; }
@@ -16,6 +19,7 @@
     });
     HerbDesktop.apps.slice().forEach(function (x) { if (x.id.indexOf('c_') === 0 && on.indexOf(x.id) < 0) HerbDesktop.removeApp(x.id); });
     CATALOG.forEach(function (a) {
+      if (a.shortcut) return;
       var has = HerbDesktop.apps.some(function (x) { return x.id === a.id; });
       if (on.indexOf(a.id) >= 0 && !has) HerbDesktop.addApp({ id: a.id, title: a.title, icon: a.icon, src: a.src, w: a.w, h: a.h, store: true });
       if (on.indexOf(a.id) < 0 && has) HerbDesktop.removeApp(a.id);

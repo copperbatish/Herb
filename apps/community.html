@@ -33,13 +33,14 @@ else fetch(DB+'apps/'+id+'.json',{cache:'no-store'}).then(function(r){return r.j
     try{if(own.test(new URL(url).hostname))return msg('<h2>This link isn\u2019t allowed</h2>')}catch(e){return msg('<h2>This link isn\u2019t valid</h2>')}
     $('kind').textContent=prox?'Website · proxy':'Website';
     f.removeAttribute('sandbox');
-    if(prox){f.src=(window.HerbConfig?HerbConfig.url('/apps/browser.html'):'/apps/browser.html')+'?url='+encodeURIComponent(url)}
+    // through the proxy: Herb's browser in its clean (no tabs/toolbar) mode, loaded from a Herb server that can run the proxy (never the CDN)
+    if(prox){var bs='/apps/browser.html?bare=1&url='+encodeURIComponent(url);if(window.HerbConfig&&HerbConfig.setFrame)HerbConfig.setFrame(f,bs);else f.src=bs}
     else{f.setAttribute('credentialless','');f.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock allow-modals');f.src=url}
     f.style.display='block';$('info').style.display='none';
     var bar=$('bar'),o=document.createElement('span');o.style.cssText='margin-left:auto;display:flex;gap:8px';
     o.innerHTML='<button class="btn" id="b1" style="padding:4px 10px;font-size:12px">'+(prox?'Open direct':'Use the proxy')+'</button><a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener" style="padding:4px 10px;font-size:12px;text-decoration:none">New tab \u2197</a>';
     bar.appendChild(o);
-    $('b1').onclick=function(){if(prox){var n=f.cloneNode(false);n.setAttribute('credentialless','');n.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock allow-modals');n.src=url;f.replaceWith(n);f=n;prox=false}else{var n2=f.cloneNode(false);n2.removeAttribute('credentialless');n2.removeAttribute('sandbox');n2.src=(window.HerbConfig?HerbConfig.url('/apps/browser.html'):'/apps/browser.html')+'?url='+encodeURIComponent(url);f.replaceWith(n2);f=n2;prox=true}$('b1').textContent=prox?'Open direct':'Use the proxy'};
+    $('b1').onclick=function(){if(prox){var n=f.cloneNode(false);n.setAttribute('credentialless','');n.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock allow-modals');n.src=url;f.replaceWith(n);f=n;prox=false}else{var n2=f.cloneNode(false);n2.removeAttribute('credentialless');n2.removeAttribute('sandbox');f.replaceWith(n2);f=n2;var bs2='/apps/browser.html?bare=1&url='+encodeURIComponent(url);if(window.HerbConfig&&HerbConfig.setFrame)HerbConfig.setFrame(n2,bs2);else n2.src=bs2;prox=true}$('b1').textContent=prox?'Open direct':'Use the proxy'};
     return}
   return fetch(DB+'files/'+id+'.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(h){
     if(typeof h!=='string')return msg('<h2>Couldn’t load this app</h2>');
