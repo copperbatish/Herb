@@ -212,6 +212,25 @@
     }
     return { balls: B.filter(function (b) { return !b.in; }).map(function (b) { return { n: b.n, x: Math.round(b.x * 10) / 10, y: Math.round(b.y * 10) / 10 }; }), first: first, pocketed: pocketed, rail: rail };
   }
+  // 8-ball scoring for one shot. Returns the new balls/groups, who wins (or null), whose turn is next and a message saying why.
+  function poolJudge(s, res, me, other) {
+    var groups = Object.assign({}, s.groups), mine = groups[me], pot = res.pocketed.filter(function (n) { return n; }), scratch = res.pocketed.indexOf(0) >= 0;
+    var solids = pot.filter(function (n) { return n < 8; }), stripes = pot.filter(function (n) { return n > 8; });
+    if (!mine && !scratch && (solids.length || stripes.length)) { mine = solids.length >= stripes.length ? 'solids' : 'stripes'; groups[me] = mine; groups[other] = mine === 'solids' ? 'stripes' : 'solids'; }
+    var balls = res.balls; if (scratch || !balls.some(function (b) { return b.n === 0; })) { balls = balls.filter(function (b) { return b.n; }); balls.unshift({ n: 0, x: 250, y: 250 }); }
+    var myLeft = balls.filter(function (b) { return mine === 'solids' ? b.n > 0 && b.n < 8 : mine === 'stripes' ? b.n > 8 : false; }).length;
+    var foul = scratch || res.first === null, winner = null, msg = '';
+    if (pot.indexOf(8) >= 0) {
+      if (scratch) { winner = other; msg = 'Sank the 8 ball, but the cue ball went in too (a scratch), so that loses the game.'; }
+      else if (res.first === null) { winner = other; msg = 'The 8 ball went in on a foul.'; }
+      else if (!mine || myLeft > 0) { winner = other; msg = 'The 8 ball went in before all of that player’s balls were cleared.'; }
+      else { winner = me; msg = 'Sank the 8 ball!'; }
+    }
+    var mineIn = pot.some(function (n) { return mine === 'solids' ? n < 8 : mine === 'stripes' ? n > 8 : n !== 8; });
+    var again = !winner && !foul && mineIn;
+    if (!msg) msg = foul ? (scratch ? 'Scratch! The cue ball went in.' : 'Missed every ball.') : again ? 'Nice shot, go again.' : '';
+    return { balls: balls, groups: groups, winner: winner, next: again ? me : other, msg: msg };
+  }
   function poolView(el, g, me, names, move) {
     var s = JSON.parse(g.state), wrap = h('div', 'cm-pool'), cv = h('canvas'), x = cv.getContext('2d'), info = h('div', 'cm-note');
     cv.width = TW; cv.height = TH; wrap.appendChild(cv); el.appendChild(wrap); el.appendChild(info);
@@ -243,17 +262,8 @@
       var fr = [], res = simulate(from, a, pw, function (B) { fr.push(B.map(function (b) { return { n: b.n, x: b.x, y: b.y, in: b.in }; })); });
       var k = 0; (function step() { if (k < fr.length) { paint(fr[k]); k += 2; requestAnimationFrame(step); } else finish(); })();
       function finish() {
-        var groups = Object.assign({}, s.groups), mine = groups[me], pot = res.pocketed.filter(function (n) { return n; }), scratch = res.pocketed.indexOf(0) >= 0;
-        var solids = pot.filter(function (n) { return n < 8; }), stripes = pot.filter(function (n) { return n > 8; });
-        if (!mine && !scratch && (solids.length || stripes.length)) { mine = solids.length >= stripes.length ? 'solids' : 'stripes'; groups[me] = mine; groups[other] = mine === 'solids' ? 'stripes' : 'solids'; }
-        var balls = res.balls; if (scratch || !balls.some(function (b) { return b.n === 0; })) { balls = balls.filter(function (b) { return b.n; }); balls.unshift({ n: 0, x: 250, y: 250 }); }
-        var myLeft = balls.filter(function (b) { return mine === 'solids' ? b.n > 0 && b.n < 8 : mine === 'stripes' ? b.n > 8 : false; }).length;
-        var foul = scratch || res.first === null, winner = null, msg = '';
-        if (pot.indexOf(8) >= 0) { winner = (!foul && mine && myLeft === 0) ? me : other; msg = winner === me ? 'Sank the 8 ball!' : 'The 8 ball went down too early.'; }
-        var mineIn = pot.some(function (n) { return mine === 'solids' ? n < 8 : mine === 'stripes' ? n > 8 : n !== 8; });
-        var again = !winner && !foul && mineIn;
-        if (!msg) msg = foul ? (scratch ? 'Scratch!' : 'Missed every ball.') : again ? 'Nice shot, go again.' : '';
-        move(JSON.stringify({ balls: balls, groups: groups, shot: { by: me, a: a, p: pw, from: from }, msg: msg }), { next: again ? me : other, winner: winner });
+        var j = poolJudge(s, res, me, other);
+        move(JSON.stringify({ balls: j.balls, groups: j.groups, shot: { by: me, a: a, p: pw, from: from }, msg: j.msg }), { next: j.next, winner: j.winner });
       }
     };
   }
@@ -265,5 +275,5 @@
     ttt: { title: 'Tic-Tac-Toe', icon: '⭕', init: function () { return { b: Array(9).fill(''), last: -1 }; }, view: function (el, g, me, n, m) { gridView(el, g, me, n, m, 3, 3, 3, false); } },
     four: { title: 'Four in a Row', icon: '🟡', init: function () { return { b: Array(42).fill(''), last: -1 }; }, view: function (el, g, me, n, m) { gridView(el, g, me, n, m, 7, 6, 4, true); } },
   };
-  window.CMGames = { TYPES: TYPES, init: function (t) { return JSON.stringify(TYPES[t].init()); }, view: function (el, g, me, names, move) { TYPES[g.type].view(el, g, me, names, move); }, _chess: { apply: apply, legal: legal, anyLegal: anyLegal, attacked: attacked, init: chessInit }, _pool: { simulate: simulate, init: poolInit } };
+  window.CMGames = { TYPES: TYPES, init: function (t) { return JSON.stringify(TYPES[t].init()); }, view: function (el, g, me, names, move) { TYPES[g.type].view(el, g, me, names, move); }, _chess: { apply: apply, legal: legal, anyLegal: anyLegal, attacked: attacked, init: chessInit }, _pool: { simulate: simulate, init: poolInit, judge: poolJudge } };
 })();
