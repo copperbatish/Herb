@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="CopperChat"/>
 <meta name="theme-color" content="#07090a"/>
 <!-- no inline event handlers, no third-party scripts except Google's Firebase SDK -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https: wss:; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com; object-src 'none'; base-uri 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https: wss: http://localhost:*; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com; object-src 'none'; base-uri 'self'"/>
 <link rel="manifest" href="manifest.webmanifest"/>
 <link rel="apple-touch-icon" href="icon-180.png"/>
 <title>CopperChat</title>
@@ -127,14 +127,16 @@ input::placeholder,textarea::placeholder{color:var(--t3)}
 <div id="R"></div>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limit, startAt, endAt, serverTimestamp, writeBatch } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limit, startAt, endAt, serverTimestamp, writeBatch } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
 import { getAuth, signInAnonymously, EmailAuthProvider, linkWithCredential, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
 
 const app = initializeApp({
   apiKey: "AIzaSyB05wOLEOkrp7FEqbS_ryvby1kBMfD9WNA", authDomain: "copperchat-4cb91.firebaseapp.com", projectId: "copperchat-4cb91",
   storageBucket: "copperchat-4cb91.firebasestorage.app", messagingSenderId: "1045463824701", appId: "1:1045463824701:web:6c40cf5167c05bb1a56d54"
 });
-const auth = getAuth(app), db = getFirestore(app);
+const auth = getAuth(app);
+// a saved copy of your chats on this device (they open instantly next time) and a fallback for networks that block Firestore's live connection
+let db; try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }), experimentalAutoDetectLongPolling: true }); } catch (e) { db = getFirestore(app); }
 // Mineplacer lives in a different Firebase project. A second app instance talks to it (anonymous sign-in, same as Mineplacer itself) for account linking.
 const mpApp = initializeApp({ apiKey: "AIzaSyCSzeZJlKbOF_uG6rLrHFuqaulfVaZl2cA", authDomain: "cloud-4f3d4.firebaseapp.com", projectId: "cloud-4f3d4", appId: "1:814188421792:web:d520026b99a4029c971fc5" }, 'mp');
 const mpAuth = getAuth(mpApp), mpDb = getFirestore(mpApp);
@@ -198,6 +200,46 @@ function resizeImg(file, mx) {
 const toast = (m) => { const t = document.createElement('div'); t.textContent = m; t.style.cssText = 'position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;border:1px solid rgba(255,255,255,.15);padding:10px 16px;border-radius:12px;z-index:999;font-size:13px;max-width:90vw'; document.body.appendChild(t); setTimeout(() => t.remove(), 2800); };
 const fail = (e, where) => { console.warn(where || '', e); toast(e && e.code === 'permission-denied' ? 'Not allowed' + (where ? ' (' + where + ')' : '') + '. If this is every screen, the CopperChat Firestore rules are not published yet.' : 'Something went wrong. Check your connection.'); };
 const failAt = (where) => (e) => fail(e, where);
+
+/* ---------- fast relay through Herb's VM: a just-sent message reaches people who have the chat open in ~0.1 s.
+   Firestore still stores every message; if the relay is down, everything works exactly as before. ---------- */
+const relay = (() => {
+  const VMHOST = /(\.trycloudflare\.com|\.nip\.io|\.duckdns\.org|\.twilightparadox\.com)$/i;
+  let base = null, ctl = null, want = '', live = false, retry = 0, timer = 0; const handlers = new Set();
+  async function where() {
+    if (base) return base;
+    try { const o = localStorage.getItem('cc_relay'); if (/^http:\/\/localhost:\d+$/.test(o || '')) return (base = o); } catch (e) {}   // testing only: a relay on this computer
+    if (VMHOST.test(location.hostname)) return (base = location.origin);
+    try { const u = await (await fetch('https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json', { cache: 'no-store' })).json(); if (/^https:\/\/[a-z0-9.-]+$/i.test(u || '')) return (base = u); } catch (e) {}
+    return null;
+  }
+  async function connect(list) {
+    const key = [...new Set(list)].sort().join(','); if (key === want && (ctl || timer)) return;
+    want = key; clearTimeout(timer); timer = 0; if (ctl) ctl.abort(); ctl = null; live = false;
+    if (!key || !auth.currentUser) return;
+    const b = await where(); if (!b || want !== key) return;
+    const c = new AbortController(); ctl = c; let wait = 0;
+    try {
+      const r = await fetch(b + '/api/chat/stream?rooms=' + encodeURIComponent(key), { headers: { Authorization: 'Bearer ' + (await auth.currentUser.getIdToken()) }, signal: c.signal, cache: 'no-store' });
+      if (r.status === 404) wait = 300000;   // relay not installed on the VM yet: check again in 5 minutes
+      if (!r.ok || !r.body) throw new Error('relay ' + r.status);
+      live = true; retry = 0; const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+      for (;;) {
+        const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true });
+        let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); if (line) { try { const ev = JSON.parse(line); handlers.forEach((h) => h(ev)); } catch (e) {} } }
+      }
+      throw new Error('closed');
+    } catch (e) {
+      live = false; if (c.signal.aborted || ctl !== c) return; ctl = null;
+      timer = setTimeout(() => { timer = 0; const k = want; want = ''; connect(k ? k.split(',') : []); }, wait || Math.min(300000, 2000 * 2 ** retry++));
+    }
+  }
+  async function post(room, kind, data) {
+    if (!live || !auth.currentUser || !base) return false;
+    try { const r = await fetch(base + '/api/chat/send', { method: 'POST', headers: { Authorization: 'Bearer ' + (await auth.currentUser.getIdToken()), 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ room, kind }, data || {})), keepalive: true }); return r.ok; } catch (e) { return false; }
+  }
+  return { connect, post, listen: (h) => handlers.add(h), get live() { return live; }, stop() { want = ''; clearTimeout(timer); timer = 0; if (ctl) ctl.abort(); ctl = null; live = false; } };
+})();
 
 /* ---------------- sign in ---------------- */
 function renderLogin(note) {
@@ -370,11 +412,11 @@ async function paintMain(force) {
     return paintChat(M, { title: o.name, sub: '@' + o.handle, id: dmId(me.uid, o.uid), path: ['cc_dms', dmId(me.uid, o.uid), 'messages'], dm: o });
   }
   if (S.tab === 'dms' && S.grpId) {
-    const g = S.groups.find((x) => x.id === S.grpId); if (!g) { M.innerHTML = '<div class="empty"><p>Loading…</p></div>'; return; }
+    const g = S.groups.find((x) => x.id === S.grpId); if (!g) { M.innerHTML = '<div class="empty"><p>Loading…</p></div>'; const want = S.grpId; setTimeout(() => { if (S.grpId === want && !S.groups.find((x) => x.id === want) && $('main')) $('main').innerHTML = '<div class="empty"><p>Couldn\'t open this group. You may not be in it any more.</p></div>'; }, 10000); return; }
     return paintChat(M, { title: g.name, sub: g.members.length + ' members', id: 'g_' + g.id, path: ['cc_groups', g.id, 'messages'], grp: g });
   }
   if (S.tab === 'srv' && S.srvId && S.chId) {
-    const c = S.channels.find((x) => x.id === S.chId); if (!c) { M.innerHTML = '<div class="empty"><p>Loading…</p></div>'; return; }
+    const c = S.channels.find((x) => x.id === S.chId); if (!c) { M.innerHTML = '<div class="empty"><p>Loading…</p></div>'; const want = S.chId; setTimeout(() => { if (S.chId === want && !S.channels.find((x) => x.id === want) && $('main')) $('main').innerHTML = '<div class="empty"><p>Couldn\'t open this channel. Check your connection, or it may have been removed.</p></div>'; }, 10000); return; }
     return paintChat(M, { title: '# ' + c.name, sub: S.srvDoc ? S.srvDoc.name : '', id: `${S.srvId}_${c.id}`, path: ['cc_servers', S.srvId, 'channels', c.id, 'messages'], ch: c });
   }
   if (S.tab === 'fr') { M.innerHTML = `<div class="empty">${ICON.grp}<h3>Friends</h3><p>Friends work in CopperChat and in Mineplacer (when your Mineplacer account signs in with CopperChat). Add someone by their @handle.</p></div>`; return; }
@@ -462,7 +504,7 @@ function paintChat(M, c) {
   };
   box.onscroll = () => { if (chat && chat.more && !chat.loading && box.scrollTop < 80) loadOlder(); };
   if (c.dm && !S.dms.find((d) => d.id === c.id)) { box.innerHTML = '<div class="empty"><p>No messages yet. Say hi 👋</p></div>'; return; }   // no conversation document yet, so there is nothing the rules would let us read
-  subscribe(c);
+  subscribe(c); if (c.ch) relayRooms();
   subs.typ = onSnapshot(collection(db, ...c.path.slice(0, -1), 'typing'), (snap) => {
     if (!chat || chat.c !== c) return;
     chat.typers = snap.docs.filter((d) => d.id !== me.uid).map((d) => ({ uid: d.id, at: ms(d.data({ serverTimestamps: 'estimate' }).at) }));
@@ -489,7 +531,10 @@ function subscribe(c) {
 }
 function loadOlder() { chat.loading = true; chat.lim += 50; subscribe(chat.c); }
 function renderMsgs() {
-  const el = $('msgs'); if (!el || !chat) return; const { list, byId } = chat;
+  const el = $('msgs'); if (!el || !chat) return; const byId = chat.byId;
+  if (chat.early) for (const [id, m] of chat.early) if (chat.list.some((x) => x.id === id) || Date.now() - m.at > 60000) chat.early.delete(id);
+  const list = chat.early && chat.early.size ? chat.list.concat([...chat.early.values()]) : chat.list;
+  list.forEach((m) => { if (!byId[m.from] && known.get(m.from)) byId[m.from] = known.get(m.from); });
   const fromBottom = el.scrollHeight - el.scrollTop - el.clientHeight, stick = fromBottom < 120 || chat.toBottom || !el.firstChild;
   const canMod = S.tab === 'srv' && S.srvDoc && S.srvDoc.ownerId === me.uid;
   let html = chat.more ? '<div class="older">Loading older messages as you scroll up…</div>' : (list.length ? '<div class="older">This is the start of the conversation</div>' : ''), lastDay = '', prev = null;
@@ -550,16 +595,17 @@ function cancelBar(k) {
 }
 
 /* typing: a tiny document per person, refreshed at most every 4 seconds while they type */
-let typT = 0, typTimer = 0;
+let typT = 0, typTimer = 0, typFs = false;
 const typingRef = (c) => doc(db, ...c.path.slice(0, -1), 'typing', me.uid);
 function typingPing(c) {
   const mi = $('mi'); if (!mi || !mi.value.trim() || (c.dm && !S.dms.find((d) => d.id === c.id))) return;
-  const now = Date.now(); if (now - typT < 4000) return; typT = now; setDoc(typingRef(c), { at: serverTimestamp() }).catch(() => {});
+  const now = Date.now(); if (now - typT < (relay.live ? 2500 : 4000)) return; typT = now;
+  if (relay.live) relay.post(c.path.slice(0, -1).join('/'), 'typing'); else { typFs = true; setDoc(typingRef(c), { at: serverTimestamp() }).catch(() => {}); }
 }
-function stopTyping(c) { if (!typT) return; typT = 0; deleteDoc(typingRef(c)).catch(() => {}); }
+function stopTyping(c) { if (!typT) return; typT = 0; if (typFs) { typFs = false; deleteDoc(typingRef(c)).catch(() => {}); } }
 function paintTyping() {
   const el = $('typ'); if (!el || !chat) return; const now = Date.now();
-  const lastFrom = {}; chat.list.forEach((m) => { lastFrom[m.from] = ms(m.at); });
+  const lastFrom = {}; chat.list.concat(chat.early ? [...chat.early.values()] : []).forEach((m) => { lastFrom[m.from] = Math.max(lastFrom[m.from] || 0, ms(m.at)); });
   const who = chat.typers.filter((t) => now - t.at < 8000 && !(lastFrom[t.uid] > t.at)).map((t) => nameOf(t.uid));
   el.innerHTML = who.length ? `<i></i><i></i><i></i>${esc(who.length > 2 ? 'Several people are' : who.join(' and ') + (who.length > 1 ? ' are' : ' is'))} typing…` : '';
 }
@@ -617,8 +663,10 @@ async function send(c) {
   const msg = { from: me.uid, text, at: serverTimestamp() };
   if (img) msg.img = img; if (reply) msg.reply = { id: reply.id, from: reply.from, text: reply.text }; if (mentions.length) msg.mentions = mentions;
   const last = (text || '📷 Photo').slice(0, 120);
+  const mref = doc(collection(db, ...c.path));
+  relay.post(c.path.slice(0, -1).join('/'), 'msg', { id: mref.id, msg: { text, reply: msg.reply, mentions: msg.mentions, photo: !!img } });
   try {
-    const b = writeBatch(db), mref = doc(collection(db, ...c.path));
+    const b = writeBatch(db);
     if (c.dm) {
       const ref = doc(db, 'cc_dms', c.id);
       if (!S.dms.find((d) => d.id === c.id)) { const s = await getDoc(ref); if (!s.exists()) await setDoc(ref, { members: [me.uid, c.dm.uid].sort(), lastText: '', lastFrom: me.uid, lastAt: serverTimestamp() }); }
@@ -922,6 +970,16 @@ function watchServers() {
 }
 
 /* ---------------- boot ---------------- */
+let roomT = 0;
+function relayRooms() { clearTimeout(roomT); roomT = setTimeout(() => { if (!me) return; const r = [...S.dms.map((d) => 'cc_dms/' + d.id), ...S.groups.map((g) => 'cc_groups/' + g.id)]; if (S.tab === 'srv' && S.srvId && S.chId) r.push('cc_servers/' + S.srvId + '/channels/' + S.chId); relay.connect(r.slice(0, 60)); }, 400); }
+relay.listen((ev) => {
+  if (!chat || !ev.room || ev.room !== chat.c.path.slice(0, -1).join('/')) return;
+  if (ev.kind === 'typing') { const t = chat.typers.find((x) => x.uid === ev.from); if (t) t.at = Date.now(); else chat.typers.push({ uid: ev.from, at: Date.now() }); getUser(ev.from); paintTyping(); return; }
+  if (ev.kind !== 'msg' || !ev.id || chat.list.some((m) => m.id === ev.id) || (chat.early && chat.early.has(ev.id))) return;
+  if (ev.msg && ev.msg.photo && !ev.msg.text) return;   // photos come through Firestore
+  chat.early = chat.early || new Map(); chat.early.set(ev.id, Object.assign({ id: ev.id, from: ev.from, at: Date.now(), early: true }, ev.msg || {}));
+  getUser(ev.from).then(() => { if (chat) { chat.toBottom = chat.toBottom || ev.from === me.uid; renderMsgs(); } });
+});
 function stopAll() { subs.top.forEach((u) => u()); subs.top = []; Object.values(subs.sw).forEach((u) => u()); subs.sw = {}; S.srvChans = {}; chSeen.clear(); leaveChat(); closeServerSubs(); stopPresence(); }
 async function sendDmTo(uid, text) {
   const id = dmId(me.uid, uid), ref = doc(db, 'cc_dms', id);
@@ -950,17 +1008,23 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js', { scope: '/copperchat/' }).catch(() => {});
   navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'open') { try { location.hash = new URL(e.data.url).hash; } catch (x) {} } });
 }
+function renderLoading() {
+  $('R').innerHTML = '<div class="lw"><div class="lb" style="align-items:center;text-align:center"><div class="llogo">Copper<b>Chat</b></div><p class="lsub" id="ldmsg">Loading…</p><button class="btnS" id="ldre" style="flex:none;display:none">Retry</button></div></div>';
+  clearTimeout(loadT); loadT = setTimeout(() => { if (!$('ldmsg')) return; $('ldmsg').textContent = 'Still connecting… your network may be slow or blocking it.'; const b = $('ldre'); b.style.display = ''; b.onclick = () => location.reload(); }, 12000);
+}
+let loadT = 0; renderLoading();
 onAuthStateChanged(auth, (u) => {
   if (me && !u) beat(false);
   stopAll(); me = u; prof = null; S.dms = []; S.groups = []; S.friends = []; S.freqs = []; S.servers = []; S.reads = {}; S.blocks = {}; users.clear(); lastAtSeen.clear();
-  if (!u) { renderLogin(); return; }
+  if (!u) { relay.stop(); renderLogin(); return; }
+  renderLoading();
   subs.top.push(onSnapshot(doc(db, 'cc_users', u.uid), (s) => {
     if (!s.exists()) { prof = null; renderOnboard(); return; }
     const first = !prof; prof = { uid: u.uid, ...s.data() };
     if (first) {
       renderShell();
-      subs.top.push(onSnapshot(query(collection(db, 'cc_dms'), where('members', 'array-contains', u.uid)), (q) => { S.dms = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); alertChats(S.dms, 'd'); watchPresence(); soon(); }, failAt('conversations')));
-      subs.top.push(onSnapshot(query(collection(db, 'cc_groups'), where('members', 'array-contains', u.uid)), (q) => { S.groups = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); if (S.grpId && !S.groups.find((g) => g.id === S.grpId)) { S.grpId = null; if (S.tab === 'dms') S.pane = 'list'; } alertChats(S.groups, 'g'); soon(); }, failAt('groups')));
+      subs.top.push(onSnapshot(query(collection(db, 'cc_dms'), where('members', 'array-contains', u.uid)), (q) => { S.dms = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); alertChats(S.dms, 'd'); watchPresence(); relayRooms(); soon(); }, failAt('conversations')));
+      subs.top.push(onSnapshot(query(collection(db, 'cc_groups'), where('members', 'array-contains', u.uid)), (q) => { S.groups = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); if (S.grpId && !S.groups.find((g) => g.id === S.grpId)) { S.grpId = null; if (S.tab === 'dms') S.pane = 'list'; } alertChats(S.groups, 'g'); relayRooms(); soon(); }, failAt('groups')));
       subs.top.push(onSnapshot(collection(db, 'cc_friends', u.uid, 'list'), (q) => { S.friends = q.docs.map((d) => d.id); watchPresence(); soon(); }, () => {}));
       subs.top.push(onSnapshot(collection(db, 'cc_freq', u.uid, 'from'), (q) => { S.freqs = q.docs.map((d) => d.id); soon(); }, () => {}));
       subs.top.push(onSnapshot(collection(db, 'cc_users', u.uid, 'servers'), (q) => { S.servers = q.docs.map((d) => ({ id: d.id, ...d.data() })); watchServers(); paintServers(); }, failAt('servers')));

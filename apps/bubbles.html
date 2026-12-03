@@ -111,12 +111,13 @@ input,textarea{font:inherit;color:var(--t1)}
 <div id="R"></div>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limit, startAt, endAt, serverTimestamp, writeBatch } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limit, startAt, endAt, serverTimestamp, writeBatch } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
 
 // the same Firebase project and data as CopperChat: same accounts, same conversations (cc_dms / cc_groups)
 const app = initializeApp({ apiKey: 'AIzaSyB05wOLEOkrp7FEqbS_ryvby1kBMfD9WNA', authDomain: 'copperchat-4cb91.firebaseapp.com', projectId: 'copperchat-4cb91', appId: '1:1045463824701:web:6c40cf5167c05bb1a56d54' });
-const auth = getAuth(app), db = getFirestore(app);
+const auth = getAuth(app);
+let db; try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }), experimentalAutoDetectLongPolling: true }); } catch (e) { db = getFirestore(app); }
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ms = (t) => (t && t.toMillis ? t.toMillis() : typeof t === 'number' ? t : 0);
@@ -138,6 +139,56 @@ const VV = window.visualViewport;
 function fitVh() { const m = $('msgs'), end = m && m.scrollHeight - m.scrollTop - m.clientHeight < 60; document.documentElement.style.setProperty('--vh', (VV ? VV.height : innerHeight) + 'px'); if (scrollY || (VV && VV.offsetTop)) scrollTo(0, 0); if (end) m.scrollTop = m.scrollHeight; }
 if (VV) { VV.addEventListener('resize', fitVh); VV.addEventListener('scroll', fitVh); } addEventListener('resize', fitVh); fitVh();
 
+/* ---------- fast relay through Herb's VM: a just-sent message reaches people who have the chat open in ~0.1 s.
+   Firestore still stores every message; if the relay is down, everything works exactly as before. ---------- */
+const relay = (() => {
+  const VMHOST = /(\.trycloudflare\.com|\.nip\.io|\.duckdns\.org|\.twilightparadox\.com)$/i;
+  let base = null, ctl = null, want = '', live = false, retry = 0, timer = 0; const handlers = new Set();
+  async function where() {
+    if (base) return base;
+    try { const o = localStorage.getItem('cc_relay'); if (/^http:\/\/localhost:\d+$/.test(o || '')) return (base = o); } catch (e) {}   // testing only: a relay on this computer
+    if (VMHOST.test(location.hostname)) return (base = location.origin);
+    try { const u = await (await fetch('https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json', { cache: 'no-store' })).json(); if (/^https:\/\/[a-z0-9.-]+$/i.test(u || '')) return (base = u); } catch (e) {}
+    return null;
+  }
+  async function connect(list) {
+    const key = [...new Set(list)].sort().join(','); if (key === want && (ctl || timer)) return;
+    want = key; clearTimeout(timer); timer = 0; if (ctl) ctl.abort(); ctl = null; live = false;
+    if (!key || !auth.currentUser) return;
+    const b = await where(); if (!b || want !== key) return;
+    const c = new AbortController(); ctl = c; let wait = 0;
+    try {
+      const r = await fetch(b + '/api/chat/stream?rooms=' + encodeURIComponent(key), { headers: { Authorization: 'Bearer ' + (await auth.currentUser.getIdToken()) }, signal: c.signal, cache: 'no-store' });
+      if (r.status === 404) wait = 300000;   // relay not installed on the VM yet: check again in 5 minutes
+      if (!r.ok || !r.body) throw new Error('relay ' + r.status);
+      live = true; retry = 0; const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+      for (;;) {
+        const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true });
+        let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); if (line) { try { const ev = JSON.parse(line); handlers.forEach((h) => h(ev)); } catch (e) {} } }
+      }
+      throw new Error('closed');
+    } catch (e) {
+      live = false; if (c.signal.aborted || ctl !== c) return; ctl = null;
+      timer = setTimeout(() => { timer = 0; const k = want; want = ''; connect(k ? k.split(',') : []); }, wait || Math.min(300000, 2000 * 2 ** retry++));
+    }
+  }
+  async function post(room, kind, data) {
+    if (!live || !auth.currentUser || !base) return false;
+    try { const r = await fetch(base + '/api/chat/send', { method: 'POST', headers: { Authorization: 'Bearer ' + (await auth.currentUser.getIdToken()), 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ room, kind }, data || {})), keepalive: true }); return r.ok; } catch (e) { return false; }
+  }
+  return { connect, post, listen: (h) => handlers.add(h), get live() { return live; }, stop() { want = ''; clearTimeout(timer); timer = 0; if (ctl) ctl.abort(); ctl = null; live = false; } };
+})();
+
+let roomT = 0;
+function relayRooms() { clearTimeout(roomT); roomT = setTimeout(() => { if (me) relay.connect([...S.dms.map((d) => 'cc_dms/' + d.id), ...S.groups.map((g) => 'cc_groups/' + g.id)].slice(0, 60)); }, 400); }
+relay.listen((ev) => {
+  if (!chat || ev.room !== chat.path.slice(0, -1).join('/')) return;
+  if (ev.kind === 'typing') { const t = chat.typers.find((x) => x.uid === ev.from); if (t) t.at = Date.now(); else chat.typers.push({ uid: ev.from, at: Date.now() }); paintTyping(); return; }
+  if (ev.kind !== 'msg' || !ev.id || chat.list.some((m) => m.id === ev.id) || (ev.msg && ev.msg.photo && !ev.msg.text)) return;
+  chat.early = chat.early || new Map(); if (chat.early.has(ev.id)) return;
+  chat.early.set(ev.id, Object.assign({ id: ev.id, from: ev.from, at: Date.now() }, ev.msg || {}));
+  getUser(ev.from).then(() => { if (chat) { chat.toBottom = chat.toBottom || ev.from === me.uid; renderMsgs(); } });
+});
 /* ---------- people ---------- */
 const known = new Map(), users = new Map();
 const getUser = (uid) => { if (!users.has(uid)) users.set(uid, getDoc(doc(db, 'cc_users', uid)).then((s) => (s.exists() ? { uid, ...s.data() } : { uid, name: 'Unknown', handle: '?' })).catch(() => ({ uid, name: 'Unknown', handle: '?' })).then((p) => { known.set(uid, p); return p; })); return users.get(uid); };
@@ -254,7 +305,9 @@ function markRead() {
 }
 const emojiOnly = (t) => t && t.length <= 12 && /^(\p{Extended_Pictographic}|\p{Emoji_Component}|‍|️|\s)+$/u.test(t) && !/^[\d#*\s]+$/.test(t);
 function renderMsgs() {
-  const el = $('msgs'); if (!el || !chat) return; const L = chat.list;
+  const el = $('msgs'); if (!el || !chat) return;
+  if (chat.early) for (const [id, m] of chat.early) if (chat.list.some((x) => x.id === id) || Date.now() - m.at > 60000) chat.early.delete(id);
+  const L = chat.early && chat.early.size ? chat.list.concat([...chat.early.values()]) : chat.list;
   const fromBottom = el.scrollHeight - el.scrollTop - el.clientHeight, stick = fromBottom < 120 || chat.toBottom || !el.firstChild;
   let h = chat.more ? '<div class="older">Scroll up for earlier messages</div>' : '';
   L.forEach((m, i) => {
@@ -306,12 +359,12 @@ function menuFor(b) {
 }
 
 /* ---------- typing ---------- */
-let typT = 0, typTimer = 0;
+let typT = 0, typTimer = 0, typFs = false;
 const typRef = () => doc(db, ...chat.path.slice(0, -1), 'typing', me.uid);
-function typing() { if (!chat || !$('tx').value.trim() || (chat.kind === 'dm' && !S.dms.find((d) => d.id === chat.id))) return; const n = Date.now(); if (n - typT < 4000) return; typT = n; setDoc(typRef(), { at: serverTimestamp() }).catch(() => {}); }
-function stopTyping() { if (!typT || !chat) return; typT = 0; deleteDoc(typRef()).catch(() => {}); }
+function typing() { if (!chat || !$('tx').value.trim() || (chat.kind === 'dm' && !S.dms.find((d) => d.id === chat.id))) return; const n = Date.now(); if (n - typT < (relay.live ? 2500 : 4000)) return; typT = n; if (relay.live) relay.post(chat.path.slice(0, -1).join('/'), 'typing'); else { typFs = true; setDoc(typRef(), { at: serverTimestamp() }).catch(() => {}); } }
+function stopTyping() { if (!typT || !chat) return; typT = 0; if (typFs) { typFs = false; deleteDoc(typRef()).catch(() => {}); } }
 function paintTyping() {
-  const w = $('typw'); if (!w || !chat) return; const now = Date.now(), last = {}; chat.list.forEach((m) => { last[m.from] = ms(m.at); });
+  const w = $('typw'); if (!w || !chat) return; const now = Date.now(), last = {}; chat.list.concat(chat.early ? [...chat.early.values()] : []).forEach((m) => { last[m.from] = Math.max(last[m.from] || 0, ms(m.at)); });
   const on = chat.typers.some((t) => now - t.at < 8000 && !(last[t.uid] > t.at));
   const was = !!w.firstChild; w.innerHTML = on ? `<div class="ln typing tail gap">${chat.kind === 'grp' ? '<div class="av sm"></div>' : ''}<div class="b"><i></i><i></i><i></i></div></div>` : '';
   if (on && !was) { const el = $('msgs'); if (el.scrollHeight - el.scrollTop - el.clientHeight < 140) el.scrollTop = el.scrollHeight; }
@@ -342,8 +395,10 @@ async function send() {
   const tx = $('tx'), text = tx.value.trim(), img = chat.img, ch = chat; if (!text && !img) return;
   tx.value = ''; drafts.delete(ch.id); ch.img = null; paintAtt(); tx.oninput(); drafts.delete(ch.id); stopTyping(); ch.toBottom = true;
   const msg = { from: me.uid, text, at: serverTimestamp() }; if (img) msg.img = img; const last = (text || '📷 Photo').slice(0, 120);
+  const mref = doc(collection(db, ...ch.path));
+  relay.post(ch.path.slice(0, -1).join('/'), 'msg', { id: mref.id, msg: { text, photo: !!img } });
   try {
-    const b = writeBatch(db), mref = doc(collection(db, ...ch.path));
+    const b = writeBatch(db);
     if (ch.kind === 'dm') {
       const ref = doc(db, 'cc_dms', ch.id);
       if (!S.dms.find((d) => d.id === ch.id)) { const s = await getDoc(ref); if (!s.exists()) await setDoc(ref, { members: [...ch.members].sort(), lastText: '', lastFrom: me.uid, lastAt: serverTimestamp() }); }
@@ -378,13 +433,13 @@ addEventListener('pagehide', () => beat(false));
 /* ---------- start ---------- */
 onAuthStateChanged(auth, (u) => {
   subs.top.forEach((x) => x()); subs.top = []; leaveChat(); me = u; prof = null; S.dms = []; S.groups = []; S.reads = {};
-  if (!u) return renderAuth('in');
+  if (!u) { relay.stop(); return renderAuth('in'); }
   subs.top.push(onSnapshot(doc(db, 'cc_users', u.uid), (s) => {
     if (!s.exists()) { prof = null; renderHandle(); return; }
     const first = !prof; prof = { uid: u.uid, ...s.data() }; if (!first) return;
     renderShell(); beat(true);
-    subs.top.push(onSnapshot(query(collection(db, 'cc_dms'), where('members', 'array-contains', u.uid)), (q) => { S.dms = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); soonList(); if (chat) markRead(); }, fail));
-    subs.top.push(onSnapshot(query(collection(db, 'cc_groups'), where('members', 'array-contains', u.uid)), (q) => { S.groups = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); soonList(); }, fail));
+    subs.top.push(onSnapshot(query(collection(db, 'cc_dms'), where('members', 'array-contains', u.uid)), (q) => { S.dms = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); soonList(); relayRooms(); if (chat) markRead(); }, fail));
+    subs.top.push(onSnapshot(query(collection(db, 'cc_groups'), where('members', 'array-contains', u.uid)), (q) => { S.groups = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); soonList(); relayRooms(); }, fail));
     subs.top.push(onSnapshot(collection(db, 'cc_users', u.uid, 'reads'), (q) => { S.reads = Object.fromEntries(q.docs.map((d) => [d.id, ms(d.data().at)])); soonList(); }, () => {}));
   }, fail));
 });
