@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Bubbles">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/images/bubbles/icon-192.png"><link rel="apple-touch-icon" href="/images/bubbles/icon-180.png">
+<title>Bubbles</title>
+<style>
+/* Bubbles: a chat app in the style of a phone messaging app. Uses CopperChat accounts and CopperChat's conversations. */
+:root{--bg:#fff;--side:#f2f2f7;--line:rgba(60,60,67,.16);--t1:#000;--t2:#8a8a8e;--in:#e9e9eb;--intx:#000;--out:#1a8cff;--out2:#0a7aff;--outtx:#fff;--blue:#0a7aff;--field:#fff;--fieldbd:#d1d1d6;--hdr:rgba(249,249,249,.88);--vh:100dvh}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--side:#000;--line:rgba(84,84,88,.6);--t1:#fff;--t2:#8d8d93;--in:#262629;--intx:#fff;--field:#1c1c1e;--fieldbd:#38383a;--hdr:rgba(22,22,24,.86)}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--t1);font:17px/1.3 -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea{font:inherit;color:var(--t1)}
+#R{position:fixed;left:0;right:0;top:0;height:var(--vh);display:flex}
+/* sign in */
+.auth{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--side)}
+.auth .box{width:min(360px,100%);display:flex;flex-direction:column;gap:12px;text-align:center}
+.auth .logo{width:84px;height:84px;margin:0 auto 6px;border-radius:20px;background:linear-gradient(160deg,#5fd3ff,#1a7cff);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(26,124,255,.35)}
+.auth h1{font-size:28px;font-weight:700}.auth p{color:var(--t2);font-size:14px}
+.auth input{height:46px;border-radius:12px;border:1px solid var(--fieldbd);background:var(--field);padding:0 14px;outline:0}
+.auth input:focus{border-color:var(--blue)}
+.auth .go{height:46px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600}.auth .go:disabled{opacity:.5}
+.auth .alt{color:var(--blue);font-size:15px}.auth .err{color:#ff3b30;font-size:13px;min-height:16px}
+/* list */
+.side{width:340px;flex-shrink:0;display:flex;flex-direction:column;background:var(--side);border-right:1px solid var(--line);min-height:0}
+.sh{padding:calc(8px + env(safe-area-inset-top)) 16px 8px;display:flex;align-items:center;justify-content:space-between}
+.sh .ed{color:var(--blue);font-size:17px}
+.sh h1{font-size:32px;font-weight:700;letter-spacing:.3px;padding:2px 16px 8px}
+.ico{color:var(--blue);display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%}.ico svg{width:24px;height:24px}
+.srch{margin:0 16px 8px;display:flex;align-items:center;gap:6px;height:36px;border-radius:10px;background:rgba(118,118,128,.12);padding:0 8px;color:var(--t2)}
+.srch input{flex:1;background:none;border:0;outline:0;font-size:17px;min-width:0}
+.list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:env(safe-area-inset-bottom)}
+.row{display:flex;gap:10px;align-items:center;padding:0 0 0 6px;cursor:pointer;position:relative}
+.row .dotu{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-left:2px}.row.unread .dotu{background:var(--blue)}
+.row .body{flex:1;min-width:0;padding:10px 14px 10px 0;border-bottom:.5px solid var(--line);align-self:stretch}
+.row .top{display:flex;align-items:baseline;gap:6px}.row .nm{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .tm{color:var(--t2);font-size:15px;flex-shrink:0}.row .tm::after{content:'\203A';margin-left:6px;font-size:20px;color:#c4c4c6;position:relative;top:1px}
+.row .pv{color:var(--t2);font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:1px}
+.row.on{background:var(--blue)}.row.on .nm,.row.on .pv,.row.on .tm{color:#fff}.row.on .body{border-color:transparent}
+.av{position:relative;width:44px;height:44px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:17px;color:#fff;background:linear-gradient(180deg,#a5abb8,#858994);overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}.av.sm{width:28px;height:28px;font-size:12px}.av.md{width:52px;height:52px;font-size:20px}
+.av.grp{background:linear-gradient(180deg,#8fb5ff,#5b86e5)}
+.empty{color:var(--t2);text-align:center;padding:40px 24px;font-size:15px;line-height:1.5}
+/* chat */
+.chat{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg);position:relative}
+.ch{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:3px;padding:calc(6px + env(safe-area-inset-top)) 50px 8px;background:var(--hdr);backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);border-bottom:.5px solid var(--line)}
+.ch .who{font-size:11.5px;display:flex;align-items:center;gap:2px;color:var(--t1)}.ch .who::after{content:'\203A';color:var(--t2);font-size:14px}
+.ch .st{font-size:11px;color:var(--t2);min-height:13px}
+.back{position:absolute;left:6px;top:calc(14px + env(safe-area-inset-top));display:none;align-items:center;color:var(--blue);font-size:17px}.back svg{width:24px;height:24px}
+.back .n{min-width:22px;height:20px;padding:0 6px;border-radius:10px;background:var(--blue);color:#fff;font-size:13px;font-weight:600;display:none;align-items:center;justify-content:center}
+.msgs{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 0 6px;overscroll-behavior:contain}
+.stamp{text-align:center;color:var(--t2);font-size:11.5px;margin:14px 0 6px}.stamp b{font-weight:600}
+.older{text-align:center;color:var(--t2);font-size:12px;padding:6px}
+.ln{display:flex;padding:0 14px;margin-top:2px;align-items:flex-end;gap:6px}
+.ln.me{justify-content:flex-end}.ln.gap{margin-top:10px}
+.ln .av{visibility:hidden}.ln.tail .av{visibility:visible}
+.sender{font-size:11.5px;color:var(--t2);margin:10px 0 2px 54px}
+.b{position:relative;max-width:min(70%,520px);padding:7px 12px 8px;border-radius:18px;font-size:16.5px;line-height:1.32;word-wrap:break-word;white-space:pre-wrap;background:var(--in);color:var(--intx);user-select:text;-webkit-user-select:text;-webkit-touch-callout:none}
+.me .b{background:linear-gradient(180deg,var(--out),var(--out2));color:var(--outtx)}
+.b a{color:inherit;text-decoration:underline}
+/* the little tail on the last bubble of a run */
+.tail .b::before,.tail .b::after{content:'';position:absolute;bottom:0;height:20px}
+.ln:not(.me).tail .b::before{left:-7px;width:20px;background:var(--in);border-bottom-right-radius:16px 14px}
+.ln:not(.me).tail .b::after{left:-10px;width:10px;background:var(--bg);border-bottom-right-radius:10px}
+.me.tail .b::before{right:-7px;width:20px;background:var(--out2);border-bottom-left-radius:16px 14px}
+.me.tail .b::after{right:-10px;width:10px;background:var(--bg);border-bottom-left-radius:10px}
+.b.big{background:none!important;font-size:46px;line-height:1.1;padding:0 2px}.b.big::before,.b.big::after{display:none}
+.b.pic{padding:0;background:none!important;overflow:visible}.b.pic::before,.b.pic::after{display:none}.b.pic img{display:block;max-width:min(260px,60vw);max-height:340px;border-radius:18px;cursor:zoom-in}
+.b.pic .cap{margin-top:3px;padding:7px 12px 8px;border-radius:18px;background:var(--in);color:var(--intx)}.me .b.pic .cap{background:var(--out2);color:#fff}
+.tb{position:absolute;top:-16px;display:flex;gap:1px;padding:3px 6px;border-radius:14px;background:var(--in);border:2px solid var(--bg);font-size:13px;line-height:1;z-index:1}
+.ln:not(.me) .tb{right:-14px}.me .tb{left:-14px}.me .tb{background:#d4e7ff}
+@media (prefers-color-scheme:dark){.me .tb{background:#1b3a61}}
+.ln.hasr{margin-top:14px}
+.ed{font-size:11px;color:var(--t2);padding:0 18px;text-align:right}.ln:not(.me)+.ed{text-align:left;padding-left:54px}
+.rcpt{font-size:11px;color:var(--t2);text-align:right;padding:2px 18px 0;font-weight:500}
+.typing .b{display:flex;gap:4px;align-items:center;height:36px;padding:0 13px}.typing .b i{width:8px;height:8px;border-radius:50%;background:#8e8e93;animation:bob 1.2s infinite}
+.typing .b i:nth-child(2){animation-delay:.15s}.typing .b i:nth-child(3){animation-delay:.3s}
+@keyframes bob{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+/* compose bar */
+.bar{display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--bg)}
+.plus{width:34px;height:34px;border-radius:50%;background:rgba(118,118,128,.16);color:var(--t2);display:flex;align-items:center;justify-content:center;flex-shrink:0}.plus svg{width:18px;height:18px}
+.field{flex:1;display:flex;align-items:flex-end;border:1px solid var(--fieldbd);border-radius:18px;background:var(--field);min-width:0;padding:0 4px 0 12px}
+.field textarea{flex:1;border:0;outline:0;background:none;resize:none;font-size:17px;line-height:1.3;padding:6px 0;max-height:140px;min-width:0}
+.send{width:28px;height:28px;margin:3px 0;border-radius:50%;background:var(--blue);color:#fff;display:none;align-items:center;justify-content:center;flex-shrink:0}.send svg{width:16px;height:16px}.send.on{display:flex}
+.att{display:flex;align-items:center;gap:8px;padding:6px 12px 0}.att img{width:60px;height:60px;border-radius:12px;object-fit:cover}.att button{color:var(--t2);font-size:13px}
+/* new message */
+.to{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:.5px solid var(--line);color:var(--t2)}.to input{flex:1;border:0;outline:0;background:none;font-size:17px}
+.pick .row .body{padding:10px 14px 10px 0}
+/* long-press menu */
+.ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;flex-direction:column;justify-content:center;padding:20px}
+.ov .wrap{display:flex;flex-direction:column;gap:10px}.ov.me .wrap{align-items:flex-end}.ov:not(.me) .wrap{align-items:flex-start}
+.ov .pill{display:flex;gap:4px;padding:6px 8px;border-radius:999px;background:var(--field);box-shadow:0 6px 30px rgba(0,0,0,.25)}
+.ov .pill button{width:40px;height:40px;border-radius:50%;font-size:22px;display:flex;align-items:center;justify-content:center}.ov .pill button.sel{background:var(--blue)}
+.ov .clone{pointer-events:none}
+.ov .menu{min-width:220px;border-radius:14px;overflow:hidden;background:var(--field);box-shadow:0 6px 30px rgba(0,0,0,.25)}
+.ov .menu button{display:flex;justify-content:space-between;width:100%;padding:12px 16px;font-size:16px;border-bottom:.5px solid var(--line)}.ov .menu button:last-child{border:0}.ov .menu .del{color:#ff3b30}
+.lbx{position:fixed;inset:0;z-index:60;background:#000;display:flex;align-items:center;justify-content:center}.lbx img{max-width:100%;max-height:100%}
+.nochat{flex:1;display:flex;align-items:center;justify-content:center;color:var(--t2);font-size:15px}
+.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:9px 16px;border-radius:12px;font-size:14px;z-index:90}
+@media (max-width:760px){
+  .side{width:100%;border:0}#R[data-pane=chat] .side{display:none}#R[data-pane=list] .chat{display:none}.back{display:flex}
+}
+</style>
+</head>
+<body>
+<div id="R"></div>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limit, startAt, endAt, serverTimestamp, writeBatch } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
+
+// the same Firebase project and data as CopperChat: same accounts, same conversations (cc_dms / cc_groups)
+const app = initializeApp({ apiKey: 'AIzaSyB05wOLEOkrp7FEqbS_ryvby1kBMfD9WNA', authDomain: 'copperchat-4cb91.firebaseapp.com', projectId: 'copperchat-4cb91', appId: '1:1045463824701:web:6c40cf5167c05bb1a56d54' });
+const auth = getAuth(app), db = getFirestore(app);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ms = (t) => (t && t.toMillis ? t.toMillis() : typeof t === 'number' ? t : 0);
+const IMG = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, okImg = (p, n) => (typeof p === 'string' && p.length < (n || 700000) && IMG.test(p) ? p : '');
+const linkify = (t) => esc(t).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+const TAPS = ['❤️', '👍', '👎', '😂', '‼️', '❓'];
+const SVG = {
+  compose: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  search: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  bubble: '<svg viewBox="0 0 24 24" width="46" height="46" fill="#fff"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.5 1.4 4.7 3.6 6.2-.2 1.3-.8 2.6-1.9 3.6 2.2.1 4.1-.7 5.4-1.8.9.2 1.9.3 2.9.3 5.5 0 10-3.6 10-8.1S17.5 3 12 3z"/></svg>',
+};
+const toast = (m) => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); };
+const fail = (e) => { console.warn(e); toast(e && e.code === 'permission-denied' ? 'Not allowed.' : 'Something went wrong. Check your connection.'); };
+// always exactly as tall as what you can see (keyboard included)
+const VV = window.visualViewport;
+function fitVh() { const m = $('msgs'), end = m && m.scrollHeight - m.scrollTop - m.clientHeight < 60; document.documentElement.style.setProperty('--vh', (VV ? VV.height : innerHeight) + 'px'); if (scrollY || (VV && VV.offsetTop)) scrollTo(0, 0); if (end) m.scrollTop = m.scrollHeight; }
+if (VV) { VV.addEventListener('resize', fitVh); VV.addEventListener('scroll', fitVh); } addEventListener('resize', fitVh); fitVh();
+
+/* ---------- people ---------- */
+const known = new Map(), users = new Map();
+const getUser = (uid) => { if (!users.has(uid)) users.set(uid, getDoc(doc(db, 'cc_users', uid)).then((s) => (s.exists() ? { uid, ...s.data() } : { uid, name: 'Unknown', handle: '?' })).catch(() => ({ uid, name: 'Unknown', handle: '?' })).then((p) => { known.set(uid, p); return p; })); return users.get(uid); };
+const nameOf = (uid) => (known.get(uid) || {}).name || '…';
+const initials = (n) => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
+const av = (p, cls = '') => okImg(p && p.photo, 60000) ? `<div class="av ${cls}"><img alt="" src="${okImg(p.photo, 60000)}"></div>` : `<div class="av ${cls}">${esc(initials(p && p.name))}</div>`;
+const grpAv = (cls = '') => `<div class="av grp ${cls}"><svg viewBox="0 0 24 24" width="60%" height="60%" fill="#fff"><circle cx="9" cy="8" r="3.4"/><circle cx="16.5" cy="9" r="2.6"/><path d="M2.5 19c.6-3.4 3.3-5.3 6.5-5.3s5.9 1.9 6.5 5.3z"/><path d="M15.2 13.9c2.6-.3 5.6 1 6.3 5.1h-4.6c-.3-2-1-3.6-1.7-5.1z"/></svg></div>`;
+
+/* ---------- state ---------- */
+let me = null, prof = null;
+const S = { dms: [], groups: [], reads: {}, open: null, pane: 'list', filter: '', composing: false };
+const subs = { top: [], chat: null, typ: null };
+let chat = null;   // { id, kind, path, title, other, members, list, lim, more, typers, img }
+
+/* ---------- sign in (CopperChat accounts: a username or an email) ---------- */
+function renderAuth(mode, note) {
+  $('R').dataset.pane = ''; const up = mode === 'up';
+  $('R').innerHTML = `<div class="auth"><div class="box"><div class="logo">${SVG.bubble}</div><h1>Bubbles</h1><p>Sign in with your CopperChat account.</p>
+    <input id="au" placeholder="Username or email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username">
+    <input id="ap" type="password" placeholder="Password${up ? ' (8+ characters)' : ''}" autocomplete="${up ? 'new-password' : 'current-password'}">
+    <div class="err" id="ae">${esc(note || '')}</div><button class="go" id="ag">${up ? 'Create account' : 'Sign In'}</button>
+    <button class="alt" id="aa">${up ? 'I have an account' : 'Create a CopperChat account'}</button></div></div>`;
+  const err = (m) => { $('ae').textContent = m; };
+  const id = (v) => { v = v.trim(); if (v.includes('@')) return v; v = v.toLowerCase(); if (!/^[a-z0-9_]{3,20}$/.test(v)) throw new Error('Username: 3-20 letters, numbers or _.'); return v + '@herb.local'; };
+  $('aa').onclick = () => renderAuth(up ? 'in' : 'up');
+  const go = async () => {
+    $('ag').disabled = true; err('');
+    try { const e = id($('au').value), p = $('ap').value; if (up && p.length < 8) throw new Error('Password needs 8+ characters.'); await (up ? createUserWithEmailAndPassword : signInWithEmailAndPassword)(auth, e, p); }
+    catch (e) { $('ag').disabled = false; err(e.code === 'auth/invalid-credential' ? 'Wrong username or password.' : e.code === 'auth/email-already-in-use' ? 'That username is taken.' : e.code === 'auth/too-many-requests' ? 'Too many tries. Wait a minute.' : e.message && !e.code ? e.message : 'Couldn’t sign in.'); }
+  };
+  $('ag').onclick = go; $('ap').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+}
+function renderHandle() {
+  $('R').innerHTML = `<div class="auth"><div class="box"><div class="logo">${SVG.bubble}</div><h1>Pick a @handle</h1><p>People find you with it in Bubbles and CopperChat.</p>
+    <input id="hh" placeholder="handle" maxlength="20" autocapitalize="none" autocorrect="off"><input id="hn" placeholder="Your name" maxlength="32">
+    <div class="err" id="he"></div><button class="go" id="hg">Continue</button><button class="alt" id="ho">Sign out</button></div></div>`;
+  $('ho').onclick = () => signOut(auth);
+  $('hg').onclick = async () => {
+    const h = $('hh').value.trim().toLowerCase(), n = $('hn').value.trim() || h; if (!/^[a-z0-9_]{3,20}$/.test(h)) return ($('he').textContent = 'Handle: 3-20 letters, numbers or _.');
+    try { if ((await getDoc(doc(db, 'cc_handles', h))).exists()) return ($('he').textContent = 'That handle is taken.'); const b = writeBatch(db); b.set(doc(db, 'cc_handles', h), { uid: me.uid }); b.set(doc(db, 'cc_users', me.uid), { handle: h, name: n.slice(0, 32), photo: null, createdAt: serverTimestamp() }); await b.commit(); }
+    catch (e) { $('he').textContent = 'Couldn’t save it. Try another handle.'; }
+  };
+}
+
+/* ---------- shell ---------- */
+function renderShell() {
+  $('R').innerHTML = `<aside class="side"><div class="sh"><button class="ed" id="so">Sign Out</button><button class="ico" id="nw" title="New message">${SVG.compose}</button></div><h1 class="sh" style="display:block">Chats</h1>
+      <label class="srch">${SVG.search}<input id="sf" placeholder="Search" autocomplete="off"></label><div class="list" id="list"></div></aside>
+    <main class="chat" id="chat"><div class="nochat">Select a conversation or start a new one.</div></main>`;
+  $('so').onclick = () => { if (confirm('Sign out of Bubbles?')) signOut(auth); };
+  $('nw').onclick = () => openNew();
+  $('sf').oninput = (e) => { S.filter = e.target.value.trim().toLowerCase(); paintList(); };
+  setPane('list');
+}
+function setPane(p) { S.pane = p; $('R').dataset.pane = p; }
+const convs = () => [...S.dms.map((d) => ({ id: d.id, kind: 'dm', d, other: d.members.find((x) => x !== me.uid) })), ...S.groups.map((g) => ({ id: 'g_' + g.id, kind: 'grp', d: g }))].sort((a, b) => ms(b.d.lastAt) - ms(a.d.lastAt));
+const unread = (c) => c.d.lastFrom !== me.uid && ms(c.d.lastAt) > (S.reads[c.id] || 0);
+function when(t) {
+  if (!t) return ''; const d = new Date(t), now = new Date(), day = 864e5, sod = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  if (t >= sod) return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (t >= sod - day) return 'Yesterday'; if (t >= sod - 6 * day) return d.toLocaleDateString([], { weekday: 'long' });
+  return d.toLocaleDateString([], { month: 'numeric', day: 'numeric', year: '2-digit' });
+}
+let listT = 0; const soonList = () => { clearTimeout(listT); listT = setTimeout(paintList, 16); };
+async function paintList() {
+  const el = $('list'); if (!el) return; const cs = convs();
+  await Promise.all(cs.map((c) => (c.kind === 'dm' ? getUser(c.other) : c.d.lastFrom ? getUser(c.d.lastFrom) : null)));
+  const rows = cs.filter((c) => !S.filter || (c.kind === 'dm' ? (nameOf(c.other) + ' ' + ((known.get(c.other) || {}).handle || '')) : c.d.name).toLowerCase().includes(S.filter));
+  el.innerHTML = rows.map((c) => {
+    const name = c.kind === 'dm' ? nameOf(c.other) : c.d.name, pv = c.d.lastText ? (c.kind === 'grp' && c.d.lastFrom ? (c.d.lastFrom === me.uid ? 'You' : nameOf(c.d.lastFrom).split(' ')[0]) + ': ' : '') + c.d.lastText : 'No messages yet';
+    return `<div class="row ${unread(c) ? 'unread' : ''} ${S.open === c.id && innerWidth > 760 ? 'on' : ''}" data-c="${esc(c.id)}"><span class="dotu"></span>${c.kind === 'dm' ? av(known.get(c.other)) : grpAv()}<div class="body"><div class="top"><span class="nm">${esc(name)}</span><span class="tm">${esc(when(ms(c.d.lastAt)))}</span></div><div class="pv">${esc(pv)}</div></div></div>`;
+  }).join('') || `<div class="empty">${S.filter ? 'No results.' : 'No conversations yet.<br>Tap the pencil to start one.'}</div>`;
+  el.querySelectorAll('.row').forEach((r) => { r.onclick = () => openChat(r.dataset.c); });
+  const n = cs.filter(unread).length, bn = document.querySelector('.back .n'); if (bn) { bn.textContent = n; bn.style.display = n ? 'flex' : 'none'; }
+  document.title = n ? `Bubbles (${n})` : 'Bubbles';
+  try { navigator.setAppBadge && (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()); } catch (e) {}
+}
+
+/* ---------- a conversation ---------- */
+function leaveChat() { if (subs.chat) subs.chat(); if (subs.typ) subs.typ(); subs.chat = subs.typ = null; clearInterval(typTimer); if (chat) stopTyping(); chat = null; }
+async function openChat(id, otherUid) {
+  leaveChat(); S.open = id; S.composing = false;
+  const c = convs().find((x) => x.id === id);
+  let other = null, title, members;
+  if (id.startsWith('g_')) { const g = c && c.d; if (!g) return; title = g.name; members = g.members; }
+  else { const uid = otherUid || (c && c.other); other = await getUser(uid); title = other.name; members = [me.uid, uid]; }
+  const path = id.startsWith('g_') ? ['cc_groups', id.slice(2), 'messages'] : ['cc_dms', id, 'messages'];
+  chat = { id, kind: id.startsWith('g_') ? 'grp' : 'dm', path, title, other, members, list: [], lim: 60, more: false, typers: [], img: null };
+  members.forEach(getUser);
+  $('chat').innerHTML = `<div class="ch"><button class="back" id="bk">${SVG.back}<span class="n"></span></button>${chat.kind === 'dm' ? av(other, 'md') : grpAv('md')}<div class="who">${esc(title)}</div><div class="st" id="cst"></div></div>
+    <div class="msgs" id="msgs"></div><div id="att"></div>
+    <div class="bar"><button class="plus" id="pl" title="Photo">${SVG.plus}</button><input type="file" id="pf" accept="image/*" hidden><div class="field"><textarea id="tx" rows="1" placeholder="Message" autocomplete="off"></textarea><button class="send" id="sd" title="Send">${SVG.up}</button></div></div>`;
+  $('bk').onclick = () => { leaveChat(); S.open = null; setPane('list'); paintList(); };
+  $('cst').textContent = chat.kind === 'grp' ? members.length + ' people' : '@' + (other.handle || '');
+  wireComposer(); setPane('chat'); paintList();
+  if (chat.kind === 'dm' && !(c && S.dms.find((d) => d.id === id))) { renderMsgs(); return; }   // nothing sent yet: the conversation is made with the first message
+  listen();
+}
+function listen() {
+  const ch = chat; if (subs.chat) subs.chat();
+  subs.chat = onSnapshot(query(collection(db, ...ch.path), orderBy('at', 'desc'), limit(ch.lim)), async (snap) => {
+    const list = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })).reverse();
+    await Promise.all([...new Set(list.map((m) => m.from))].map(getUser));
+    if (chat !== ch) return; ch.list = list; ch.more = snap.docs.length >= ch.lim; renderMsgs(); markRead();
+  }, fail);
+  if (!subs.typ) subs.typ = onSnapshot(collection(db, ...ch.path.slice(0, -1), 'typing'), (snap) => {
+    if (chat !== ch) return; ch.typers = snap.docs.filter((d) => d.id !== me.uid).map((d) => ({ uid: d.id, at: ms(d.data({ serverTimestamps: 'estimate' }).at) })); paintTyping();
+  }, () => {});
+  clearInterval(typTimer); typTimer = setInterval(paintTyping, 2000);
+}
+function markRead() {
+  const c = convs().find((x) => x.id === chat.id); if (!c || document.hidden) return; const t = ms(c.d.lastAt);
+  if (!t || (S.reads[chat.id] || 0) >= t) return; S.reads[chat.id] = t; setDoc(doc(db, 'cc_users', me.uid, 'reads', chat.id), { at: serverTimestamp() }).catch(() => {}); soonList();
+}
+const emojiOnly = (t) => t && t.length <= 12 && /^(\p{Extended_Pictographic}|\p{Emoji_Component}|‍|️|\s)+$/u.test(t) && !/^[\d#*\s]+$/.test(t);
+function renderMsgs() {
+  const el = $('msgs'); if (!el || !chat) return; const L = chat.list;
+  const fromBottom = el.scrollHeight - el.scrollTop - el.clientHeight, stick = fromBottom < 120 || chat.toBottom || !el.firstChild;
+  let h = chat.more ? '<div class="older">Scroll up for earlier messages</div>' : '';
+  L.forEach((m, i) => {
+    const prev = L[i - 1], next = L[i + 1], t = ms(m.at), mine = m.from === me.uid;
+    if (!prev || t - ms(prev.at) > 15 * 6e4) { const d = new Date(t); h += `<div class="stamp"><b>${esc(when(t) === d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) ? 'Today' : when(t))}</b> ${esc(d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</div>`; }
+    const startRun = !prev || prev.from !== m.from || t - ms(prev.at) > 15 * 6e4, endRun = !next || next.from !== m.from || ms(next.at) - t > 15 * 6e4;
+    if (chat.kind === 'grp' && !mine && startRun) h += `<div class="sender">${esc(nameOf(m.from))}</div>`;
+    const counts = {}; Object.entries(m.reacts || {}).forEach(([u, e]) => { if (TAPS.includes(e) || e) (counts[e] = counts[e] || 0, counts[e]++); });
+    const tb = Object.keys(counts).length ? `<span class="tb">${Object.keys(counts).slice(0, 3).map(esc).join('')}</span>` : '';
+    const img = okImg(m.img), text = m.text || '';
+    const body = img ? `<div class="b pic" data-m="${esc(m.id)}">${tb}<img alt="Photo" src="${img}" loading="lazy">${text ? `<div class="cap">${linkify(text)}</div>` : ''}</div>`
+      : `<div class="b ${emojiOnly(text) ? 'big' : ''}" data-m="${esc(m.id)}">${tb}${linkify(text)}</div>`;
+    h += `<div class="ln ${mine ? 'me' : ''} ${endRun ? 'tail' : ''} ${startRun ? 'gap' : ''} ${tb ? 'hasr' : ''}">${!mine && chat.kind === 'grp' ? av(known.get(m.from), 'sm') : ''}${body}</div>`;
+    if (m.edited) h += `<div class="ed">Edited</div>`;
+  });
+  const lastMine = [...L].reverse().find((m) => m.from === me.uid);
+  if (lastMine && L[L.length - 1] === lastMine) h += `<div class="rcpt">Delivered</div>`;
+  h += '<div id="typw"></div>';
+  el.innerHTML = h || '<div class="empty">No messages yet. Say hi!</div>';
+  if (stick) el.scrollTop = el.scrollHeight; else el.scrollTop = el.scrollHeight - el.clientHeight - fromBottom;
+  chat.toBottom = false; chat.loading = false; paintTyping();
+}
+// long-press (touch), right-click or double-click a bubble: Tapbacks + menu
+function wireBubbles(el) {
+  let pt = null;
+  const target = (e) => e.target.closest('.b[data-m]');
+  el.addEventListener('pointerdown', (e) => { const b = target(e); if (!b || e.pointerType === 'mouse') return; pt = setTimeout(() => { pt = null; menuFor(b); }, 430); });
+  ['pointerup', 'pointercancel', 'pointermove'].forEach((k) => el.addEventListener(k, (e) => { if (k === 'pointermove' && Math.abs(e.movementY) + Math.abs(e.movementX) < 4) return; clearTimeout(pt); pt = null; }));
+  el.addEventListener('contextmenu', (e) => { const b = target(e); if (b) { e.preventDefault(); menuFor(b); } });
+  el.addEventListener('dblclick', (e) => { const b = target(e); if (b) { e.preventDefault(); menuFor(b); } });
+  el.addEventListener('click', (e) => { if (e.target.matches('.b.pic img')) { const d = document.createElement('div'); d.className = 'lbx'; d.innerHTML = '<img alt="">'; d.firstChild.src = e.target.src; d.onclick = () => d.remove(); document.body.appendChild(d); } });
+  el.addEventListener('scroll', () => { if (chat && chat.more && !chat.loading && el.scrollTop < 80) { chat.loading = true; chat.lim += 60; listen(); } });
+}
+function menuFor(b) {
+  const m = chat.list.find((x) => x.id === b.dataset.m); if (!m) return; const mine = m.from === me.uid, cur = (m.reacts || {})[me.uid];
+  try { navigator.vibrate && navigator.vibrate(10); } catch (e) {}
+  const ov = document.createElement('div'); ov.className = 'ov' + (mine ? ' me' : '');
+  ov.innerHTML = `<div class="wrap"><div class="pill">${TAPS.map((t) => `<button data-t="${t}" class="${cur === t ? 'sel' : ''}">${t}</button>`).join('')}</div><div class="clone"></div>
+    <div class="menu">${m.text ? '<button data-a="copy">Copy</button>' : ''}${mine ? '<button class="del" data-a="del">Delete</button>' : ''}<button data-a="x">Cancel</button></div></div>`;
+  const cl = b.closest('.ln').cloneNode(true); cl.querySelector('.av') && cl.querySelector('.av').remove(); ov.querySelector('.clone').appendChild(cl);
+  document.body.appendChild(ov);
+  ov.onclick = async (e) => {
+    const t = e.target.closest('[data-t]'), a = e.target.closest('[data-a]');
+    if (t) { ov.remove(); updateDoc(doc(db, ...chat.path, m.id), { ['reacts.' + me.uid]: cur === t.dataset.t ? deleteField() : t.dataset.t }).catch(fail); return; }
+    if (a && a.dataset.a === 'copy') { try { await navigator.clipboard.writeText(m.text); toast('Copied'); } catch (x) {} }
+    if (a && a.dataset.a === 'del') { if (confirm('Delete this message for everyone?')) deleteDoc(doc(db, ...chat.path, m.id)).catch(fail); }
+    if (a || e.target === ov || e.target.classList.contains('wrap')) ov.remove();
+  };
+}
+
+/* ---------- typing ---------- */
+let typT = 0, typTimer = 0;
+const typRef = () => doc(db, ...chat.path.slice(0, -1), 'typing', me.uid);
+function typing() { if (!chat || !$('tx').value.trim() || (chat.kind === 'dm' && !S.dms.find((d) => d.id === chat.id))) return; const n = Date.now(); if (n - typT < 4000) return; typT = n; setDoc(typRef(), { at: serverTimestamp() }).catch(() => {}); }
+function stopTyping() { if (!typT || !chat) return; typT = 0; deleteDoc(typRef()).catch(() => {}); }
+function paintTyping() {
+  const w = $('typw'); if (!w || !chat) return; const now = Date.now(), last = {}; chat.list.forEach((m) => { last[m.from] = ms(m.at); });
+  const on = chat.typers.some((t) => now - t.at < 8000 && !(last[t.uid] > t.at));
+  const was = !!w.firstChild; w.innerHTML = on ? `<div class="ln typing tail gap">${chat.kind === 'grp' ? '<div class="av sm"></div>' : ''}<div class="b"><i></i><i></i><i></i></div></div>` : '';
+  if (on && !was) { const el = $('msgs'); if (el.scrollHeight - el.scrollTop - el.clientHeight < 140) el.scrollTop = el.scrollHeight; }
+}
+
+/* ---------- composing ---------- */
+const drafts = new Map();
+function wireComposer() {
+  const tx = $('tx'), sd = $('sd');
+  const fit = () => { tx.style.height = 'auto'; tx.style.height = Math.min(140, tx.scrollHeight) + 'px'; sd.classList.toggle('on', !!(tx.value.trim() || chat.img)); };
+  tx.value = drafts.get(chat.id) || ''; fit();
+  tx.oninput = () => { drafts.set(chat.id, tx.value); fit(); typing(); };
+  tx.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && matchMedia('(pointer:fine)').matches) { e.preventDefault(); send(); } };
+  sd.onpointerdown = (e) => e.preventDefault(); sd.onclick = send;
+  $('pl').onclick = () => $('pf').click();
+  $('pf').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { chat.img = await shrink(f); paintAtt(); fit(); } catch (x) { toast('That photo couldn’t be used.'); } };
+  wireBubbles($('msgs'));
+  if (matchMedia('(pointer:fine)').matches) tx.focus({ preventScroll: true });
+}
+function paintAtt() { const a = $('att'); if (!a) return; a.innerHTML = chat.img ? `<div class="att"><img alt="" src="${chat.img}"><button id="ax">Remove</button></div>` : ''; if (chat.img) $('ax').onclick = () => { chat.img = null; paintAtt(); $('tx').oninput(); }; }
+async function shrink(file) {
+  const src = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+  const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  for (const [mx, q] of [[1280, .72], [1024, .62], [800, .55], [640, .5]]) { const k = Math.min(1, mx / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const d = c.toDataURL('image/jpeg', q); if (d.length < 650000) return d; }
+  throw new Error('too big');
+}
+async function send() {
+  const tx = $('tx'), text = tx.value.trim(), img = chat.img, ch = chat; if (!text && !img) return;
+  tx.value = ''; drafts.delete(ch.id); ch.img = null; paintAtt(); tx.oninput(); drafts.delete(ch.id); stopTyping(); ch.toBottom = true;
+  const msg = { from: me.uid, text, at: serverTimestamp() }; if (img) msg.img = img; const last = (text || '📷 Photo').slice(0, 120);
+  try {
+    const b = writeBatch(db), mref = doc(collection(db, ...ch.path));
+    if (ch.kind === 'dm') {
+      const ref = doc(db, 'cc_dms', ch.id);
+      if (!S.dms.find((d) => d.id === ch.id)) { const s = await getDoc(ref); if (!s.exists()) await setDoc(ref, { members: [...ch.members].sort(), lastText: '', lastFrom: me.uid, lastAt: serverTimestamp() }); }
+      b.set(mref, msg); b.update(ref, { lastText: last, lastFrom: me.uid, lastAt: serverTimestamp() });
+    } else { b.set(mref, msg); b.update(doc(db, 'cc_groups', ch.id.slice(2)), { lastText: last, lastFrom: me.uid, lastAt: serverTimestamp() }); }
+    await b.commit();
+    if (ch === chat && !subs.chat) listen();   // the first message just created this conversation
+  } catch (e) { if (ch === chat) { tx.value = text; ch.img = img; paintAtt(); tx.oninput(); } fail(e); }
+}
+
+/* ---------- new message ---------- */
+function openNew() {
+  leaveChat(); S.open = null; S.composing = true; paintList();
+  $('chat').innerHTML = `<div class="ch"><button class="back" id="bk">${SVG.back}<span class="n"></span></button><div class="who" style="font-size:16px;font-weight:600">New Message</div><div class="st"></div></div>
+    <label class="to">To: <input id="toq" placeholder="@handle" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></label><div class="list pick" id="toR"></div>`;
+  $('bk').onclick = () => { S.composing = false; setPane('list'); };
+  setPane('chat'); const q = $('toq'); q.focus(); let tm = 0;
+  q.oninput = () => { clearTimeout(tm); const v = q.value.trim().toLowerCase().replace(/^@/, ''); if (!v) { $('toR').innerHTML = ''; return; } tm = setTimeout(async () => {
+    let res = []; try { res = (await getDocs(query(collection(db, 'cc_users'), orderBy('handle'), startAt(v), endAt(v + ''), limit(8)))).docs.filter((d) => d.id !== me.uid).map((d) => ({ uid: d.id, ...d.data() })); } catch (e) {}
+    res.forEach((p) => { known.set(p.uid, p); users.set(p.uid, Promise.resolve(p)); });
+    $('toR').innerHTML = res.map((p) => `<div class="row" data-u="${esc(p.uid)}"><span class="dotu"></span>${av(p)}<div class="body"><div class="top"><span class="nm">${esc(p.name)}</span></div><div class="pv">@${esc(p.handle)}</div></div></div>`).join('') || '<div class="empty">Nobody with that handle.</div>';
+    $('toR').querySelectorAll('.row').forEach((r) => { r.onclick = () => { const u = r.dataset.u; openChat([me.uid, u].sort().join('_'), u); }; });
+  }, 250); };
+}
+
+/* ---------- online status (shared with CopperChat) ---------- */
+function beat(on) { if (me && prof) setDoc(doc(db, 'cc_presence', me.uid), { at: serverTimestamp(), on }).catch(() => {}); }
+setInterval(() => { if (!document.hidden) beat(true); }, 90000);
+document.addEventListener('visibilitychange', () => { beat(!document.hidden); if (!document.hidden && chat) markRead(); });
+addEventListener('pagehide', () => beat(false));
+
+/* ---------- start ---------- */
+onAuthStateChanged(auth, (u) => {
+  subs.top.forEach((x) => x()); subs.top = []; leaveChat(); me = u; prof = null; S.dms = []; S.groups = []; S.reads = {};
+  if (!u) return renderAuth('in');
+  subs.top.push(onSnapshot(doc(db, 'cc_users', u.uid), (s) => {
+    if (!s.exists()) { prof = null; renderHandle(); return; }
+    const first = !prof; prof = { uid: u.uid, ...s.data() }; if (!first) return;
+    renderShell(); beat(true);
+    subs.top.push(onSnapshot(query(collection(db, 'cc_dms'), where('members', 'array-contains', u.uid)), (q) => { S.dms = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); soonList(); if (chat) markRead(); }, fail));
+    subs.top.push(onSnapshot(query(collection(db, 'cc_groups'), where('members', 'array-contains', u.uid)), (q) => { S.groups = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); soonList(); }, fail));
+    subs.top.push(onSnapshot(collection(db, 'cc_users', u.uid, 'reads'), (q) => { S.reads = Object.fromEntries(q.docs.map((d) => [d.id, ms(d.data().at)])); soonList(); }, () => {}));
+  }, fail));
+});
+</script>
+</body>
+</html>
