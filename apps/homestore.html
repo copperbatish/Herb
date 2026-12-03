@@ -4,7 +4,9 @@
 
 <style>
 :root{--as-bg:#f2f2f7;--as-card:#fff;--as-t1:#000;--as-t2:#8a8a8e;--as-line:rgba(60,60,67,.14);--as-blue:#0a7aff;--as-pill:#eef0f5;--as-sh:0 8px 28px rgba(0,0,0,.12);--as-tabbg:rgba(249,249,249,.94)}
-@media (prefers-color-scheme:dark){:root{--as-bg:#000;--as-card:#1c1c1e;--as-t1:#fff;--as-t2:#8d8d93;--as-line:rgba(84,84,88,.55);--as-blue:#0a84ff;--as-pill:#2c2c2e;--as-sh:0 8px 28px rgba(0,0,0,.5);--as-tabbg:rgba(22,22,24,.94)}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--as-bg:#000;--as-card:#1c1c1e;--as-t1:#fff;--as-t2:#8d8d93;--as-line:rgba(84,84,88,.55);--as-blue:#0a84ff;--as-pill:#2c2c2e;--as-sh:0 8px 28px rgba(0,0,0,.5);--as-tabbg:rgba(22,22,24,.94)}}
+:root[data-theme=dark]{--as-bg:#000;--as-card:#1c1c1e;--as-t1:#fff;--as-t2:#8d8d93;--as-line:rgba(84,84,88,.55);--as-blue:#0a84ff;--as-pill:#2c2c2e;--as-sh:0 8px 28px rgba(0,0,0,.5);--as-tabbg:rgba(22,22,24,.94)}
+:root[data-theme=dark]{color-scheme:dark}:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--as-bg);color:var(--as-t1);font:15px/1.3 -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow:auto;-webkit-overflow-scrolling:touch}
@@ -45,10 +47,20 @@ h1,h2,.app b,.sh h2{color:var(--as-t1)!important}.fc h3,.fc .foot b{color:#fff!i
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:6px;padding:6px 10px calc(6px + env(safe-area-inset-bottom));background:var(--as-tabbg)!important;backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);border-top:.5px solid var(--as-line);z-index:5}
 .tabs button{flex:0 1 120px;border:0;background:none;color:var(--as-t2);font:inherit;font-size:10.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:4px 0}.tabs button.on{color:var(--as-blue)}.tabs svg{width:26px;height:26px}
 @media (max-width:600px){.fc{height:300px}.fc h3{font-size:24px}.fc .art{font-size:130px}}
-</style></head>
+/* settings */
+.hd{display:flex;align-items:center;gap:10px}
+.setb{border:0;background:var(--as-pill);color:var(--as-blue);font:inherit;font-weight:600;font-size:15px;border-radius:99px;padding:7px 14px;cursor:pointer;display:flex;align-items:center;gap:6px}.setb svg{width:17px;height:17px}
+.sheetbg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:20px}
+.sheet{width:min(380px,100%);background:var(--as-bg);color:var(--as-t1);border-radius:18px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.sheet .sth{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.sheet h3{margin:0;font-size:20px}.sheet .done{border:0;background:none;color:var(--as-blue);font:inherit;font-weight:600;font-size:16px;cursor:pointer}
+.sheet .grp{background:var(--as-card);border-radius:12px;padding:12px 14px;margin-top:10px}.sheet .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--as-t2);margin-bottom:8px}
+.seg{display:flex;background:rgba(118,118,128,.14);border-radius:9px;padding:2px}.seg button{flex:1;border:0;background:none;color:var(--as-t1);font:inherit;font-size:14px;padding:7px 0;border-radius:7px;cursor:pointer}.seg button.on{background:var(--as-card);box-shadow:0 1px 3px rgba(0,0,0,.18);font-weight:600}
+.sheet .hint{color:var(--as-t2);font-size:13px;margin:8px 0 0;line-height:1.4}
+</style>
+<script>try { var t = localStorage.getItem('as.theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script></head>
 <body>
 <div class="wrap">
-  <div class="top"><div><div class="date" id="dt"></div><h1 id="ttl">Today</h1></div><div class="me" title="Herb">H</div></div>
+  <div class="top"><div><div class="date" id="dt"></div><h1 id="ttl">Today</h1></div><div class="hd"><button class="setb" id="setb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button><div class="me" title="Herb">H</div></div></div>
   <input id="q" type="search" placeholder="Games, Apps and More" autocomplete="off" hidden>
   <div id="feat" class="feat"></div>
   <div id="sections"></div>
@@ -231,6 +243,21 @@ h1,h2,.app b,.sh h2{color:var(--as-t1)!important}.fc h3,.fc .foot b{color:#fff!i
     if (t === 'search') { $('q').focus(); filter(); } else { $('q').value = ''; filter(); }
     scrollTo(0, 0);
   }
+  // Settings: appearance (Automatic follows the device)
+  function setTheme(t) { try { localStorage.setItem('as.theme', t); } catch (e) {} if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t); }
+  $('setb').onclick = function () {
+    var cur = 'auto'; try { cur = localStorage.getItem('as.theme') || 'auto'; } catch (e) {}
+    var bg = document.createElement('div'); bg.className = 'sheetbg';
+    bg.innerHTML = '<div class="sheet"><div class="sth"><h3>Settings</h3><button class="done">Done</button></div><div class="grp"><div class="lbl">Appearance</div><div class="seg">' +
+      [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(function (o) { return '<button data-t="' + o[0] + '" class="' + (o[0] === cur ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') +
+      '</div><p class="hint">Automatic matches your iPad’s light or dark setting.</p></div></div>';
+    document.body.appendChild(bg);
+    bg.onclick = function (e) {
+      var b = e.target.closest('[data-t]');
+      if (b) { setTheme(b.dataset.t); [].forEach.call(bg.querySelectorAll('[data-t]'), function (x) { x.classList.toggle('on', x === b); }); return; }
+      if (e.target === bg || e.target.closest('.done')) bg.remove();
+    };
+  };
   $('tabs').onclick = function (e) { var b = e.target.closest('button'); if (b) show(b.dataset.t); };
   $('dt').textContent = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
   // website apps from the Herb App Store's community section
