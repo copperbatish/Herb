@@ -5,6 +5,19 @@
   'use strict';
   var h = function (tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
+  /* ---------------- animation helpers ---------------- */
+  var SEEN = {};   // game id -> move number already animated, so each move plays once
+  function fresh(g) { var k = (g.id || '') + ':' + (g.moves || 0); if (SEEN[g.id] === k) return false; SEEN[g.id] = k; return !!g.moves; }
+  // slide the piece now on square `to` from where square `from` is drawn (board squares are buttons in order, flipped for black)
+  function slide(board, from, to, flip) {
+    requestAnimationFrame(function () {
+      var at = function (i) { return board.children[flip ? 63 - i : i]; }, a = at(from), b = at(to); if (!a || !b || !b.firstElementChild) return;
+      var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), pc = b.firstElementChild;
+      pc.style.transition = 'none'; pc.style.transform = 'translate(' + (ra.left - rb.left) + 'px,' + (ra.top - rb.top) + 'px)'; pc.style.zIndex = 3; pc.style.position = 'relative';
+      void pc.offsetWidth; pc.style.transition = 'transform .32s cubic-bezier(.3,.9,.3,1)'; pc.style.transform = '';
+      setTimeout(function () { pc.style.zIndex = ''; }, 340);
+    });
+  }
   /* ---------------- chess ---------------- */
   var GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
   function chessInit() {
@@ -82,13 +95,13 @@
       if (g.status !== 'play' || g.turn !== me || s.c !== mine) return;
       if (targets.indexOf(i) >= 0) {
         var n = apply(s, sel, i), over = !anyLegal(n), mate = over && attacked(n.b, n.b.indexOf(n.c + 'K'), n.c === 'w' ? 'b' : 'w');
-        s = n; sel = -1; targets = []; draw();
-        return move(JSON.stringify(n), { next: g.players[mine === 'w' ? 1 : 0], winner: over ? (mate ? me : 'draw') : null });
+        s = n; sel = -1; targets = []; draw(); slide(board, n.last[0], n.last[1], flip); SEEN[g.id] = (g.id || '') + ':' + ((g.moves || 0) + 1);
+        return move(JSON.stringify(n), { next: g.players[mine === 'w' ? 1 : 0], winner: over ? (mate ? me : 'draw') : null, drawn: true });
       }
       if (s.b[i] && s.b[i][0] === mine) { sel = i; targets = legal(s, i); } else { sel = -1; targets = []; }
       draw();
     }
-    draw(); el.appendChild(board);
+    draw(); el.appendChild(board); if (s.last && fresh(g)) slide(board, s.last[0], s.last[1], flip);
     if (mine) el.appendChild(h('div', 'cm-note', 'You are ' + (mine === 'w' ? 'white' : 'black') + '.'));
   }
 
@@ -127,16 +140,16 @@
         var b = s.b.slice(), p = b[sel]; b[i] = p; b[sel] = ''; if (o.cap != null) b[o.cap] = '';
         if (p === 'w' && i < 8) b[i] = 'W'; if (p === 'b' && i >= 56) b[i] = 'B';
         var n = { b: b, c: s.c, chain: -1, last: (s.chain >= 0 && s.last ? s.last : [sel]).concat(i) };
-        if (o.cap != null && b[i] === p && chkMoves(n, i).caps.length) { n.chain = i; s = n; sel = i; opts = chkMoves(n, i).caps; draw(); return move(JSON.stringify(n), { next: me }); }   // keep jumping
-        n.c = s.c === 'w' ? 'b' : 'w'; s = n; sel = -1; opts = []; draw();
+        if (o.cap != null && b[i] === p && chkMoves(n, i).caps.length) { n.chain = i; s = n; sel = i; opts = chkMoves(n, i).caps; draw(); slide(board, n.last[n.last.length - 2], i, flip); SEEN[g.id] = (g.id || '') + ':' + ((g.moves || 0) + 1); return move(JSON.stringify(n), { next: me, drawn: true }); }   // keep jumping
+        n.c = s.c === 'w' ? 'b' : 'w'; s = n; sel = -1; opts = []; draw(); slide(board, n.last[n.last.length - 2], i, flip); SEEN[g.id] = (g.id || '') + ':' + ((g.moves || 0) + 1);
         var lost = !chkAll(n, n.c).length;
-        return move(JSON.stringify(n), { next: g.players[mine === 'w' ? 1 : 0], winner: lost ? me : null });
+        return move(JSON.stringify(n), { next: g.players[mine === 'w' ? 1 : 0], winner: lost ? me : null, drawn: true });
       }
       if (s.chain >= 0) return;
       if (s.b[i] && s.b[i].toLowerCase() === mine) { sel = i; opts = options(i); } else { sel = -1; opts = []; }
       draw();
     }
-    draw(); el.appendChild(board);
+    draw(); el.appendChild(board); if (s.last && s.last.length > 1 && fresh(g)) slide(board, s.last[s.last.length - 2], s.last[s.last.length - 1], flip);
     if (mine) el.appendChild(h('div', 'cm-note', 'You are ' + (mine === 'w' ? 'red' : 'black') + '. Jumps are required.'));
   }
 
@@ -149,9 +162,10 @@
   }
   function gridView(el, g, me, names, move, W, H, need, drop) {
     var s = JSON.parse(g.state), mark = me === g.players[0] ? 'X' : me === g.players[1] ? 'O' : null;
-    var board = h('div', 'cm-grid' + (drop ? ' c4' : '')); board.style.gridTemplateColumns = 'repeat(' + W + ',1fr)';
+    var anim = s.last >= 0 && fresh(g), board = h('div', 'cm-grid' + (drop ? ' c4' : '')); board.style.gridTemplateColumns = 'repeat(' + W + ',1fr)';
+    if (drop) board.style.setProperty('--rows', H - Math.floor(Math.max(s.last, 0) / W));
     s.b.forEach(function (v, i) {
-      var cell = h('button', 'cell' + (s.last === i ? ' lastmv' : ''), v ? (drop ? '<i class="' + (v === 'X' ? 'r' : 'y') + '"></i>' : v === 'X' ? '✕' : '○') : '');
+      var newest = s.last === i && anim, cell = h('button', 'cell' + (s.last === i ? ' lastmv' : '') + (newest ? (drop ? ' dropin' : ' popin') : ''), v ? (drop ? '<i class="' + (v === 'X' ? 'r' : 'y') + '"></i>' : v === 'X' ? '✕' : '○') : '');
       cell.onclick = function () {
         if (g.status !== 'play' || g.turn !== me || !mark) return;
         var at = i; if (drop) { var c = i % W; at = -1; for (var r = H - 1; r >= 0; r--) if (!s.b[r * W + c]) { at = r * W + c; break; } } if (at < 0 || s.b[at]) return;
