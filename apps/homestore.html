@@ -104,15 +104,13 @@ h1,h2,.app b,.sh h2{color:var(--as-t1)!important}.fc h3,.fc .foot b{color:#fff!i
     ] },
     { title: 'Cloud Gaming', note: 'Console and PC games, streamed', tab: 'games', apps: [
       { name: 'GeForce NOW', sub: 'Stream PC games', kind: 'page', page: 'gfn', icon: '/images/cloud/gfn-512.png' },
-      { name: 'Xbox Cloud Gaming', sub: 'Play Xbox games', kind: 'page', page: 'xbox', icon: '/images/cloud/xbox-512.png' },
+      { name: 'Xbox Cloud Gaming', sub: 'Play Xbox games', kind: 'page', page: 'xbox', iconSite: 'xbox.com' },
     ] },
     { title: 'Social', note: 'Keep up with friends', tab: 'apps', apps: [
       { name: 'TikTok', sub: 'Short videos', url: 'https://www.tiktok.com/' },
       { name: 'Instagram', sub: 'Photos & reels', url: 'https://www.instagram.com/' },
       { name: 'Reddit', sub: 'Communities', url: 'https://www.reddit.com/' },
-      { name: 'X', sub: 'Posts', url: 'https://x.com/' },
       { name: 'Snapchat', sub: 'Chat & snaps', url: 'https://web.snapchat.com/' },
-      { name: 'WhatsApp', sub: 'Messages', url: 'https://web.whatsapp.com/' },
       { name: 'Pinterest', sub: 'Ideas', url: 'https://www.pinterest.com/' },
     ] },
     { title: 'Watch & Listen', note: 'Videos, streams and music', tab: 'apps', apps: [
@@ -178,6 +176,7 @@ h1,h2,.app b,.sh h2{color:var(--as-t1)!important}.fc h3,.fc .foot b{color:#fff!i
       // the maker's own icon first, then the game's screenshot if it isn't blank
       return (a.iconSite ? favicon(a.iconSite) : Promise.resolve(null)).then(function (f) { return f || shot[g]; });
     }
+    if (a.iconSite) return favicon(a.iconSite);
     return favicon(host(a.url));
   }
   // no icon at all: a coloured tile with the first letter (colour picked from the name, so it's always the same)
