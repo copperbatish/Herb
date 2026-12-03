@@ -1,4 +1,4 @@
-// CopperChat / Bubbles fast relay. Firebase stays the record of every message; this only passes a just-sent message (and typing dots)
+// CopperChat / CopperMessage fast relay. Firebase stays the record of every message; this only passes a just-sent message (and typing dots)
 // straight to the other people who have the app open, so it shows up in ~100 ms instead of waiting for Firestore.
 // Plain Node, no dependencies, nothing stored on disk.
 //   GET  /api/chat/stream?rooms=<room>,<room>   Authorization: Bearer <Firebase ID token>   -> a stream of JSON lines

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Adds the CopperChat / Bubbles fast relay (/api/chat/*) to the Wisp server on the Oracle VM. Run as root, from the synced site copy:
+# Adds the CopperChat / CopperMessage fast relay (/api/chat/*) to the Wisp server on the Oracle VM. Run as root, from the synced site copy:
 #   sudo bash /var/www/herb/server/setup-chat-relay.sh
 # Safe to run twice. Restarts only the wisp service (a second of proxy downtime). It never touches cloudflared, so the tunnel address stays.
 set -euo pipefail

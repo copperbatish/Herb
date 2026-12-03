@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Bubbles">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="CopperMessage">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="/images/bubbles/icon-192.png"><link rel="apple-touch-icon" href="/images/bubbles/icon-180.png">
-<title>Bubbles</title>
+<link rel="icon" href="/images/coppermessage/icon-192.png"><link rel="apple-touch-icon" href="/images/coppermessage/icon-180.png">
+<title>CopperMessage</title>
 <style>
-/* Bubbles: a chat app in the style of a phone messaging app. Uses CopperChat accounts and CopperChat's conversations. */
+/* CopperMessage: a chat app in the style of a phone messaging app. Uses CopperChat accounts and CopperChat's conversations. */
 :root{--bg:#fff;--side:#f2f2f7;--line:rgba(60,60,67,.16);--t1:#000;--t2:#8a8a8e;--in:#e9e9eb;--intx:#000;--out:#1a8cff;--out2:#0a7aff;--outtx:#fff;--blue:#0a7aff;--field:#fff;--fieldbd:#d1d1d6;--hdr:rgba(249,249,249,.88);--vh:100dvh}
 @media (prefers-color-scheme:dark){:root{--bg:#000;--side:#000;--line:rgba(84,84,88,.6);--t1:#fff;--t2:#8d8d93;--in:#262629;--intx:#fff;--field:#1c1c1e;--fieldbd:#38383a;--hdr:rgba(22,22,24,.86)}}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -206,7 +206,7 @@ let chat = null;   // { id, kind, path, title, other, members, list, lim, more, 
 /* ---------- sign in (CopperChat accounts: a username or an email) ---------- */
 function renderAuth(mode, note) {
   $('R').dataset.pane = ''; const up = mode === 'up';
-  $('R').innerHTML = `<div class="auth"><div class="box"><div class="logo">${SVG.bubble}</div><h1>Bubbles</h1><p>Sign in with your CopperChat account.</p>
+  $('R').innerHTML = `<div class="auth"><div class="box"><div class="logo">${SVG.bubble}</div><h1>CopperMessage</h1><p>Sign in with your CopperChat account.</p>
     <input id="au" placeholder="Username or email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username">
     <input id="ap" type="password" placeholder="Password${up ? ' (8+ characters)' : ''}" autocomplete="${up ? 'new-password' : 'current-password'}">
     <div class="err" id="ae">${esc(note || '')}</div><button class="go" id="ag">${up ? 'Create account' : 'Sign In'}</button>
@@ -222,7 +222,7 @@ function renderAuth(mode, note) {
   $('ag').onclick = go; $('ap').onkeydown = (e) => { if (e.key === 'Enter') go(); };
 }
 function renderHandle() {
-  $('R').innerHTML = `<div class="auth"><div class="box"><div class="logo">${SVG.bubble}</div><h1>Pick a @handle</h1><p>People find you with it in Bubbles and CopperChat.</p>
+  $('R').innerHTML = `<div class="auth"><div class="box"><div class="logo">${SVG.bubble}</div><h1>Pick a @handle</h1><p>People find you with it in CopperMessage and CopperChat.</p>
     <input id="hh" placeholder="handle" maxlength="20" autocapitalize="none" autocorrect="off"><input id="hn" placeholder="Your name" maxlength="32">
     <div class="err" id="he"></div><button class="go" id="hg">Continue</button><button class="alt" id="ho">Sign out</button></div></div>`;
   $('ho').onclick = () => signOut(auth);
@@ -238,7 +238,7 @@ function renderShell() {
   $('R').innerHTML = `<aside class="side"><div class="sh"><button class="ed" id="so">Sign Out</button><button class="ico" id="nw" title="New message">${SVG.compose}</button></div><h1 class="sh" style="display:block">Chats</h1>
       <label class="srch">${SVG.search}<input id="sf" placeholder="Search" autocomplete="off"></label><div class="list" id="list"></div></aside>
     <main class="chat" id="chat"><div class="nochat">Select a conversation or start a new one.</div></main>`;
-  $('so').onclick = () => { if (confirm('Sign out of Bubbles?')) signOut(auth); };
+  $('so').onclick = () => { if (confirm('Sign out of CopperMessage?')) signOut(auth); };
   $('nw').onclick = () => openNew();
   $('sf').oninput = (e) => { S.filter = e.target.value.trim().toLowerCase(); paintList(); };
   setPane('list');
@@ -263,7 +263,7 @@ async function paintList() {
   }).join('') || `<div class="empty">${S.filter ? 'No results.' : 'No conversations yet.<br>Tap the pencil to start one.'}</div>`;
   el.querySelectorAll('.row').forEach((r) => { r.onclick = () => openChat(r.dataset.c); });
   const n = cs.filter(unread).length, bn = document.querySelector('.back .n'); if (bn) { bn.textContent = n; bn.style.display = n ? 'flex' : 'none'; }
-  document.title = n ? `Bubbles (${n})` : 'Bubbles';
+  document.title = n ? `CopperMessage (${n})` : 'CopperMessage';
   try { navigator.setAppBadge && (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()); } catch (e) {}
 }
 

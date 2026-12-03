@@ -4,7 +4,7 @@
   var CATALOG = [
     { id: 'shows', title: 'Shows', icon: 'shows', src: '/apps/shows.html', w: 1100, h: 720, tag: 'Streaming',
       desc: 'A Netflix-style home for series. Starts with Unstable SMP Season 1, with Continue Watching and resume.' },
-    { id: 'bubbles', title: 'Bubbles', icon: 'chat', src: '/apps/bubbles.html', w: 900, h: 640, tag: 'Messaging',
+    { id: 'coppermessage', title: 'CopperMessage', icon: 'chat', src: '/apps/coppermessage.html', w: 900, h: 640, tag: 'Messaging',
       desc: 'Text your friends in a clean phone-style chat: bubbles, Tapbacks, photos and typing dots. Signs in with your CopperChat account and shares its chats.' },
     // not a Herb app: "installing" it puts a separate App Store on your iPad/phone Home Screen (see apps/homestore.html)
     { id: 'homestore', title: 'App Store for iPad', icon: 'store', tag: 'Home Screen', shortcut: true,
