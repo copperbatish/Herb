@@ -221,8 +221,8 @@ input,textarea{font:inherit;color:var(--t1)}
 <body>
 <div id="R"><div class="auth"><div class="box"><div class="logo" style="margin-bottom:0"><img class="applogo" alt="" src="/images/coppermessage/icon-180.png"></div><p id="ldm" style="margin-top:10px">Loading…</p></div></div></div>
 <!-- the game engines load from jsDelivr (no traffic on Herb's server); this server's copy is the backup -->
-<script src="https://cdn.jsdelivr.net/gh/copperbatish/Herb@main/apps/cm-games.js?v=6f47508a"></script>
-<script>window.CMGames || document.write('<script src="/apps/cm-games.js?v=6f47508a"><\/script>')</script>
+<script src="https://cdn.jsdelivr.net/gh/copperbatish/Herb@main/apps/cm-games.js?v=g8"></script>
+<script>/* jsDelivr can hand out an old copy for a while: if it isn't this version, use Herb's own copy */ (window.CMGames && CMGames.V === 'g8') || document.write('<script src="/apps/cm-games.js?v=g8"><\/script>')</script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limit, startAt, endAt, serverTimestamp, writeBatch } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';

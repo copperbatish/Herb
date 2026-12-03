@@ -278,5 +278,5 @@
     ttt: { title: 'Tic-Tac-Toe', icon: '⭕', init: function () { return { b: Array(9).fill(''), last: -1 }; }, view: function (el, g, me, n, m) { gridView(el, g, me, n, m, 3, 3, 3, false); } },
     four: { title: 'Four in a Row', icon: '🟡', init: function () { return { b: Array(42).fill(''), last: -1 }; }, view: function (el, g, me, n, m) { gridView(el, g, me, n, m, 7, 6, 4, true); } },
   };
-  window.CMGames = { TYPES: TYPES, init: function (t) { return JSON.stringify(TYPES[t].init()); }, view: function (el, g, me, names, move) { TYPES[g.type].view(el, g, me, names, move); }, _chess: { apply: apply, legal: legal, anyLegal: anyLegal, attacked: attacked, init: chessInit }, _pool: { simulate: simulate, init: poolInit, judge: poolJudge } };
+  window.CMGames = { V: 'g8', TYPES: TYPES, init: function (t) { return JSON.stringify(TYPES[t].init()); }, view: function (el, g, me, names, move) { TYPES[g.type].view(el, g, me, names, move); }, _chess: { apply: apply, legal: legal, anyLegal: anyLegal, attacked: attacked, init: chessInit }, _pool: { simulate: simulate, init: poolInit, judge: poolJudge } };
 })();
