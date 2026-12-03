@@ -89,7 +89,8 @@
         else { q('.err').innerHTML = 'Your browser blocked the new tab. <a target="_blank" rel="noopener">Open it here</a>.'; q('.err a').href = u; }
       });
     };
-    function appPath(o, n) { return '/apps/app.html?' + (o.kind === 'game' ? 'g=' + encodeURIComponent(o.file) : o.kind === 'page' ? 'a=' + encodeURIComponent(o.page) : 'u=' + encodeURIComponent(o.url)) + '&n=' + encodeURIComponent(n) + '#i=' + encodeURIComponent(icon || ''); }
+    function appPath(o, n) { if (o.kind === 'direct') return o.path;   // a page that is its own Home Screen app (has its own name, icon and manifest)
+      return '/apps/app.html?' + (o.kind === 'game' ? 'g=' + encodeURIComponent(o.file) : o.kind === 'page' ? 'a=' + encodeURIComponent(o.page) : 'u=' + encodeURIComponent(o.url)) + '&n=' + encodeURIComponent(n) + '#i=' + encodeURIComponent(icon || ''); }
     setTimeout(function () { try { nm.focus(); nm.select(); } catch (e) {} }, 30);
   }
   window.HerbShortcut = { open: open, squareIcon: squareIcon };

@@ -47,7 +47,6 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font:14px/1.45 sy
   var cl = /^[a-z]{2,20}$/.test(q.get('clone') || '') ? '&clone=' + q.get('clone') : '';   // a plant clone's shortcut keeps its look
   if (u && /^https?:\/\//i.test(u)) f.src = '/apps/browser.html?bare=1' + cl + '&url=' + encodeURIComponent(u);   // just the site, full screen, like a real app
   else if (g && /^[^\/\\]+\.html$/i.test(g)) f.src = '/games/' + encodeURIComponent(g);
-  else if (a && PAGES[a] && standalone && /coppermessage/.test(PAGES[a])) { location.replace(PAGES[a]); return; }   // opened from the Home Screen: run it directly (iPad only allows notifications outside a frame)
   else if (a && PAGES[a]) f.src = PAGES[a];
   else { var e = document.getElementById('err'); e.style.display = 'flex'; e.textContent = 'This shortcut is missing its website or game.'; }
   // "Connecting…" until the site itself has drawn something (never the browser page underneath)

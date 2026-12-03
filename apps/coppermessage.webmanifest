@@ -1,0 +1,13 @@
+{
+  "name": "CopperMessage",
+  "short_name": "CopperMessage",
+  "start_url": "/apps/coppermessage.html",
+  "scope": "/apps/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#f2f2f7",
+  "icons": [
+    { "src": "/images/coppermessage/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/images/coppermessage/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

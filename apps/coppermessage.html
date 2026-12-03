@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="CopperMessage">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="/images/coppermessage/icon-192.png"><link rel="apple-touch-icon" href="/images/coppermessage/icon-180.png">
+<link rel="manifest" href="/apps/coppermessage.webmanifest"><link rel="icon" href="/images/coppermessage/icon-192.png"><link rel="apple-touch-icon" href="/images/coppermessage/icon-180.png">
 <title>CopperMessage</title>
 <style>
 /* CopperMessage: a chat app in the style of a phone messaging app. Uses CopperChat accounts and CopperChat's conversations. */
@@ -603,7 +603,15 @@ function notifyNew() {
   }
 }
 // first time the app opens: ask, with an OK button (the permission prompt has to come from a tap)
+// an older Home Screen icon runs CopperMessage inside app.html; iPadOS only gives notifications to the app itself
+const oldIcon = () => { try { return window.top !== window && /\/apps\/app\.html$/.test(window.top.location.pathname) && /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 0; } catch (e) { return false; } };
 function notifyPrompt() {
+  if (oldIcon()) {
+    if (pref('readd')) return;
+    const ov = document.createElement('div'); ov.className = 'ov sheet';
+    ov.innerHTML = `<div class="card"><div class="logo" style="width:64px;height:64px;margin:0 auto 10px;border-radius:16px">${SVG.bubble}</div><h3>Want notifications?</h3><p>This CopperMessage icon is an older kind that can’t get notifications. Delete it from your Home Screen, then get CopperMessage again from the App Store and add it to your Home Screen.</p><button class="go" id="nok">OK</button></div>`;
+    document.body.appendChild(ov); $('nok').onclick = () => { pref('readd', '1'); ov.remove(); }; return;
+  }
   if (!canNotify() || Notification.permission !== 'default' || pref('asked')) return;
   const ov = document.createElement('div'); ov.className = 'ov sheet';
   ov.innerHTML = `<div class="card"><div class="logo" style="width:64px;height:64px;margin:0 auto 10px;border-radius:16px">${SVG.bubble}</div><h3>Turn on notifications?</h3><p>Press <b>OK</b> to get a notification when someone messages you, then choose <b>Allow</b>.</p><button class="go" id="nok">OK</button><button class="alt" id="nno">Not now</button></div>`;

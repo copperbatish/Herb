@@ -61,7 +61,7 @@ h2{font-size:20px;margin:26px 0 6px;letter-spacing:-.01em}
       { name: 'Xbox Cloud Gaming', sub: 'Play Xbox games', kind: 'page', page: 'xbox', icon: '/images/cloud/xbox-512.png' },
     ]],
     ['Messaging', [
-      { name: 'CopperMessage', sub: 'Chat with your CopperChat friends', kind: 'page', page: 'coppermessage', icon: '/images/coppermessage/icon-512.png' },
+      { name: 'CopperMessage', sub: 'Chat with your CopperChat friends', kind: 'direct', path: '/apps/coppermessage.html', icon: '/images/coppermessage/icon-512.png' },
     ]],
     ['Video & social', [
       { name: 'YouTube', sub: 'Videos', url: 'https://www.youtube.com/' },
@@ -105,7 +105,8 @@ h2{font-size:20px;margin:26px 0 6px;letter-spacing:-.01em}
     iconFor(a).then(function (src) { if (!src) return; var im = new Image(); im.alt = ''; im.onload = function () { ic.textContent = ''; ic.appendChild(im); }; im.src = src; });
     r.querySelector('.get').onclick = function () {
       iconFor(a).then(function (src) {
-        if (a.kind === 'page') HerbShortcut.open({ kind: 'page', page: a.page, name: a.name, icon: src, sub: 'Add ' + a.name + ' to your Home Screen.' });
+        if (a.kind === 'direct') HerbShortcut.open({ kind: 'direct', path: a.path, name: a.name, icon: src, sub: 'Add ' + a.name + ' to your Home Screen.' });
+        else if (a.kind === 'page') HerbShortcut.open({ kind: 'page', page: a.page, name: a.name, icon: src, sub: 'Add ' + a.name + ' to your Home Screen.' });
         else if (a.kind === 'game') HerbShortcut.open({ kind: 'game', file: a.file, name: a.name, icon: src });
         else HerbShortcut.open({ kind: 'site', url: a.url, name: a.name, icon: src });
       });
