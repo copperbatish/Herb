@@ -89,7 +89,7 @@
         else { q('.err').innerHTML = 'Your browser blocked the new tab. <a target="_blank" rel="noopener">Open it here</a>.'; q('.err a').href = u; }
       });
     };
-    function appPath(o, n) { if (o.kind === 'direct') return o.path;   // a page that is its own Home Screen app (has its own name, icon and manifest)
+    function appPath(o, n) { if (o.kind === 'direct') return o.path + '?n=' + encodeURIComponent(n) + '#i=' + encodeURIComponent(icon || '');   // a page that is its own Home Screen app: it takes your name and photo
       return '/apps/app.html?' + (o.kind === 'game' ? 'g=' + encodeURIComponent(o.file) : o.kind === 'page' ? 'a=' + encodeURIComponent(o.page) : 'u=' + encodeURIComponent(o.url)) + '&n=' + encodeURIComponent(n) + '#i=' + encodeURIComponent(icon || ''); }
     setTimeout(function () { try { nm.focus(); nm.select(); } catch (e) {} }, 30);
   }

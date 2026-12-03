@@ -8,6 +8,24 @@
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="/apps/coppermessage.manifest.json"><link rel="icon" href="/images/coppermessage/icon-192.png"><link rel="apple-touch-icon" href="/images/coppermessage/icon-180.png">
 <title>CopperMessage</title>
+<script>
+// Your own name and icon for the Home Screen (picked in the App Store): the name rides in ?n=, the photo arrives once in #i= and is kept
+// on this device. The app's manifest is rebuilt with them, so Add to Home Screen uses them.
+(function () {
+  var q = new URLSearchParams(location.search), n = (q.get('n') || '').trim().slice(0, 40), icon = null, K = 'cm.homeicon';
+  var m = /^#i=(.+)$/.exec(location.hash);
+  if (m) { icon = decodeURIComponent(m[1]); if (!/^data:image\/(png|jpeg|webp);base64,/.test(icon)) icon = null; try { if (icon) localStorage.setItem(K, icon); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); }
+  else { try { icon = localStorage.getItem(K); } catch (e) {} }
+  window.CM_NAME = n || 'CopperMessage';
+  if (!n && !icon) return;   // nothing chosen: the normal name, icon and manifest
+  var set = function (sel, attr, v) { var e = document.querySelector(sel); if (e) e.setAttribute(attr, v); };
+  if (n) { document.title = n; set('meta[name="apple-mobile-web-app-title"]', 'content', n); }
+  if (icon) { set('link[rel="apple-touch-icon"]', 'href', icon); set('link[rel="icon"]', 'href', icon); }
+  var o = location.origin, man = { name: window.CM_NAME, short_name: window.CM_NAME, start_url: o + '/apps/coppermessage.html' + (n ? '?n=' + encodeURIComponent(n) : ''), scope: o + '/apps/', display: 'standalone', background_color: '#000000', theme_color: '#f2f2f7',
+    icons: icon ? [{ src: icon, sizes: '180x180', type: 'image/png' }] : [{ src: o + '/images/coppermessage/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: o + '/images/coppermessage/icon-512.png', sizes: '512x512', type: 'image/png' }] };
+  set('link[rel="manifest"]', 'href', 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man)));
+})();
+</script>
 <style>
 /* CopperMessage: a chat app in the style of a phone messaging app. Uses CopperChat accounts and CopperChat's conversations. */
 :root{--bg:#fff;--side:#f2f2f7;--line:rgba(60,60,67,.16);--t1:#000;--t2:#8a8a8e;--in:#e9e9eb;--intx:#000;--out:#1a8cff;--out2:#0a7aff;--outtx:#fff;--blue:#0a7aff;--field:#fff;--fieldbd:#d1d1d6;--hdr:rgba(249,249,249,.88);--vh:100dvh}
@@ -297,7 +315,7 @@ async function paintList() {
   }).join('') || `<div class="empty">${S.filter ? 'No results.' : 'No conversations yet.<br>Tap the pencil to start one.'}</div>`;
   el.querySelectorAll('.row').forEach((r) => { r.onclick = () => openChat(r.dataset.c); });
   const n = cs.filter(unread).length, bn = document.querySelector('.back .n'); if (bn) { bn.textContent = n; bn.style.display = n ? 'flex' : 'none'; }
-  document.title = n ? `CopperMessage (${n})` : 'CopperMessage';
+  document.title = n ? `${window.CM_NAME} (${n})` : window.CM_NAME;
   try { navigator.setAppBadge && (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()); } catch (e) {}
 }
 
