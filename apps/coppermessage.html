@@ -157,7 +157,7 @@ input,textarea{font:inherit;color:var(--t1)}
 </style>
 </head>
 <body>
-<div id="R"></div>
+<div id="R"><div class="auth"><div class="box"><div class="logo" style="margin-bottom:0"></div><p id="ldm" style="margin-top:10px">Loading…</p></div></div></div>
 <!-- the game engines load from jsDelivr (no traffic on Herb's server); this server's copy is the backup -->
 <script src="https://cdn.jsdelivr.net/gh/copperbatish/Herb@main/apps/cm-games.js"></script>
 <script>window.CMGames || document.write('<script src="/apps/cm-games.js"><\/script>')</script>
@@ -169,7 +169,12 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWith
 // the same Firebase project and data as CopperChat: same accounts, same conversations (cc_dms / cc_groups)
 const app = initializeApp({ apiKey: 'AIzaSyB05wOLEOkrp7FEqbS_ryvby1kBMfD9WNA', authDomain: 'copperchat-4cb91.firebaseapp.com', projectId: 'copperchat-4cb91', appId: '1:1045463824701:web:6c40cf5167c05bb1a56d54' });
 const auth = getAuth(app);
-let db; try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }), experimentalAutoDetectLongPolling: true }); } catch (e) { db = getFirestore(app); }
+// The saved copy on the device makes chats open instantly, but iPad browser storage sometimes locks up and Firestore then never answers.
+// If that happened here recently (the start-up watchdog below sets the flag), load straight from the network instead for a week.
+const MEMK = 'cc.memcache', memOnly = (() => { try { const t = +localStorage.getItem(MEMK) || 0; return Date.now() - t < 7 * 864e5; } catch (e) { return false; } })();
+let db; try { db = initializeFirestore(app, memOnly ? { experimentalAutoDetectLongPolling: true } : { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }), experimentalAutoDetectLongPolling: true }); } catch (e) { db = getFirestore(app); }
+// start-up watchdog: no profile from Firestore 8 s after sign-in while using the saved copy -> switch to network-only and reload once
+let wdT = 0; const watchdog = { start() { clearTimeout(wdT); if (memOnly) return; wdT = setTimeout(() => { try { localStorage.setItem(MEMK, String(Date.now())); } catch (e) {} location.reload(); }, 8000); }, ok() { clearTimeout(wdT); } };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ms = (t) => (t && t.toMillis ? t.toMillis() : typeof t === 'number' ? t : 0);
@@ -249,6 +254,24 @@ const initials = (n) => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2
 const av = (p, cls = '') => okImg(p && p.photo, 60000) ? `<div class="av ${cls}"><img alt="" src="${okImg(p.photo, 60000)}"></div>` : `<div class="av ${cls}">${esc(initials(p && p.name))}</div>`;
 const grpAv = (cls = '') => `<div class="av grp ${cls}"><svg viewBox="0 0 24 24" width="60%" height="60%" fill="#fff"><circle cx="9" cy="8" r="3.4"/><circle cx="16.5" cy="9" r="2.6"/><path d="M2.5 19c.6-3.4 3.3-5.3 6.5-5.3s5.9 1.9 6.5 5.3z"/><path d="M15.2 13.9c2.6-.3 5.6 1 6.3 5.1h-4.6c-.3-2-1-3.6-1.7-5.1z"/></svg></div>`;
 
+/* ---------- shared into Messages (iPad Shortcut, Copperchat, or Android's share sheet) ---------- */
+const SHK = 'cm.share';
+(() => { const q = new URLSearchParams(location.search), t = [q.get('share'), q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join('\n').trim();
+  if (t) { try { sessionStorage.setItem(SHK, t.slice(0, 2000)); } catch (e) {} q.delete('share'); q.delete('title'); q.delete('text'); q.delete('url'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } })();
+function takeShare() { let t = ''; try { t = sessionStorage.getItem(SHK) || ''; sessionStorage.removeItem(SHK); } catch (e) {} return t; }
+function shareSheet(text) {
+  const ov = document.createElement('div'); ov.className = 'ov sheet';
+  ov.innerHTML = `<div class="card set"><div class="sethd"><h3>Send to…</h3><button class="alt" id="shx">Cancel</button></div>
+    <div class="grp" style="font-size:14px;color:var(--t2);white-space:pre-wrap;max-height:90px;overflow:auto">${esc(text)}</div>
+    <div class="list" id="shl" style="max-height:50vh"></div><button class="alt" id="shn">New Message…</button></div>`;
+  document.body.appendChild(ov);
+  $('shl').innerHTML = convs().map((c) => `<div class="row" data-c="${esc(c.id)}"><span class="dotu"></span>${c.kind === 'dm' ? av(known.get(c.other)) : grpAv()}<div class="body"><div class="top"><span class="nm">${esc(c.kind === 'dm' ? nameOf(c.other) : c.d.name)}</span></div></div></div>`).join('') || '<div class="empty">No chats yet.</div>';
+  const pick = (go) => { ov.remove(); go(); };
+  $('shl').querySelectorAll('.row').forEach((r) => { r.onclick = () => pick(() => { drafts.set(r.dataset.c, text); openChat(r.dataset.c); }); });
+  $('shn').onclick = () => pick(() => { pendingShare = text; openNew(); });
+  $('shx').onclick = () => ov.remove();
+}
+let pendingShare = '';
 /* ---------- state ---------- */
 let me = null, prof = null;
 const S = { dms: [], groups: [], reads: {}, open: null, pane: 'list', filter: '', composing: false };
@@ -322,6 +345,7 @@ async function paintList() {
 /* ---------- a conversation ---------- */
 function leaveChat() { if (subs.chat) subs.chat(); if (subs.typ) subs.typ(); subs.chat = subs.typ = null; clearInterval(typTimer); if (chat) stopTyping(); chat = null; }
 async function openChat(id, otherUid) {
+  if (pendingShare) { drafts.set(id, pendingShare); pendingShare = ''; }
   leaveChat(); S.open = id; S.composing = false;
   const c = convs().find((x) => x.id === id);
   let other = null, title, members;
@@ -724,13 +748,19 @@ document.addEventListener('visibilitychange', () => { beat(!document.hidden); if
 addEventListener('pagehide', () => beat(false));
 
 /* ---------- start ---------- */
+let authSeen = false;
+setTimeout(() => { if (authSeen) return; const m = $('ldm'); if (!m) return; m.innerHTML = 'Still connecting… your network may be slow.<br><button class="alt" onclick="location.reload()" style="margin-top:8px">Try Again</button>'; }, 10000);
 onAuthStateChanged(auth, (u) => {
+  authSeen = true;
   subs.top.forEach((x) => x()); subs.top = []; leaveChat(); me = u; prof = null; S.dms = []; S.groups = []; S.reads = {};
   if (!u) { relay.stop(); return renderAuth('in'); }
+  watchdog.start();
   subs.top.push(onSnapshot(doc(db, 'cc_users', u.uid), (s) => {
+    watchdog.ok();
     if (!s.exists()) { prof = null; renderHandle(); return; }
     const first = !prof; prof = { uid: u.uid, ...s.data() }; if (!first) return;
-    renderShell(); beat(true); setTimeout(notifyPrompt, 600); if (notifyOn()) swReady().then(pushOn);
+    renderShell(); beat(true);
+    { const t = takeShare(); if (t) setTimeout(() => shareSheet(t), 900); } setTimeout(notifyPrompt, 600); if (notifyOn()) swReady().then(pushOn);
     { const h = location.hash; if (h) { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => openFromHash(h), 900); } }
     subs.top.push(onSnapshot(query(collection(db, 'cc_dms'), where('members', 'array-contains', u.uid)), (q) => { S.dms = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); soonList(); relayRooms(); notifyNew(); if (chat) markRead(); }, fail));
     subs.top.push(onSnapshot(query(collection(db, 'cc_groups'), where('members', 'array-contains', u.uid)), (q) => { S.groups = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); if (chat && chat.kind === 'grp') { const g = S.groups.find((x) => 'g_' + x.id === chat.id); if (g) { chat.members = g.members; const w = document.querySelector('.ch .who'); if (w && w.textContent !== g.name) w.textContent = chat.title = g.name; const st = $('cst'); if (st) st.textContent = g.members.length + ' people'; } } soonList(); relayRooms(); notifyNew(); }, fail));

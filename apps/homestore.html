@@ -1,83 +1,152 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>App Store</title>
-<link rel="stylesheet" href="/css/herb.css"><link rel="stylesheet" href="/css/app.css">
+
 <style>
+:root{--as-bg:#f2f2f7;--as-card:#fff;--as-t1:#000;--as-t2:#8a8a8e;--as-line:rgba(60,60,67,.14);--as-blue:#0a7aff;--as-pill:#eef0f5;--as-sh:0 8px 28px rgba(0,0,0,.12);--as-tabbg:rgba(249,249,249,.94)}
+@media (prefers-color-scheme:dark){:root{--as-bg:#000;--as-card:#1c1c1e;--as-t1:#fff;--as-t2:#8d8d93;--as-line:rgba(84,84,88,.55);--as-blue:#0a84ff;--as-pill:#2c2c2e;--as-sh:0 8px 28px rgba(0,0,0,.5);--as-tabbg:rgba(22,22,24,.94)}}
+*{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:var(--surface);color:var(--text);overflow:auto;-webkit-overflow-scrolling:touch}
-.wrap{max-width:900px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 20px 60px}
-.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
-h1{margin:0;font-size:34px;letter-spacing:-.02em}
-.sub{color:var(--muted);margin:2px 0 0;font-size:13.5px}
-#q{width:100%;height:40px;margin:12px 0 6px;border-radius:12px}
-h2{font-size:20px;margin:26px 0 6px;letter-spacing:-.01em}
-.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 22px}
-.app{display:flex;align-items:center;gap:13px;padding:11px 0;border-bottom:1px solid var(--border)}
-.app .ic{width:58px;height:58px;border-radius:14px;flex:none;object-fit:cover;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:24px;color:rgb(var(--accent-rgb));box-shadow:0 4px 12px rgba(0,0,0,.25);overflow:hidden}
-.app .ic img{width:100%;height:100%;object-fit:cover}
-.app .tx{flex:1;min-width:0}.app b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.app span{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.get{flex:none;border:0;border-radius:99px;padding:6px 18px;font:inherit;font-weight:800;font-size:13px;letter-spacing:.02em;background:rgba(var(--accent-rgb),.16);color:rgb(var(--accent-rgb));cursor:pointer}
-.get:hover{background:rgba(var(--accent-rgb),.28)}
-.how{margin-top:30px;padding:16px 18px;border-radius:16px;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);font-size:13px;line-height:1.6}
-.how b{color:var(--text)}
-.empty{color:var(--muted);padding:10px 0}
-.steps{margin:8px 0 14px;padding:14px 16px;border-radius:16px;background:rgba(var(--accent-rgb),.08);border:1px solid rgba(var(--accent-rgb),.25)}
-.steps b{color:var(--text)}.steps ol{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px;font-size:13px;color:var(--muted);line-height:1.45}
-.steps .n{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:rgb(var(--accent-rgb));color:#03110a;font-weight:800;font-size:11.5px;margin-right:7px;vertical-align:1px}
-.steps .k{display:inline-block;min-width:18px;text-align:center;border:1px solid var(--border);border-radius:5px;font-size:11px;line-height:16px}
+body{background:var(--as-bg);color:var(--as-t1);font:15px/1.3 -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow:auto;-webkit-overflow-scrolling:touch}
+.wrap{max-width:1100px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 20px calc(90px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.date{color:var(--as-t2);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.02em}
+h1{margin:2px 0 0;font-size:34px;font-weight:800;letter-spacing:.01em}
+.me{width:38px;height:38px;border-radius:50%;background:linear-gradient(160deg,#9aa3b5,#6c7486);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+#q{display:block;width:100%;height:38px;margin:14px 0 4px;border:0;border-radius:11px;background:rgba(118,118,128,.14);color:var(--as-t1);font:inherit;font-size:16px;padding:0 12px 0 34px;outline:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238a8a8e' stroke-width='2.4' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:11px center}
+/* featured cards */
+.feat{display:grid;grid-auto-flow:column;grid-auto-columns:min(86%,520px);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin:16px -20px 0;padding:4px 20px 18px;scrollbar-width:none}.feat::-webkit-scrollbar{display:none}
+.fc{scroll-snap-align:start;position:relative;height:340px;border-radius:20px;overflow:hidden;color:#fff;box-shadow:var(--as-sh);display:flex;flex-direction:column;justify-content:space-between;padding:20px;cursor:pointer}
+.fc .ey{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.85}.fc h3{margin:4px 0 0;font-size:28px;line-height:1.08;font-weight:800;max-width:90%}
+.fc .art{position:absolute;right:-30px;bottom:40px;font-size:170px;line-height:1;opacity:.95;transform:rotate(-8deg);pointer-events:none}
+.fc .foot{position:relative;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.16);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);margin:0 -20px -20px;padding:12px 20px}
+.fc .foot .ic{width:44px;height:44px;border-radius:11px}.fc .foot b{display:block;font-size:15px}.fc .foot span{font-size:12.5px;opacity:.85}.fc .foot .get{background:rgba(255,255,255,.9);color:#0a7aff}.fc .foot .app span{color:rgba(255,255,255,.85)}
+/* shelves */
+.shelf{margin-top:20px;border-top:1px solid var(--as-line);padding-top:16px}
+.sh{display:flex;align-items:baseline;justify-content:space-between}.sh h2{margin:0;font-size:22px;font-weight:800}.sh button{border:0;background:none;color:var(--as-blue);font:inherit;font-size:16px;cursor:pointer}
+.sh p{grid-column:1/-1;margin:2px 0 0;color:var(--as-t2);font-size:14px}
+.list{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,auto);grid-auto-columns:min(86%,330px);gap:0 22px;overflow-x:auto;scroll-snap-type:x mandatory;margin:6px -20px 0;padding:0 20px;scrollbar-width:none}.list::-webkit-scrollbar{display:none}
+.list.all{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));overflow:visible}
+.app{scroll-snap-align:start;display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--as-line);min-width:0}
+.ic{width:62px;height:62px;border-radius:14px;flex:none;background:var(--as-card);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:24px;color:var(--as-blue);overflow:hidden;box-shadow:inset 0 0 0 .5px var(--as-line)}
+.ic img{width:100%;height:100%;object-fit:cover}
+.app .tx{flex:1;min-width:0}.app b{display:block;font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app span{display:block;color:var(--as-t2);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.get{flex:none;border:0;border-radius:99px;min-width:72px;padding:6px 16px;font:inherit;font-weight:700;font-size:14px;background:var(--as-pill);color:var(--as-blue);cursor:pointer}
+.get:active{opacity:.6}
+.how{margin-top:26px;padding:16px 18px;border-radius:16px;background:var(--as-card);color:var(--as-t2);font-size:13.5px;line-height:1.55}
+.how b{color:var(--as-t1)}.how ol{margin:6px 0 0;padding-left:20px}
+.empty{color:var(--as-t2);padding:30px 0;text-align:center}
+/* Herb's own theme (herb.css) must not repaint this page */
+html body{background:var(--as-bg)!important;color:var(--as-t1)!important}
+h1,h2,.app b,.sh h2{color:var(--as-t1)!important}.fc h3,.fc .foot b{color:#fff!important}
+#q[hidden]{display:none}
+/* tab bar */
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:6px;padding:6px 10px calc(6px + env(safe-area-inset-bottom));background:var(--as-tabbg)!important;backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);border-top:.5px solid var(--as-line);z-index:5}
+.tabs button{flex:0 1 120px;border:0;background:none;color:var(--as-t2);font:inherit;font-size:10.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:4px 0}.tabs button.on{color:var(--as-blue)}.tabs svg{width:26px;height:26px}
+@media (max-width:600px){.fc{height:300px}.fc h3{font-size:24px}.fc .art{font-size:130px}}
 </style></head>
 <body>
 <div class="wrap">
-  <div class="top"><div><h1>App Store</h1><p class="sub">Put websites on your Home Screen as their own apps, opened through Herb.</p></div></div>
-  <div class="steps"><b>How to get an app</b><ol>
-    <li><span class="n">1</span>Tap <b>GET</b> next to an app.</li>
-    <li><span class="n">2</span>Pick a name and icon, then tap <b>Open in Safari</b>.</li>
-    <li><span class="n">3</span>In Safari, tap <b>Share</b> <span class="k">&#x2191;</span>.</li>
-    <li><span class="n">4</span>Tap <b>More</b> <span class="k">&hellip;</span> if you don&rsquo;t see the next step.</li>
-    <li><span class="n">5</span>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol></div>
-  <input id="q" type="search" placeholder="Search apps" autocomplete="off">
+  <div class="top"><div><div class="date" id="dt"></div><h1 id="ttl">Today</h1></div><div class="me" title="Herb">H</div></div>
+  <input id="q" type="search" placeholder="Games, Apps and More" autocomplete="off" hidden>
+  <div id="feat" class="feat"></div>
   <div id="sections"></div>
-  <div class="how">Apps you add open full screen and load through Herb’s proxy, so they work on networks that block the site.</div>
+  <div class="how"><b>How to get an app</b><ol><li>Tap <b>GET</b>, pick a name and icon, then <b>Open in Safari</b>.</li><li>In Safari tap <b>Share</b> (then <b>More</b> if needed) and <b>Add to Home Screen</b>.</li></ol>Apps open full screen and load through Herb’s proxy, so they work on networks that block the site.</div>
 </div>
+<nav class="tabs" id="tabs">
+  <button data-t="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 9h17"/></svg>Today</button>
+  <button data-t="games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 8h10a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L14.5 13h-5l-1.1 1.8A3 3 0 0 1 3 13v-1a4 4 0 0 1 4-4z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="15.5" cy="11.2" r=".6" fill="currentColor"/><circle cx="17.2" cy="12.8" r=".6" fill="currentColor"/></svg>Games</button>
+  <button data-t="apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>Apps</button>
+  <button data-t="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</button>
+</nav>
 <script src="/js/herb-settings.js"></script><script src="/js/icons.js"></script>
 <script src="/uv/uv.bundle.js"></script><script src="/uv/uv.config.js"></script><script src="/baremux/index.js"></script>
 <script src="/js/wisp-config.js"></script><script src="/js/proxy-init.js"></script><script src="/js/shortcut.js"></script>
 <script>
 (function () {
-  // Pre-chosen apps. kind 'site' = opens through the proxy; kind 'page' = a Herb page (cloud gaming); kind 'game' = a Herb game.
+  // The catalogue. tab: which tab it shows in. kind 'site' (default) = opens through the proxy; 'page' = a Herb page; 'game' = a Herb game; 'direct' = its own app.
   var SECTIONS = [
-    ['Games', [
+    { title: 'Must-Have Apps', note: 'Start here', tab: 'apps', apps: [
+      { name: 'Messages', sub: 'Chat with your CopperChat friends', kind: 'direct', path: '/apps/coppermessage.html', icon: '/images/coppermessage/icon-512.png' },
+      { name: 'YouTube', sub: 'Videos', url: 'https://www.youtube.com/' },
+      { name: 'Spotify', sub: 'Music', url: 'https://open.spotify.com/' },
+      { name: 'Discord', sub: 'Chat', url: 'https://discord.com/app' },
+      { name: 'Google Docs', sub: 'Write together', url: 'https://docs.google.com/' },
+      { name: 'Wikipedia', sub: 'Encyclopedia', url: 'https://en.wikipedia.org/' },
+    ] },
+    { title: 'Games We Love', note: 'Play right in Herb', tab: 'games', apps: [
       { name: 'Geometry Dash', sub: 'Web Dashers', url: 'https://web-dashers.github.io/' },
+      { name: 'Minecraft 1.8', sub: 'Eaglercraft', kind: 'game', file: '1.8.html', iconSite: 'eaglercraft.com' },
+      { name: 'BitLife', sub: 'Life simulator', kind: 'game', file: 'bitlife.html', iconSite: 'bitlifeapp.com' },
+      { name: 'Among Us', sub: 'Party game', kind: 'game', file: 'among-us.html', iconSite: 'innersloth.com' },
+      { name: 'Bloons TD 5', sub: 'Tower defense', kind: 'game', file: 'bloons-TD-5.html', iconSite: 'ninjakiwi.com' },
+      { name: 'Basketball Stars', sub: 'Sports', kind: 'game', file: 'basketball-stars.html' },
+      { name: '8 Ball Classic', sub: 'Pool', kind: 'game', file: '8-ball-classic.html' },
+      { name: 'Angry Birds', sub: 'Puzzle', kind: 'game', file: 'angry-birds.html', iconSite: 'angrybirds.com' },
+      { name: 'Age of War', sub: 'Strategy', kind: 'game', file: 'age-of-war.html' },
+      { name: 'Bad Ice-Cream', sub: 'Arcade', kind: 'game', file: 'bad-ice-cream.html' },
+      { name: 'Big Tower Tiny Square', sub: 'Platformer', kind: 'game', file: 'big-tower-tiny-square.html' },
+      { name: 'Awesome Tanks 2', sub: 'Action', kind: 'game', file: 'awesome-tanks-2.html' },
+      { name: 'Basket Random', sub: 'Sports', kind: 'game', file: 'basket-random.html' },
+      { name: '2048', sub: 'Puzzle', kind: 'game', file: '2048.html' },
+    ] },
+    { title: 'Game Sites', note: 'Thousands of games', tab: 'games', apps: [
       { name: 'Poki', sub: 'Free online games', url: 'https://poki.com/' },
       { name: 'CrazyGames', sub: 'Browser games', url: 'https://www.crazygames.com/' },
       { name: 'Coolmath Games', sub: 'Logic & puzzle games', url: 'https://www.coolmathgames.com/' },
-      { name: '2048', sub: 'Herb game', kind: 'game', file: '2048.html' },
-      { name: 'Basket Random', sub: 'Herb game', kind: 'game', file: 'basket-random.html' },
-      { name: 'Minecraft 1.8', sub: 'Herb game (Eaglercraft)', kind: 'game', file: '1.8.html' },
-    ]],
-    ['Cloud gaming', [
+      { name: 'Krunker', sub: 'Shooter', url: 'https://krunker.io/' },
+      { name: 'Shell Shockers', sub: 'Egg shooter', url: 'https://shellshock.io/' },
+      { name: 'slither.io', sub: 'Multiplayer snake', url: 'https://slither.io/' },
+      { name: 'Chess.com', sub: 'Play chess', url: 'https://www.chess.com/play' },
+      { name: 'Lichess', sub: 'Free chess', url: 'https://lichess.org/' },
+      { name: 'GeoGuessr', sub: 'Guess the place', url: 'https://www.geoguessr.com/' },
+    ] },
+    { title: 'Cloud Gaming', note: 'Console and PC games, streamed', tab: 'games', apps: [
       { name: 'GeForce NOW', sub: 'Stream PC games', kind: 'page', page: 'gfn', icon: '/images/cloud/gfn-512.png' },
       { name: 'Xbox Cloud Gaming', sub: 'Play Xbox games', kind: 'page', page: 'xbox', icon: '/images/cloud/xbox-512.png' },
-    ]],
-    ['Messaging', [
-      { name: 'Messages', sub: 'Chat with your CopperChat friends', kind: 'direct', path: '/apps/coppermessage.html', icon: '/images/coppermessage/icon-512.png' },
-    ]],
-    ['Video & social', [
-      { name: 'YouTube', sub: 'Videos', url: 'https://www.youtube.com/' },
+    ] },
+    { title: 'Social', note: 'Keep up with friends', tab: 'apps', apps: [
       { name: 'TikTok', sub: 'Short videos', url: 'https://www.tiktok.com/' },
-      { name: 'Twitch', sub: 'Live streams', url: 'https://www.twitch.tv/' },
+      { name: 'Instagram', sub: 'Photos & reels', url: 'https://www.instagram.com/' },
       { name: 'Reddit', sub: 'Communities', url: 'https://www.reddit.com/' },
-      { name: 'Discord', sub: 'Chat', url: 'https://discord.com/app' },
+      { name: 'X', sub: 'Posts', url: 'https://x.com/' },
+      { name: 'Snapchat', sub: 'Chat & snaps', url: 'https://web.snapchat.com/' },
+      { name: 'WhatsApp', sub: 'Messages', url: 'https://web.whatsapp.com/' },
       { name: 'Pinterest', sub: 'Ideas', url: 'https://www.pinterest.com/' },
-      { name: 'Spotify', sub: 'Music', url: 'https://open.spotify.com/' },
-    ]],
-    ['School & tools', [
+    ] },
+    { title: 'Watch & Listen', note: 'Videos, streams and music', tab: 'apps', apps: [
+      { name: 'Twitch', sub: 'Live streams', url: 'https://www.twitch.tv/' },
+      { name: 'YouTube Music', sub: 'Music', url: 'https://music.youtube.com/' },
+      { name: 'SoundCloud', sub: 'Music & audio', url: 'https://soundcloud.com/' },
+      { name: 'Crunchyroll', sub: 'Anime', url: 'https://www.crunchyroll.com/' },
+      { name: 'Tubi', sub: 'Free movies & TV', url: 'https://tubitv.com/' },
+    ] },
+    { title: 'School & Productivity', note: 'Get work done', tab: 'apps', apps: [
       { name: 'Kahoot!', sub: 'Join a game', url: 'https://kahoot.it/' },
+      { name: 'Quizlet', sub: 'Flashcards', url: 'https://quizlet.com/' },
+      { name: 'Khan Academy', sub: 'Learn anything', url: 'https://www.khanacademy.org/' },
+      { name: 'Duolingo', sub: 'Languages', url: 'https://www.duolingo.com/' },
       { name: 'Desmos', sub: 'Graphing calculator', url: 'https://www.desmos.com/calculator' },
-      { name: 'Wikipedia', sub: 'Encyclopedia', url: 'https://en.wikipedia.org/' },
+      { name: 'Google Drive', sub: 'Your files', url: 'https://drive.google.com/' },
+      { name: 'Gmail', sub: 'Email', url: 'https://mail.google.com/' },
+      { name: 'Google Translate', sub: 'Translate', url: 'https://translate.google.com/' },
+      { name: 'Canva', sub: 'Design', url: 'https://www.canva.com/' },
+      { name: 'Notion', sub: 'Notes & docs', url: 'https://www.notion.so/' },
+    ] },
+    { title: 'Creative & Dev', note: 'Make things', tab: 'apps', apps: [
+      { name: 'Photopea', sub: 'Photo editor', url: 'https://www.photopea.com/' },
       { name: 'GitHub', sub: 'Code', url: 'https://github.com/' },
-    ]],
+      { name: 'Scratch', sub: 'Make games', url: 'https://scratch.mit.edu/' },
+      { name: 'Replit', sub: 'Code in the browser', url: 'https://replit.com/' },
+    ] },
+  ];
+  // the big cards at the top of Today (original artwork: emoji on a colour wash)
+  var FEATURED = [
+    { ey: 'New on Herb', h: 'Text, play chess and shoot pool with friends', art: '💬', bg: 'linear-gradient(150deg,#34c759,#0a7a3a)', app: 'Messages' },
+    { ey: 'Game of the day', h: 'Build anything in Minecraft 1.8', art: '⛏️', bg: 'linear-gradient(150deg,#4f7d3a,#203318)', app: 'Minecraft 1.8' },
+    { ey: 'Play together', h: 'Stream console games with no console', art: '🎮', bg: 'linear-gradient(150deg,#4b2bd6,#120a3c)', app: 'Xbox Cloud Gaming' },
+    { ey: 'Study smarter', h: 'Flashcards that actually stick', art: '📚', bg: 'linear-gradient(150deg,#ff9f0a,#c2410c)', app: 'Quizlet' },
   ];
   var $ = function (i) { return document.getElementById(i); };
   function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
@@ -92,17 +161,34 @@ h2{font-size:20px;margin:26px 0 6px;letter-spacing:-.01em}
       .then(function (b) { return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.readAsDataURL(b); }); })
       .then(function (d) { cache[h] = d; try { localStorage.setItem(FK, JSON.stringify(cache)); } catch (e) {} return d; }).catch(function () { return null; });
   }
+  // a game's screenshot can be an all-black frame (captured before it loaded): treat that as "no icon"
+  function notBlank(src) {
+    return new Promise(function (ok) {
+      var im = new Image(); im.crossOrigin = 'anonymous';
+      im.onload = function () { try { var c = document.createElement('canvas'); c.width = c.height = 16; var x = c.getContext('2d'); x.drawImage(im, 0, 0, 16, 16); var d = x.getImageData(0, 0, 16, 16).data, sum = 0; for (var i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2]; ok(sum / (d.length / 4) / 3 > 14 ? src : null); } catch (e) { ok(src); } };
+      im.onerror = function () { ok(null); }; im.src = src;
+    });
+  }
+  var shot = {};
   function iconFor(a) {
     if (a.icon) return Promise.resolve(a.icon);
-    if (a.kind === 'game') return Promise.resolve('/games/icons/' + encodeURIComponent(a.file.replace(/\.html$/, '')) + '.jpg');
+    if (a.kind === 'game') {
+      var g = '/games/icons/' + encodeURIComponent(a.file.replace(/\.html$/, '')) + '.jpg';
+      if (!shot[g]) shot[g] = notBlank(g);
+      // the maker's own icon first, then the game's screenshot if it isn't blank
+      return (a.iconSite ? favicon(a.iconSite) : Promise.resolve(null)).then(function (f) { return f || shot[g]; });
+    }
     return favicon(host(a.url));
   }
+  // no icon at all: a coloured tile with the first letter (colour picked from the name, so it's always the same)
+  var TILE = [['#ff6b6b', '#c92a2a'], ['#ffa94d', '#e8590c'], ['#ffd43b', '#f08c00'], ['#69db7c', '#2b8a3e'], ['#4dabf7', '#1864ab'], ['#9775fa', '#5f3dc4'], ['#f783ac', '#c2255c'], ['#3bc9db', '#0b7285']];
+  function tile(ic, name) { var h = 0; for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0; var c = TILE[h % TILE.length]; ic.style.background = 'linear-gradient(160deg,' + c[0] + ',' + c[1] + ')'; ic.style.color = '#fff'; }
   function row(a) {
     var r = document.createElement('div'); r.className = 'app'; r.dataset.q = (a.name + ' ' + (a.sub || '')).toLowerCase();
     r.innerHTML = '<div class="ic"></div><div class="tx"><b></b><span></span></div><button class="get">GET</button>';
     r.querySelector('b').textContent = a.name; r.querySelector('span').textContent = a.sub || host(a.url || '');
-    var ic = r.querySelector('.ic'); ic.textContent = a.name.charAt(0);
-    iconFor(a).then(function (src) { if (!src) return; var im = new Image(); im.alt = ''; im.onload = function () { ic.textContent = ''; ic.appendChild(im); }; im.src = src; });
+    var ic = r.querySelector('.ic'); ic.textContent = a.name.charAt(0); tile(ic, a.name);
+    iconFor(a).then(function (src) { if (!src) return; var im = new Image(); im.alt = ''; im.onload = function () { ic.textContent = ''; ic.style.background = ''; ic.appendChild(im); }; im.src = src; });
     r.querySelector('.get').onclick = function () {
       iconFor(a).then(function (src) {
         if (a.kind === 'direct') HerbShortcut.open({ kind: 'direct', path: a.path, name: a.name, icon: src, sub: 'Add ' + a.name + ' to your Home Screen.' });
@@ -113,22 +199,58 @@ h2{font-size:20px;margin:26px 0 6px;letter-spacing:-.01em}
     };
     return r;
   }
-  function section(title, list) {
-    var h = document.createElement('h2'); h.textContent = title; var l = document.createElement('div'); l.className = 'list';
-    list.forEach(function (a) { l.appendChild(row(a)); }); $('sections').appendChild(h); $('sections').appendChild(l); return l;
+  var ALL = []; SECTIONS.forEach(function (x) { x.apps.forEach(function (a) { a.tab = x.tab; ALL.push(a); }); });
+  var byName = function (n) { return ALL.filter(function (a) { return a.name === n; })[0]; };
+  function section(sec) {
+    var w = document.createElement('div'); w.className = 'shelf'; w.dataset.tab = sec.tab || 'apps';
+    w.innerHTML = '<div class="sh"><h2></h2><button>See All</button></div><p class="note"></p>';
+    w.querySelector('h2').textContent = sec.title; var n = w.querySelector('.note'); n.style.cssText = 'margin:2px 0 0;color:var(--as-t2);font-size:14px'; n.textContent = sec.note || '';
+    var l = document.createElement('div'); l.className = 'list'; sec.apps.forEach(function (a) { l.appendChild(row(a)); }); w.appendChild(l);
+    var btn = w.querySelector('.sh button'); if (sec.apps.length <= 3) btn.hidden = true;
+    btn.onclick = function () { var on = l.classList.toggle('all'); btn.textContent = on ? 'Show Less' : 'See All'; };
+    $('sections').appendChild(w); return l;
   }
-  SECTIONS.forEach(function (s) { section(s[0], s[1]); });
+  function featured() {
+    FEATURED.forEach(function (f) {
+      var a = byName(f.app); if (!a) return;
+      var c = document.createElement('div'); c.className = 'fc'; c.style.background = f.bg; c.dataset.tab = 'today';
+      c.innerHTML = '<div><div class="ey"></div><h3></h3></div><div class="art"></div><div class="foot"></div>';
+      c.querySelector('.ey').textContent = f.ey; c.querySelector('h3').textContent = f.h; c.querySelector('.art').textContent = f.art;
+      var r = row(a); r.style.border = '0'; r.style.padding = '0'; r.style.width = '100%'; c.querySelector('.foot').appendChild(r);
+      c.onclick = function (e) { if (!e.target.closest('.get')) r.querySelector('.get').click(); };
+      $('feat').appendChild(c);
+    });
+  }
+  featured();
+  SECTIONS.forEach(section);
+  var tab = 'today';
+  function show(t) {
+    tab = t; [].forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.classList.toggle('on', b.dataset.t === t); });
+    $('ttl').textContent = { today: 'Today', games: 'Games', apps: 'Apps', search: 'Search' }[t];
+    $('dt').style.visibility = t === 'today' ? '' : 'hidden'; $('feat').style.display = t === 'today' ? '' : 'none'; $('q').hidden = t !== 'search';
+    [].forEach.call(document.querySelectorAll('.shelf'), function (w) { w.style.display = t === 'today' || t === 'search' || w.dataset.tab === t ? '' : 'none'; });
+    if (t === 'search') { $('q').focus(); filter(); } else { $('q').value = ''; filter(); }
+    scrollTo(0, 0);
+  }
+  $('tabs').onclick = function (e) { var b = e.target.closest('button'); if (b) show(b.dataset.t); };
+  $('dt').textContent = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
   // website apps from the Herb App Store's community section
   fetch('https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/store/apps.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (v) {
     var list = Object.keys(v || {}).map(function (k) { return v[k]; }).filter(function (a) { return a && a.kind === 'link' && /^https?:\/\//.test(a.url || ''); })
       .map(function (a) { return { name: String(a.title).slice(0, 40), sub: 'by ' + (a.byName || 'community'), url: a.url }; });
-    if (list.length) section('From the community', list);
+    if (list.length) { section({ title: 'From the Community', note: 'Added by Herb users', tab: 'apps', apps: list }); show(tab); }
   }).catch(function () {});
-  $('q').oninput = function () {
-    var q = this.value.trim().toLowerCase();
-    [].forEach.call(document.querySelectorAll('.app'), function (r) { r.style.display = !q || r.dataset.q.indexOf(q) >= 0 ? '' : 'none'; });
-    [].forEach.call(document.querySelectorAll('.list'), function (l) { var any = [].some.call(l.children, function (r) { return r.style.display !== 'none'; }); l.style.display = any ? '' : 'none'; l.previousElementSibling.style.display = any ? '' : 'none'; });
-  };
+  function filter() {
+    var q = $('q').value.trim().toLowerCase(), any = false;
+    [].forEach.call(document.querySelectorAll('.shelf'), function (w) {
+      var l = w.querySelector('.list'), hit = 0;
+      [].forEach.call(l.children, function (r) { var on = !q || r.dataset.q.indexOf(q) >= 0; r.style.display = on ? '' : 'none'; if (on) hit++; });
+      l.classList.toggle('all', !!q); if (q) w.style.display = hit ? '' : 'none'; any = any || hit > 0;
+    });
+    var e = $('nores'); if (!e) { e = document.createElement('div'); e.id = 'nores'; e.className = 'empty'; $('sections').appendChild(e); }
+    e.textContent = q && !any ? 'No results for “' + $('q').value.trim() + '”' : '';
+  }
+  $('q').oninput = filter;
 })();
 </script>
 </body></html>

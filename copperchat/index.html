@@ -136,7 +136,12 @@ const app = initializeApp({
 });
 const auth = getAuth(app);
 // a saved copy of your chats on this device (they open instantly next time) and a fallback for networks that block Firestore's live connection
-let db; try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }), experimentalAutoDetectLongPolling: true }); } catch (e) { db = getFirestore(app); }
+// The saved copy on the device makes chats open instantly, but iPad browser storage sometimes locks up and Firestore then never answers.
+// If that happened here recently (the start-up watchdog below sets the flag), load straight from the network instead for a week.
+const MEMK = 'cc.memcache', memOnly = (() => { try { const t = +localStorage.getItem(MEMK) || 0; return Date.now() - t < 7 * 864e5; } catch (e) { return false; } })();
+let db; try { db = initializeFirestore(app, memOnly ? { experimentalAutoDetectLongPolling: true } : { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }), experimentalAutoDetectLongPolling: true }); } catch (e) { db = getFirestore(app); }
+// start-up watchdog: no profile from Firestore 8 s after sign-in while using the saved copy -> switch to network-only and reload once
+let wdT = 0; const watchdog = { start() { clearTimeout(wdT); if (memOnly) return; wdT = setTimeout(() => { try { localStorage.setItem(MEMK, String(Date.now())); } catch (e) {} location.reload(); }, 8000); }, ok() { clearTimeout(wdT); } };
 // Mineplacer lives in a different Firebase project. A second app instance talks to it (anonymous sign-in, same as Mineplacer itself) for account linking.
 const mpApp = initializeApp({ apiKey: "AIzaSyCSzeZJlKbOF_uG6rLrHFuqaulfVaZl2cA", authDomain: "cloud-4f3d4.firebaseapp.com", projectId: "cloud-4f3d4", appId: "1:814188421792:web:d520026b99a4029c971fc5" }, 'mp');
 const mpAuth = getAuth(mpApp), mpDb = getFirestore(mpApp);
@@ -293,6 +298,14 @@ function renderOnboard() {
 
 /* ---------------- shell ---------------- */
 function renderShell() {
+  // Messages (the phone-style app) lives on Herb's server: here if this is Herb, otherwise at Herb's current address
+  const openMessages = async () => {
+    const w = window.open('', '_blank');
+    let base = /\/copperchat\/?/.test(location.pathname) && location.hostname !== 'copperchat-4cb91.web.app' && location.hostname !== 'copperchat-4cb91.firebaseapp.com' ? location.origin : '';
+    if (!base) { try { const u = await (await fetch('https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json', { cache: 'no-store' })).json(); if (/^https:\/\/[a-z0-9.-]+$/i.test(u || '')) base = u; } catch (e) {} }
+    if (!base) { if (w) w.close(); toast('Couldn’t find Messages right now. Try again in a minute.'); return; }
+    if (w) w.location = base + '/apps/coppermessage.html'; else location.href = base + '/apps/coppermessage.html';
+  };
   $('R').innerHTML = `<div class="shell" id="shell" data-pane="list">
     <aside class="sb">
       <button class="sbi" id="sbd" title="Messages">${ICON.dm}<span class="dot" id="dmdot" hidden></span></button>
@@ -300,6 +313,7 @@ function renderShell() {
       <div class="sep"></div><div class="srvl" id="srvl"></div><div class="sep"></div>
       <button class="sbi" id="sbn" title="New server" style="color:#4ade80">${ICON.plus}</button>
       <button class="sbi" id="sbj" title="Join a server" style="color:#a78bfa">${ICON.join}</button>
+      <button class="sbi" id="sbm" title="Open Messages" style="color:#34c759"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.5 1.4 4.7 3.6 6.2-.2 1.3-.8 2.6-1.9 3.6 2.2.1 4.1-.7 5.4-1.8.9.2 1.9.3 2.9.3 5.5 0 10-3.6 10-8.1S17.5 3 12 3z"/></svg></button>
       <button class="sbi" id="sbp" title="You">${ICON.user}</button>
     </aside>
     <div class="col" id="col"></div>
@@ -307,6 +321,7 @@ function renderShell() {
   </div><div id="MR"></div>`;
   $('sbd').onclick = () => go({ tab: 'dms', dmUid: null, grpId: null });
   $('sbp').onclick = () => { mainKey = ''; go({ tab: 'me' }); };
+  $('sbm').onclick = openMessages;
   $('sbf').onclick = () => go({ tab: 'fr', dmUid: null, grpId: null });
   $('sbn').onclick = modalCreate; $('sbj').onclick = modalJoin;
   go({});
@@ -1012,13 +1027,20 @@ function renderLoading() {
   $('R').innerHTML = '<div class="lw"><div class="lb" style="align-items:center;text-align:center"><div class="llogo">Copper<b>Chat</b></div><p class="lsub" id="ldmsg">Loading…</p><button class="btnS" id="ldre" style="flex:none;display:none">Retry</button></div></div>';
   clearTimeout(loadT); loadT = setTimeout(() => { if (!$('ldmsg')) return; $('ldmsg').textContent = 'Still connecting… your network may be slow or blocking it.'; const b = $('ldre'); b.style.display = ''; b.onclick = () => location.reload(); }, 12000);
 }
+// ?share=… (from the iPad Shortcut): forward straight to Messages with it
+if (new URLSearchParams(location.search).get('share') && !window.__shareFwd) { window.__shareFwd = 1; (async () => {
+  const t = new URLSearchParams(location.search).get('share'); let base = /copperchat-4cb91\.(web\.app|firebaseapp\.com)$/.test(location.hostname) ? '' : location.origin;
+  if (!base) { try { const u = await (await fetch('https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json', { cache: 'no-store' })).json(); if (/^https:\/\/[a-z0-9.-]+$/i.test(u || '')) base = u; } catch (e) {} }
+  if (base) location.replace(base + '/apps/coppermessage.html?share=' + encodeURIComponent(t));
+})(); }
 let loadT = 0; renderLoading();
 onAuthStateChanged(auth, (u) => {
   if (me && !u) beat(false);
   stopAll(); me = u; prof = null; S.dms = []; S.groups = []; S.friends = []; S.freqs = []; S.servers = []; S.reads = {}; S.blocks = {}; users.clear(); lastAtSeen.clear();
   if (!u) { relay.stop(); renderLogin(); return; }
-  renderLoading();
+  renderLoading(); watchdog.start();
   subs.top.push(onSnapshot(doc(db, 'cc_users', u.uid), (s) => {
+    watchdog.ok();
     if (!s.exists()) { prof = null; renderOnboard(); return; }
     const first = !prof; prof = { uid: u.uid, ...s.data() };
     if (first) {
