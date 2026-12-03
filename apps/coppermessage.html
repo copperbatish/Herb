@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="CopperMessage">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Messages">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="/apps/coppermessage.manifest.json"><link rel="icon" href="/images/coppermessage/icon-192.png"><link rel="apple-touch-icon" href="/images/coppermessage/icon-180.png">
-<title>CopperMessage</title>
+<title>Messages</title>
 <script>
 // Your own name and icon for the Home Screen (picked in the App Store): the name rides in ?n=, the photo arrives once in #i= and is kept
 // on this device. The app's manifest is rebuilt with them, so Add to Home Screen uses them.
@@ -16,7 +16,7 @@
   var m = /^#i=(.+)$/.exec(location.hash);
   if (m) { icon = decodeURIComponent(m[1]); if (!/^data:image\/(png|jpeg|webp);base64,/.test(icon)) icon = null; try { if (icon) localStorage.setItem(K, icon); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); }
   else { try { icon = localStorage.getItem(K); } catch (e) {} }
-  window.CM_NAME = n || 'CopperMessage';
+  window.CM_NAME = n || 'Messages';
   if (!n && !icon) return;   // nothing chosen: the normal name, icon and manifest
   var set = function (sel, attr, v) { var e = document.querySelector(sel); if (e) e.setAttribute(attr, v); };
   if (n) { document.title = n; set('meta[name="apple-mobile-web-app-title"]', 'content', n); }
@@ -40,12 +40,12 @@ input,textarea{font:inherit;color:var(--t1)}
 /* sign in */
 .auth{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--side)}
 .auth .box{width:min(360px,100%);display:flex;flex-direction:column;gap:12px;text-align:center}
-.auth .logo{width:84px;height:84px;margin:0 auto 6px;border-radius:20px;background:linear-gradient(160deg,#5fd3ff,#1a7cff);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(26,124,255,.35)}
+.auth .logo{width:84px;height:84px;margin:0 auto 6px;border-radius:20px;background:linear-gradient(180deg,#6ee86a,#1fb83a);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(31,184,58,.35)}
 .auth h1{font-size:28px;font-weight:700}.auth p{color:var(--t2);font-size:14px}
 .auth input{height:46px;border-radius:12px;border:1px solid var(--fieldbd);background:var(--field);padding:0 14px;outline:0}
 .auth input:focus{border-color:var(--blue)}
 .auth .go{height:46px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600}.auth .go:disabled{opacity:.5}
-.auth .alt{color:var(--blue);font-size:15px}.auth .err{color:#ff3b30;font-size:13px;min-height:16px}
+.auth .alt{color:var(--blue);font-size:15px}.auth{position:relative}.auth .legal{position:absolute;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;color:var(--t2);font-size:11.5px;line-height:1.4}.auth .err{color:#ff3b30;font-size:13px;min-height:16px}
 /* list */
 .side{width:340px;flex-shrink:0;display:flex;flex-direction:column;background:var(--side);border-right:1px solid var(--line);min-height:0}
 .sh{padding:calc(8px + env(safe-area-inset-top)) 16px 8px;display:flex;align-items:center;justify-content:space-between}
@@ -124,7 +124,7 @@ input,textarea{font:inherit;color:var(--t1)}
 .ov.sheet{align-items:center;justify-content:center;background:rgba(0,0,0,.4)}
 .ov .card{width:min(380px,100%);background:var(--side);color:var(--t1);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:10px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .ov .card h3{font-size:20px}.ov .card p{color:var(--t2);font-size:15px;line-height:1.4}.ov .card .go{height:46px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600;font-size:17px}.ov .card .alt{color:var(--blue);font-size:16px}
-.ov .logo{background:linear-gradient(160deg,#5fd3ff,#1a7cff);display:flex;align-items:center;justify-content:center}
+.ov .logo{background:linear-gradient(180deg,#6ee86a,#1fb83a);display:flex;align-items:center;justify-content:center}
 .ov .set{text-align:left;max-height:85vh;overflow:auto}.sethd{display:flex;align-items:center;justify-content:space-between}.sethd .alt{font-weight:600}
 .set .me{display:flex;align-items:center;gap:12px;padding:10px 0}.set .me b{display:block;font-size:18px}.set .me span{color:var(--t2);font-size:14px}
 .set .grp{background:var(--bg);border-radius:12px;padding:12px 14px}.set .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--t2);margin-bottom:8px}
@@ -258,11 +258,11 @@ let chat = null;   // { id, kind, path, title, other, members, list, lim, more, 
 /* ---------- sign in (CopperChat accounts: a username or an email) ---------- */
 function renderAuth(mode, note) {
   $('R').dataset.pane = ''; const up = mode === 'up';
-  $('R').innerHTML = `<div class="auth"><div class="box"><div class="logo">${SVG.bubble}</div><h1>CopperMessage</h1><p>Sign in with your CopperChat account.</p>
+  $('R').innerHTML = `<div class="auth"><div class="box"><div class="logo">${SVG.bubble}</div><h1>Messages</h1><p>Sign in with your CopperChat account.</p>
     <input id="au" placeholder="Username or email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username">
     <input id="ap" type="password" placeholder="Password${up ? ' (8+ characters)' : ''}" autocomplete="${up ? 'new-password' : 'current-password'}">
     <div class="err" id="ae">${esc(note || '')}</div><button class="go" id="ag">${up ? 'Create account' : 'Sign In'}</button>
-    <button class="alt" id="aa">${up ? 'I have an account' : 'Create a CopperChat account'}</button></div></div>`;
+    <button class="alt" id="aa">${up ? 'I have an account' : 'Create a CopperChat account'}</button></div><p class="legal">Messages is an independent app made for Herb. It is not affiliated with, endorsed by, or sponsored by Apple Inc.</p></div>`;
   const err = (m) => { $('ae').textContent = m; };
   const id = (v) => { v = v.trim(); if (v.includes('@')) return v; v = v.toLowerCase(); if (!/^[a-z0-9_]{3,20}$/.test(v)) throw new Error('Username: 3-20 letters, numbers or _.'); return v + '@herb.local'; };
   $('aa').onclick = () => renderAuth(up ? 'in' : 'up');
@@ -593,7 +593,7 @@ async function pushOff() {
   try { const r = await swReady(); const sub = r && await r.pushManager.getSubscription(); if (sub) { if (me) await deleteDoc(doc(db, 'cc_push', me.uid, 'subs', await sha(sub.endpoint))).catch(() => {}); await sub.unsubscribe(); } } catch (e) {}
 }
 async function askNotify() {
-  if (!canNotify()) { toast('This browser can’t show notifications. On iPad/iPhone, add CopperMessage to your Home Screen first.'); return false; }
+  if (!canNotify()) { toast('This browser can’t show notifications. On iPad/iPhone, add Messages to your Home Screen first.'); return false; }
   let p = Notification.permission; if (p === 'default') { try { p = await Notification.requestPermission(); } catch (e) {} }
   if (p === 'granted') { pref('notify', 'on'); await swReady(); pushOn(); return true; }
   toast(p === 'denied' ? 'Notifications are blocked. Turn them on for this site in Settings.' : 'Notifications are off.'); return false;
@@ -644,14 +644,14 @@ function openSettings() {
     <div class="me">${av(prof, 'md')}<div><b>${esc(prof.name)}</b><span>@${esc(prof.handle)}</span></div></div>
     <div class="grp"><div class="lbl">Notifications</div>
       <label class="opt">Send notifications<span class="sw ${notifyOn() ? 'on' : ''}" id="snf"></span></label>
-      <p class="hint">${perm === 'none' ? 'Not available here. On iPad/iPhone, add CopperMessage to your Home Screen.' : perm === 'denied' ? 'Blocked for this site. Allow it in your browser or device settings.' : 'A banner when someone messages you, even when CopperMessage is closed (it can take up to a minute).'}</p></div>
+      <p class="hint">${perm === 'none' ? 'Not available here. On iPad/iPhone, add Messages to your Home Screen.' : perm === 'denied' ? 'Blocked for this site. Allow it in your browser or device settings.' : 'A banner when someone messages you, even when CopperMessage is closed (it can take up to a minute).'}</p></div>
     <div class="grp"><div class="lbl">Appearance</div><div class="seg" id="sth">${[['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(([k, n]) => `<button data-t="${k}" class="${t === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
     <button class="out" id="sso">Sign Out</button></div>`;
   document.body.appendChild(ov);
   const close = () => ov.remove(); $('sx').onclick = close; ov.onclick = (e) => { if (e.target === ov) close(); };
   $('snf').onclick = async () => { const el = $('snf'); if (el.classList.contains('on')) { pref('notify', 'off'); el.classList.remove('on'); pushOff(); } else if (await askNotify()) el.classList.add('on'); };
   $('sth').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; pref('theme', b.dataset.t); applyTheme(); [...$('sth').children].forEach((x) => x.classList.toggle('on', x === b)); };
-  $('sso').onclick = () => { if (confirm('Sign out of CopperMessage?')) { close(); signOut(auth); } };
+  $('sso').onclick = () => { if (confirm('Sign out of Messages?')) { close(); signOut(auth); } };
 }
 
 /* ---------- games in a chat (engines in /apps/cm-games.js) ---------- */
