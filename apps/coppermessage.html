@@ -140,7 +140,9 @@ input,textarea{font:inherit;color:var(--t1)}
 </head>
 <body>
 <div id="R"></div>
-<script src="/apps/cm-games.js"></script>
+<!-- the game engines load from jsDelivr (no traffic on Herb's server); this server's copy is the backup -->
+<script src="https://cdn.jsdelivr.net/gh/copperbatish/Herb@main/apps/cm-games.js"></script>
+<script>window.CMGames || document.write('<script src="/apps/cm-games.js"><\/script>')</script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limit, startAt, endAt, serverTimestamp, writeBatch } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
