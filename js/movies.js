@@ -46,33 +46,101 @@
   }
 
   // ===================== player sources =====================
-  // Each source builds an embeddable URL for a movie. To add another (licensed / your own) embed later, push one more
-  // object here – the player UI picks it up automatically.
-  //   build(movie, videos) -> url string, or null if unavailable
+  // Every playable thing is one entry here; the player shows a button per available entry and falls back down the list in order.
+  //   id, label     the button
+  //   transport     'direct' (plain <iframe>), 'proxy' (through the proxy engine), 'hls' (.m3u8 in a <video>), or left out = follow the
+  //                 Network setting (proxy when it is up, otherwise direct)
+  //   build(movie, meta) -> url, or null when this title has nothing for it. meta = { videos, imdb, tmdb }.
+  //   subtitles(movie, meta) -> [{ src, lang, label }] (optional, hls only)
+  //   timeout       ms to wait before treating a silent embed as failed (default 15000)
+  // Add licensed or your own sources with HerbMovies.addSource({ ... }) (e.g. { id: 'mine', label: 'My stream', transport: 'hls', build: … }).
+  function ytVideos(meta) { return (meta.videos && meta.videos.results || []).filter(function (v) { return v.site === 'YouTube' && v.key; }); }
+  function ytPick(meta, n) {
+    var vs = ytVideos(meta), rank = function (v) { return (v.type === 'Trailer' ? 0 : v.type === 'Teaser' ? 1 : 2) + (v.official ? 0 : .5); };
+    vs = vs.slice().sort(function (a, b) { return rank(a) - rank(b); }); return vs[n] || null;
+  }
+  function ytUrl(v) { return v ? 'https://www.youtube-nocookie.com/embed/' + v.key + '?rel=0&modestbranding=1&playsinline=1&enablejsapi=1' : null; }
   var SOURCES = [
-    {
-      id: 'trailer',
-      label: 'Trailer',
-      build: function (movie, videos) {
-        var vs = (videos && videos.results || []).filter(function (v) { return v.site === 'YouTube'; });
-        var v = vs.filter(function (x) { return x.type === 'Trailer' && x.official; })[0] || vs.filter(function (x) { return x.type === 'Trailer'; })[0] || vs[0];
-        return v ? 'https://www.youtube-nocookie.com/embed/' + v.key + '?rel=0&modestbranding=1' : null;
-      }
-    }
-    // { id: 'my-source', label: 'My Source', build: function (movie) { return 'https://example.com/embed/' + movie.id; } },
+    { id: 'trailer', label: 'Trailer', build: function (m, meta) { return ytUrl(ytPick(meta, 0)); } },
+    { id: 'trailer-direct', label: 'Trailer (direct)', transport: 'direct', build: function (m, meta) { return ytUrl(ytPick(meta, 0)); } },   // for when the proxy breaks the YouTube player
+    { id: 'teaser', label: 'Another trailer', build: function (m, meta) { return ytUrl(ytPick(meta, 1)); } },
   ];
-  // Load an embed page into an iframe: direct, or through the active proxy engine (Scramjet by default).
-  function embedLoad(frame, url) {
-    if (mode() === 'direct') { frame.setAttribute('credentialless', ''); frame.src = url; return Promise.resolve(); }
-    return ensureProxy().then(function (ok) {
-      if (!ok || !window.HerbProxy || !HerbProxy.open) { frame.setAttribute('credentialless', ''); frame.src = url; return; }
-      return HerbProxy.open(frame, url);
+  function addSource(s, at) { if (!s || !s.id || typeof s.build !== 'function') throw new Error('a source needs id and build()'); SOURCES = SOURCES.filter(function (x) { return x.id !== s.id; }); SOURCES.splice(at == null ? SOURCES.length : at, 0, s); }
+
+  // ===================== loaders =====================
+  // Which way a source actually loads: its own transport wins, except that "Direct only" never touches the proxy.
+  function transportOf(src) {
+    if (src.transport === 'hls') return 'hls';
+    if (mode() === 'direct') return 'direct';
+    return src.transport === 'direct' ? 'direct' : 'proxy';
+  }
+  function freshFrame(host) {
+    host.innerHTML = '';
+    var f = document.createElement('iframe'); f.title = 'Player';
+    f.setAttribute('allow', 'autoplay; fullscreen; encrypted-media; picture-in-picture'); f.setAttribute('allowfullscreen', '');
+    host.appendChild(f); return f;
+  }
+  function blank(f) { if (!f) return; try { f.removeAttribute('srcdoc'); f.src = 'about:blank'; f.removeAttribute('src'); } catch (e) {} }
+  // Load an embed into an iframe. Resolves once it is showing something, rejects on failure or timeout (a cross-origin frame never
+  // reports its own errors, so silence counts as failure). YouTube embeds also report "can't play here" errors over postMessage.
+  function embedLoad(frame, url, src, guard) {
+    var how = transportOf(src || {}), limit = (src && src.timeout) || 15000;
+    return new Promise(function (ok, no) {
+      var done = false, t = setTimeout(function () { finish(new Error('timed out')); }, limit);
+      function finish(err) { if (done) return; done = true; clearTimeout(t); removeEventListener('message', onMsg); if (err) no(err); else ok(how); }
+      function onMsg(e) {
+        if (e.source !== frame.contentWindow) return; var d = e.data; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (x) { return; } }
+        if (d && d.event === 'onError') finish(new Error('player error ' + d.info));
+        else if (d && (d.event === 'onReady' || d.event === 'initialDelivery')) finish();
+      }
+      addEventListener('message', onMsg);
+      frame.addEventListener('load', function onLoad() {
+        if (!frame.getAttribute('src') && !frame.src) return;
+        try {   // proxied frames are same-origin: an empty page or the proxy's own error page counts as a failure
+          var doc = how === 'proxy' ? frame.contentDocument : null; if (doc) {
+            var txt = (doc.body && doc.body.innerText || '').slice(0, 400);
+            if (/^(about:blank)?$/.test(doc.location.href) || /Scramjet|Ultraviolet|Failed to fetch|ERR_|Error processing/i.test(doc.title + ' ' + txt) && txt.length < 400) { finish(new Error('proxy error page')); return; }
+          }
+        } catch (x) {}
+        if (/youtube/.test(url)) { try { frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1 }), '*'); } catch (x) {} setTimeout(function () { finish(); }, 4000); }   // no word from YouTube after loading = it's fine
+        else finish();
+      });
+      if (guard && !guard()) return finish(new Error('cancelled'));
+      if (how === 'direct') { frame.setAttribute('credentialless', ''); frame.src = url; return; }
+      frame.removeAttribute('credentialless');   // proxied pages are same-origin
+      ensureProxy().then(function (up) {
+        if (guard && !guard()) return finish(new Error('cancelled'));
+        if (!up || !window.HerbProxy || !HerbProxy.open) { if (mode() === 'proxy') return finish(new Error('proxy unavailable')); how = 'direct'; frame.setAttribute('credentialless', ''); frame.src = url; return; }
+        return HerbProxy.open(frame, url);
+      }).catch(finish);
     });
   }
-  function embedSrc(url) {
-    // proxy the iframe when the proxy is active (or forced); otherwise fall back to the direct URL
-    if (mode() === 'direct') return Promise.resolve(url);
-    return ensureProxy().then(function () { return proxyUrl(url); });
+  // hls.js is only fetched when an HLS source is used and the browser can't play .m3u8 itself
+  var hlsLib = null;
+  function loadHls() {
+    if (window.Hls) return Promise.resolve(window.Hls);
+    if (!hlsLib) hlsLib = new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js'; s.onload = function () { window.Hls ? ok(window.Hls) : no(new Error('hls.js')); }; s.onerror = function () { hlsLib = null; no(new Error('hls.js failed to load')); }; document.head.appendChild(s); });
+    return hlsLib;
+  }
+  var hlsInst = null;
+  function hlsStop() { if (hlsInst) { try { hlsInst.destroy(); } catch (e) {} hlsInst = null; } }
+  function hlsLoad(host, url, subs, guard) {
+    host.innerHTML = ''; var v = document.createElement('video'); v.controls = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', '');
+    v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;background:#000'; v.crossOrigin = 'anonymous';
+    (subs || []).forEach(function (s, i) { var t = document.createElement('track'); t.kind = 'subtitles'; t.src = s.src; t.srclang = s.lang || 'en'; t.label = s.label || s.lang || 'Subtitles'; if (!i) t.default = true; v.appendChild(t); });
+    host.appendChild(v);
+    return new Promise(function (ok, no) {
+      var done = false, t = setTimeout(function () { end(new Error('timed out')); }, 20000);
+      function end(err) { if (done) return; done = true; clearTimeout(t); if (err) { hlsStop(); no(err); } else ok('hls'); }
+      v.addEventListener('loadedmetadata', function () { end(); }); v.addEventListener('error', function () { end(new Error('video error')); });
+      if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = url; return; }   // Safari / iPad play HLS natively
+      loadHls().then(function (Hls) {
+        if (guard && !guard()) return end(new Error('cancelled'));
+        if (!Hls.isSupported()) return end(new Error('HLS not supported here'));
+        hlsStop(); hlsInst = new Hls(); hlsInst.loadSource(url); hlsInst.attachMedia(v);
+        hlsInst.on(Hls.Events.ERROR, function (ev, data) { if (data && data.fatal) end(new Error('hls ' + data.type + ' ' + data.details)); });
+      }, end);
+    });
   }
 
   // ===================== UI =====================
@@ -113,10 +181,11 @@
 
   // ---------- details + player ----------
   var modal = $('modal'), sheet = $('sheet');
-  function closeMovie() { modal.classList.remove('on'); sheet.innerHTML = ''; }
+  function closeMovie() { if (sheet._stop) sheet._stop(); sheet._stop = null; if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) {} } modal.classList.remove('on'); sheet.innerHTML = ''; }
   modal.onclick = function (e) { if (e.target === modal) closeMovie(); };
-  addEventListener('keydown', function (e) { if (e.key === 'Escape') { var o = document.getElementById('fsplay'); if (o && o.classList.contains('on')) { closeFs(); return; } closeMovie(); } });
+  addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.fullscreenElement) closeMovie(); });
   function openMovie(m) {
+    if (sheet._stop) sheet._stop();
     modal.classList.add('on'); modal.scrollTop = 0;
     sheet.innerHTML = '<button class="close" title="Close">' + HerbIcons.glyph('close', 16, 2.2) + '</button><div class="player"><div class="pm">Loading…</div></div><div class="srcs" id="srcs"></div><div class="info"><h3></h3><div class="facts"></div><p></p></div>';
     sheet.querySelector('.close').onclick = closeMovie; sheet.querySelector('h3').textContent = m.title;
@@ -135,79 +204,39 @@
       if (d.runtime) extra.push(Math.floor(d.runtime / 60) + 'h ' + (d.runtime % 60) + 'm'); if (d.genres && d.genres.length) extra.push(d.genres.map(function (g) { return g.name; }).join(', '));
       extra.forEach(function (x) { var s = document.createElement('span'); s.textContent = x; facts.appendChild(s); });
       if (d.overview) sheet.querySelector('.info p').textContent = d.overview;
-      var avail = SOURCES.map(function (s) { return { s: s, url: s.build(d, videos) }; }).filter(function (x) { return x.url; });
-      var player = sheet.querySelector('.player'), srcs = $('srcs');
-      function mark(name) { [].forEach.call(srcs.children, function (b) { b.classList.toggle('on', b.dataset.k === name); }); }
-      function trailer() {
-        mark('trailer');
-        if (!avail.length) { player.innerHTML = '<div class="pm">No trailer is available for this movie.</div>'; return; }
-        player.innerHTML = '<div class="pm">Loading player…</div>';
-        ensureProxy().then(function () {
-          if (sheet.dataset.id != tok) return;
-          player.innerHTML = '';
-          var f = document.createElement('iframe');
-          f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture';
-          f.allowFullscreen = true;
-          player.appendChild(f);
-          return embedLoad(f, avail[0].url);   // only direct embeds get `credentialless`; proxied ones are same-origin
+      var meta = { videos: videos, imdb: d.imdb_id, tmdb: d.id };
+      var avail = SOURCES.filter(function (s) { try { return !!s.build(d, meta); } catch (e) { return false; } });
+      var player = sheet.querySelector('.player'), srcs = $('srcs'), run = 0, frame = null;
+      var alive = function (n) { return function () { return sheet.dataset.id == tok && n === run && modal.classList.contains('on'); }; };
+      function mark(id) { [].forEach.call(srcs.querySelectorAll('[data-s]'), function (b) { b.classList.toggle('on', b.dataset.s === id); }); }
+      function stop() { run++; hlsStop(); blank(frame); frame = null; }
+      // play avail[i]; if it fails, carry on down the list (auto) until one works or none are left
+      function play(i, auto) {
+        stop(); var n = run, ok = alive(n);
+        if (i >= avail.length) {
+          mark(''); player.innerHTML = '<div class="pm err"><div><b>No source worked</b><br>' + (avail.length ? 'Try another one above, or change the Network setting.' : 'Nothing is available for this title.') + '</div></div>';
+          if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) {} }   // never leave someone stuck in a black full screen
+          return;
+        }
+        var s = avail[i], url = s.build(d, meta); mark(s.id);
+        player.innerHTML = '<div class="pm">Loading ' + s.label + '…</div>';
+        var p = transportOf(s) === 'hls' ? hlsLoad(player, url, s.subtitles ? s.subtitles(d, meta) : null, ok)
+          : (frame = freshFrame(player), embedLoad(frame, url, s, ok));
+        p.then(null, function (e) {
+          if (!ok()) return;
+          console.warn('Movies: ' + s.id + ' failed:', e && e.message);
+          if (auto) play(i + 1, true);
+          else { stop(); player.innerHTML = '<div class="pm err"><div><b>' + s.label + ' didn’t load</b><br>' + (i + 1 < avail.length ? 'Trying the next source…' : 'Try another source or the Network setting.') + '</div></div>'; if (i + 1 < avail.length) setTimeout(function () { if (alive(run)()) play(i + 1, true); }, 900); }
         });
       }
-      function playMovie() {
-        mark('play');
-        var ov = document.getElementById('fsplay');
-        if (!ov) {
-          ov = document.createElement('div'); ov.id = 'fsplay';
-          ov.innerHTML = '<button class="fsx" title="Close">\u2190 Back</button><iframe title="Player" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
-          document.body.appendChild(ov);
-          ov.querySelector('.fsx').onclick = closeFs;
-          document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement) closeFs(); });
-        }
-        var frame = ov.querySelector('iframe');
-        frame.removeAttribute('srcdoc');
-        frame.removeAttribute('src');
-        ov.classList.add('on');
-        try { ov.requestFullscreen && ov.requestFullscreen(); } catch (e) {}
-
-        var candidates = d.imdb_id ? [
-          'https://vidsrc.mov/embed/movie/' + encodeURIComponent(d.imdb_id),
-          'https://hnembed.cc/embed/movie/' + encodeURIComponent(d.imdb_id)
-        ] : [];
-
-        function showUnavailable(msg) {
-          frame.srcdoc = '<!doctype html><body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#000;color:#fca5a5;font:16px system-ui,sans-serif;text-align:center"><div><div style="font-size:44px;margin-bottom:10px">\u26a0</div><b style="font-size:20px;color:#f87171">Sources not currently available</b><p style="color:#9ca3af;margin:10px 0 0">' + (msg || 'Please try again later.') + '</p></div></body>';
-        }
-
-        function tryAt(idx) {
-          if (idx >= candidates.length) {
-            showUnavailable(d.imdb_id ? 'Please try again later.' : 'No IMDb ID found for this title.');
-            return;
-          }
-          Promise.resolve().then(function () {
-            if (sheet.dataset.id != tok || !ov.classList.contains('on')) return;
-            return embedLoad(frame, candidates[idx]);
-          }).catch(function () {
-            if (sheet.dataset.id != tok || !ov.classList.contains('on')) return;
-            tryAt(idx + 1);
-          });
-        }
-
-        tryAt(0);
-      }
-      function closeFs() {
-        var ov = document.getElementById('fsplay');
-        if (ov) {
-          var frame = ov.querySelector('iframe');
-          if (frame) { frame.removeAttribute('src'); frame.removeAttribute('srcdoc'); }
-          ov.classList.remove('on');
-        }
-        if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) {} }
-      }
-      srcs.style.display = '';
-      [['trailer', 'Trailer', trailer], ['play', 'Play', playMovie]].forEach(function (x) { var b = document.createElement('button'); b.dataset.k = x[0]; b.textContent = x[1]; b.onclick = x[2]; srcs.appendChild(b); });
-      trailer();
+      srcs.innerHTML = '';
+      avail.forEach(function (s, i) { var b = document.createElement('button'); b.dataset.s = s.id; b.textContent = s.label; b.onclick = function () { play(i, false); }; srcs.appendChild(b); });
+      if (avail.length) { var fs = document.createElement('button'); fs.textContent = 'Full screen'; fs.onclick = function () { try { (player.requestFullscreen || player.webkitRequestFullscreen).call(player); } catch (e) {} }; srcs.appendChild(fs); }
+      sheet._stop = stop;
+      play(0, true);
     }).catch(function () { if (sheet.dataset.id == tok) sheet.querySelector('.player').innerHTML = '<div class="pm">Couldn’t load details. Check the Network setting.</div>'; });
   }
 
-  window.HerbMovies = { proxyUrl: proxyUrl, SOURCES: SOURCES };
+  window.HerbMovies = { proxyUrl: proxyUrl, addSource: addSource, sources: function () { return SOURCES.slice(); }, embedLoad: embedLoad };
   load(true);
 })();
