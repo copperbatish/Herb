@@ -20,7 +20,10 @@
   }
   /* ---------------- chess ---------------- */
   // \uFE0E = draw as a plain symbol, never as an emoji (iPad draws ♟ as a black emoji otherwise, so white pawns came out black)
-  var GLYPH = { K: '♚\uFE0E', Q: '♛\uFE0E', R: '♜\uFE0E', B: '♝\uFE0E', N: '♞\uFE0E', P: '♟\uFE0E' };
+  // Pieces: solid chess symbols coloured white or black. The pawn symbol is the one iPad turns into a (black) emoji, so pawns are a small
+  // drawn shape instead; \uFE0E keeps the other symbols as plain text everywhere.
+  var GLYPH = { K: '♚\uFE0E', Q: '♛\uFE0E', R: '♜\uFE0E', B: '♝\uFE0E', N: '♞\uFE0E' };
+  var PAWN = '<svg viewBox="0 0 45 45" width="74%" height="74%"><path d="M22.5 9a5 5 0 0 0-4.1 7.9A7 7 0 0 0 15.5 22.6c0 2.3 1.1 4.3 2.8 5.6C15 29.5 10.5 33.9 10.5 40h24c0-6.1-4.5-10.5-7.8-11.8a7 7 0 0 0 2.8-5.6 7 7 0 0 0-2.9-5.7A5 5 0 0 0 22.5 9z" fill="currentColor" stroke="var(--pcs,#000)" stroke-width="1.6" stroke-linejoin="round"/></svg>';
   function chessInit() {
     var r = 'RNBQKBNR'.split(''), b = [];
     for (var i = 0; i < 64; i++) b.push('');
@@ -85,7 +88,7 @@
       var inCheck = attacked(s.b, s.b.indexOf(s.c + 'K'), s.c === 'w' ? 'b' : 'w');
       for (var v = 0; v < 64; v++) {
         var i = flip ? 63 - v : v, rc = RC(i), sq = h('button', 'sq ' + ((rc[0] + rc[1]) % 2 ? 'dk' : 'lt'));
-        var p = s.b[i]; if (p) sq.innerHTML = '<span class="pc ' + (p[0] === 'w' ? 'pw' : 'pb') + '">' + GLYPH[p[1]] + '</span>';
+        var p = s.b[i]; if (p) sq.innerHTML = '<span class="pc ' + (p[0] === 'w' ? 'pw' : 'pb') + '">' + (p[1] === 'P' ? PAWN : GLYPH[p[1]]) + '</span>';
         if (s.last && (s.last[0] === i || s.last[1] === i)) sq.classList.add('lastmv');
         if (i === sel) sq.classList.add('sel'); if (targets.indexOf(i) >= 0) sq.classList.add(p ? 'cap' : 'dot');
         if (inCheck && p === s.c + 'K') sq.classList.add('chk');

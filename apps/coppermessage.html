@@ -159,7 +159,8 @@ input,textarea{font:inherit;color:var(--t1)}
 .cm-board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(480px,86vw);aspect-ratio:1;margin:6px auto;border-radius:8px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .cm-board .sq{position:relative;min-width:0;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:min(7.2vw,40px);line-height:1;padding:0}.cm-board .lt{background:#eed9b6}.cm-board .dk{background:#b48863}
 .cm-board.ck .lt{background:#f1e4c9}.cm-board.ck .dk{background:#5d7f4f}
-.cm-board .pc.pw{color:#fff;text-shadow:0 0 1px #000,0 0 2px #000,0 1px 2px rgba(0,0,0,.6)}.cm-board .pc.pb{color:#1c1c1c;text-shadow:0 1px 1px rgba(255,255,255,.3)}
+.cm-board .pc.pw{color:#fff;text-shadow:0 0 1px #000,0 0 2px #000,0 1px 2px rgba(0,0,0,.6);--pcs:#111}.cm-board .pc.pb{color:#1c1c1c;text-shadow:0 1px 1px rgba(255,255,255,.3);--pcs:#000}
+.cm-board .pc{display:flex;align-items:center;justify-content:center;width:100%;height:100%}.cm-board .pc svg{filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
 .cm-board .sel{box-shadow:inset 0 0 0 4px #0a7aff}.cm-board .lastmv::before{content:'';position:absolute;inset:0;background:rgba(250,204,21,.35)}.cm-board .chk{background:radial-gradient(#ef4444,transparent 70%)!important}
 .cm-board .dot::after{content:'';position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(10,122,255,.55)}.cm-board .cap::after{content:'';position:absolute;inset:6%;border-radius:50%;border:4px solid rgba(10,122,255,.55)}
 .ckp{width:78%;height:78%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:min(4.4vw,24px);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),0 2px 4px rgba(0,0,0,.3);position:relative;z-index:1}.ckp.cw{background:#dc2626;color:#fde68a}.ckp.cb{background:#1f1f1f;color:#fde68a}
@@ -220,8 +221,8 @@ input,textarea{font:inherit;color:var(--t1)}
 <body>
 <div id="R"><div class="auth"><div class="box"><div class="logo" style="margin-bottom:0"><img class="applogo" alt="" src="/images/coppermessage/icon-180.png"></div><p id="ldm" style="margin-top:10px">Loading…</p></div></div></div>
 <!-- the game engines load from jsDelivr (no traffic on Herb's server); this server's copy is the backup -->
-<script src="https://cdn.jsdelivr.net/gh/copperbatish/Herb@main/apps/cm-games.js"></script>
-<script>window.CMGames || document.write('<script src="/apps/cm-games.js"><\/script>')</script>
+<script src="https://cdn.jsdelivr.net/gh/copperbatish/Herb@main/apps/cm-games.js?v=6f47508a"></script>
+<script>window.CMGames || document.write('<script src="/apps/cm-games.js?v=6f47508a"><\/script>')</script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limit, startAt, endAt, serverTimestamp, writeBatch } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
