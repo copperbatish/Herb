@@ -70,7 +70,7 @@ document.querySelector('.tabs').onclick=function(e){var b=e.target.closest('butt
 var community=[];
 function card(a,o){
   var id=o.id,on=P.has(id),c=document.createElement('div');c.className='card';
-  c.innerHTML=HerbIcons.tile(o.icon||'apps',52)+'<div class="tx"><b>'+esc(a.title)+'</b><span class="tag">'+esc(o.tag)+(o.by?'<span class="by">by '+esc(o.by)+'</span>':'')+'</span><p>'+esc(a.desc||'')+'</p><div class="row"></div></div>';
+  c.innerHTML=(o.img?'<img class="cimg" alt="" width="52" height="52" style="width:52px;height:52px;border-radius:12px;flex:none;object-fit:cover" src="'+(window.HerbConfig&&HerbConfig.asset?HerbConfig.asset(o.img):o.img)+'">':HerbIcons.tile(o.icon||'apps',52))+'<div class="tx"><b>'+esc(a.title)+'</b><span class="tag">'+esc(o.tag)+(o.by?'<span class="by">by '+esc(o.by)+'</span>':'')+'</span><p>'+esc(a.desc||'')+'</p><div class="row"></div></div>';
   var r=c.querySelector('.row');
   if(o.shortcut){var hb=document.createElement('button');hb.className='btn primary';hb.textContent='Add to Home Screen';
     hb.onclick=function(){if(window.HerbShortcut)HerbShortcut.open({kind:'page',page:'homestore',name:'App Store',icon:(window.HerbConfig&&HerbConfig.asset?HerbConfig.asset('/images/cloud/appstore-512.png'):'/images/cloud/appstore-512.png'),sub:'Put Herb\u2019s App Store on your Home Screen. Pick a photo for its icon or keep this one.'})};
@@ -81,7 +81,7 @@ function card(a,o){
   return c;
 }
 function draw(){
-  var go=$('g-off');go.innerHTML='';P.catalog.forEach(function(a){go.appendChild(card(a,{id:a.id,icon:a.icon,tag:a.tag,shortcut:a.shortcut}))});
+  var go=$('g-off');go.innerHTML='';P.catalog.forEach(function(a){go.appendChild(card(a,{id:a.id,icon:a.icon,img:a.img,tag:a.tag,shortcut:a.shortcut}))});
   var gc=$('g-com');gc.innerHTML='';
   if(!community.length){gc.innerHTML='<div class="empty" style="grid-column:1/-1">No community apps yet. Be the first: use “Submit an app”.</div>';return}
   community.forEach(function(a){gc.appendChild(card(a,{id:'c_'+a.id,icon:'apps',tag:a.kind==='link'?(a.mode==='proxy'?'Website · proxy':'Website'):'Web app',by:a.byName,meta:{title:a.title,kind:a.kind}}))});

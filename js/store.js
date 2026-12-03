@@ -7,7 +7,7 @@
     { id: 'coppermessage', title: 'Messages', icon: 'chat', src: '/apps/coppermessage.html', w: 900, h: 640, tag: 'Messaging',
       desc: 'Text your friends in a clean phone-style chat: bubbles, Tapbacks, photos and typing dots. Signs in with your CopperChat account and shares its chats.' },
     // not a Herb app: "installing" it puts a separate App Store on your iPad/phone Home Screen (see apps/homestore.html)
-    { id: 'homestore', title: 'App Store for iPad', icon: 'store', tag: 'Home Screen', shortcut: true,
+    { id: 'homestore', title: 'App Store for iPad', icon: 'store', img: '/images/cloud/appstore-192.png', tag: 'Home Screen', shortcut: true,
       desc: 'Adds an App Store to your iPad Home Screen. From it, install websites as their own Home Screen apps that open through Herb’s proxy.' },
   ];
   function installed() { var v = HerbSettings.get('installed'); return Array.isArray(v) ? v : []; }
