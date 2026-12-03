@@ -114,6 +114,10 @@ input,textarea{font:inherit;color:var(--t1)}
 .sw{width:51px;height:31px;border-radius:16px;background:rgba(120,120,128,.32);position:relative;transition:background .2s;flex-shrink:0}.sw::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:left .2s}.sw.on{background:#34c759}.sw.on::after{left:22px}
 .seg{display:flex;background:rgba(118,118,128,.14);border-radius:9px;padding:2px}.seg button{flex:1;padding:7px 0;border-radius:7px;font-size:14px}.seg button.on{background:var(--field);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600}
 .set .out{color:#ff3b30;font-size:16px;padding:12px;background:var(--bg);border-radius:12px}
+.chips{display:inline-flex;flex-wrap:wrap;gap:4px}.chip{background:rgba(10,122,255,.14);color:var(--blue);border-radius:6px;padding:2px 8px;font-size:15px}
+.to{flex-wrap:wrap}.nx{position:absolute;right:12px;top:calc(14px + env(safe-area-inset-top));color:var(--blue);font-weight:600;font-size:17px}.nx:disabled{color:var(--t2)}
+.iav{text-align:center}.iav .av{margin:0 auto}.av.lg{width:72px;height:72px;font-size:28px}
+.prow{display:flex;align-items:center;gap:10px;padding:6px 0}.prow span{flex:1;font-size:15px}.prow i{color:var(--t2);font-style:normal;font-size:13px}.prow .rm{color:#ff3b30;font-size:14px}
 .toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:9px 16px;border-radius:12px;font-size:14px;z-index:90}
 @media (max-width:760px){
   .side{width:100%;border:0}#R[data-pane=chat] .side{display:none}#R[data-pane=list] .chat{display:none}.back{display:flex}
@@ -295,6 +299,7 @@ async function openChat(id, otherUid) {
     <div class="msgs" id="msgs"></div><div id="att"></div>
     <div class="bar"><button class="plus" id="pl" title="Photo">${SVG.plus}</button><input type="file" id="pf" accept="image/*" hidden><div class="field"><textarea id="tx" rows="1" placeholder="Message" autocomplete="off"></textarea><button class="send" id="sd" title="Send">${SVG.up}</button></div></div>`;
   $('bk').onclick = () => { leaveChat(); S.open = null; setPane('list'); paintList(); };
+  document.querySelectorAll('.ch .who, .ch > .av').forEach((x) => { x.style.cursor = 'pointer'; x.onclick = openInfo; });
   $('cst').textContent = chat.kind === 'grp' ? members.length + ' people' : '@' + (other.handle || '');
   wireComposer(); setPane('chat'); paintList();
   if (chat.kind === 'dm' && !(c && S.dms.find((d) => d.id === id))) { renderMsgs(); return; }
@@ -452,19 +457,69 @@ async function send() {
   } catch (e) { if (ch === chat) { tx.value = text; ch.img = img; paintAtt(); tx.oninput(); } fail(e); }
 }
 
-/* ---------- new message ---------- */
+/* ---------- new message / new group: pick one person for a chat, two or more for a group ---------- */
+async function findPeople(v) {
+  let res = []; try { res = (await getDocs(query(collection(db, 'cc_users'), orderBy('handle'), startAt(v), endAt(v + ''), limit(8)))).docs.filter((d) => d.id !== me.uid).map((d) => ({ uid: d.id, ...d.data() })); } catch (e) {}
+  res.forEach((p) => { known.set(p.uid, p); users.set(p.uid, Promise.resolve(p)); }); return res;
+}
 function openNew() {
-  leaveChat(); S.open = null; S.composing = true; paintList();
-  $('chat').innerHTML = `<div class="ch"><button class="back" id="bk">${SVG.back}<span class="n"></span></button><div class="who" style="font-size:16px;font-weight:600">New Message</div><div class="st"></div></div>
-    <label class="to">To: <input id="toq" placeholder="@handle" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></label><div class="list pick" id="toR"></div>`;
+  leaveChat(); S.open = null; S.composing = true; paintList(); const picked = [];
+  $('chat').innerHTML = `<div class="ch"><button class="back" id="bk">${SVG.back}<span class="n"></span></button><div class="who" style="font-size:16px;font-weight:600">New Message</div><div class="st">Pick one person, or a few for a group</div><button class="nx" id="nx" disabled>Next</button></div>
+    <div class="to"><span>To:</span><span class="chips" id="tc"></span><input id="toq" placeholder="@handle" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></div>
+    <div id="gname" hidden><label class="to"><span>Name:</span><input id="gn" placeholder="Group name" maxlength="40"></label></div><div class="list pick" id="toR"></div>`;
   $('bk').onclick = () => { S.composing = false; setPane('list'); };
   setPane('chat'); const q = $('toq'); q.focus(); let tm = 0;
+  const paint = () => {
+    $('tc').innerHTML = picked.map((p, i) => `<button class="chip" data-i="${i}">${esc(p.name)} ✕</button>`).join('');
+    $('tc').querySelectorAll('.chip').forEach((b) => { b.onclick = () => { picked.splice(+b.dataset.i, 1); paint(); }; });
+    $('nx').disabled = !picked.length; $('nx').textContent = picked.length > 1 ? 'Create' : 'Next'; $('gname').hidden = picked.length < 2;
+    if (picked.length > 1 && !$('gn').value) $('gn').placeholder = picked.map((p) => p.name.split(' ')[0]).concat('You').join(', ').slice(0, 40);
+  };
   q.oninput = () => { clearTimeout(tm); const v = q.value.trim().toLowerCase().replace(/^@/, ''); if (!v) { $('toR').innerHTML = ''; return; } tm = setTimeout(async () => {
-    let res = []; try { res = (await getDocs(query(collection(db, 'cc_users'), orderBy('handle'), startAt(v), endAt(v + ''), limit(8)))).docs.filter((d) => d.id !== me.uid).map((d) => ({ uid: d.id, ...d.data() })); } catch (e) {}
-    res.forEach((p) => { known.set(p.uid, p); users.set(p.uid, Promise.resolve(p)); });
+    const res = (await findPeople(v)).filter((p) => !picked.some((x) => x.uid === p.uid));
     $('toR').innerHTML = res.map((p) => `<div class="row" data-u="${esc(p.uid)}"><span class="dotu"></span>${av(p)}<div class="body"><div class="top"><span class="nm">${esc(p.name)}</span></div><div class="pv">@${esc(p.handle)}</div></div></div>`).join('') || '<div class="empty">Nobody with that handle.</div>';
-    $('toR').querySelectorAll('.row').forEach((r) => { r.onclick = () => { const u = r.dataset.u; openChat([me.uid, u].sort().join('_'), u); }; });
+    $('toR').querySelectorAll('.row').forEach((r) => { r.onclick = () => { if (picked.length >= 11) return toast('Groups can have up to 12 people.'); picked.push(res.find((p) => p.uid === r.dataset.u)); q.value = ''; $('toR').innerHTML = ''; paint(); q.focus(); }; });
   }, 250); };
+  q.onkeydown = (e) => { if (e.key === 'Backspace' && !q.value && picked.length) { picked.pop(); paint(); } };
+  $('nx').onclick = async () => {
+    if (picked.length === 1) { const u = picked[0].uid; return openChat([me.uid, u].sort().join('_'), u); }
+    const name = ($('gn').value.trim() || $('gn').placeholder).slice(0, 40); $('nx').disabled = true;
+    try {
+      const ref = doc(collection(db, 'cc_groups'));
+      await setDoc(ref, { name, members: [me.uid, ...picked.map((p) => p.uid)], ownerId: me.uid, lastText: '', lastFrom: me.uid, lastAt: serverTimestamp(), createdAt: serverTimestamp() });
+      for (let i = 0; i < 20 && !S.groups.some((g) => g.id === ref.id); i++) await new Promise((r) => setTimeout(r, 100));   // wait for it to show up in the list
+      openChat('g_' + ref.id);
+    } catch (e) { $('nx').disabled = false; fail(e); }
+  };
+}
+/* ---------- tap a chat's name: who's in it; for groups, rename / add / remove / leave ---------- */
+async function openInfo() {
+  if (!chat) return; const isG = chat.kind === 'grp', g = isG && S.groups.find((x) => 'g_' + x.id === chat.id), owner = g && g.ownerId === me.uid;
+  const people = await Promise.all((isG ? g.members : chat.members).map(getUser));
+  const ov = document.createElement('div'); ov.className = 'ov sheet';
+  ov.innerHTML = `<div class="card set"><div class="sethd"><h3>${isG ? 'Group' : 'Contact'}</h3><button class="alt" id="ix">Done</button></div>
+    <div class="iav">${isG ? grpAv('lg') : av(chat.other, 'lg')}<h3 style="margin-top:8px">${esc(isG ? g.name : chat.other.name)}</h3><p>${isG ? people.length + ' people' : '@' + esc(chat.other.handle)}</p></div>
+    ${owner ? `<div class="grp"><div class="lbl">Name</div><div style="display:flex;gap:8px"><input id="irn" value="${esc(g.name)}" maxlength="40" style="flex:1;height:36px;border-radius:9px;border:1px solid var(--fieldbd);background:var(--field);padding:0 10px"><button class="alt" id="irs">Save</button></div></div>` : ''}
+    ${isG ? `<div class="grp"><div class="lbl">People</div>${people.map((p) => `<div class="prow">${av(p, 'sm')}<span>${esc(p.uid === me.uid ? 'You' : p.name)} <i>@${esc(p.handle)}${p.uid === g.ownerId ? ' · owner' : ''}</i></span>${owner && p.uid !== me.uid ? `<button class="rm" data-rm="${esc(p.uid)}">Remove</button>` : ''}</div>`).join('')}
+      ${owner && people.length < 12 ? '<input id="iad" placeholder="Add someone by @handle" autocapitalize="none" autocorrect="off" style="width:100%;margin-top:8px;height:36px;border-radius:9px;border:1px solid var(--fieldbd);background:var(--field);padding:0 10px"><div id="iar"></div>' : ''}</div>
+      <button class="out" id="ilv">${owner ? 'Delete Group' : 'Leave Group'}</button>` : ''}</div>`;
+  document.body.appendChild(ov);
+  const close = () => ov.remove(); $('ix').onclick = close; ov.onclick = (e) => { if (e.target === ov) close(); };
+  if (!isG) return;
+  const upd = (d) => updateDoc(doc(db, 'cc_groups', g.id), d);
+  if (owner) {
+    $('irs').onclick = async () => { const n = $('irn').value.trim(); if (!n) return; try { await upd({ name: n.slice(0, 40) }); chat.title = n; document.querySelector('.ch .who').textContent = n; close(); } catch (e) { fail(e); } };
+    ov.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = async () => { if (!confirm('Remove this person from the group?')) return; try { await upd({ members: g.members.filter((u) => u !== b.dataset.rm) }); close(); } catch (e) { fail(e); } }; });
+    let tm = 0; if ($('iad')) $('iad').oninput = (e) => { clearTimeout(tm); const v = e.target.value.trim().toLowerCase().replace(/^@/, ''); if (!v) return ($('iar').innerHTML = ''); tm = setTimeout(async () => {
+      const res = (await findPeople(v)).filter((p) => !g.members.includes(p.uid));
+      $('iar').innerHTML = res.map((p) => `<div class="prow" data-add="${esc(p.uid)}" style="cursor:pointer">${av(p, 'sm')}<span>${esc(p.name)} <i>@${esc(p.handle)}</i></span></div>`).join('');
+      $('iar').querySelectorAll('[data-add]').forEach((r) => { r.onclick = async () => { try { await upd({ members: [...g.members, r.dataset.add] }); close(); toast('Added.'); } catch (x) { fail(x); } }; });
+    }, 250); };
+  }
+  $('ilv').onclick = async () => {
+    if (!confirm(owner ? 'Delete this group for everyone?' : 'Leave this group?')) return;
+    try { if (owner) await deleteDoc(doc(db, 'cc_groups', g.id)); else await upd({ members: g.members.filter((u) => u !== me.uid) }); close(); leaveChat(); S.open = null; setPane('list'); $('chat').innerHTML = '<div class="nochat">Select a conversation or start a new one.</div>'; paintList(); } catch (e) { fail(e); }
+  };
 }
 
 /* ---------- settings: appearance + notifications ---------- */
@@ -478,26 +533,47 @@ function swReady() {
   if (swReg || !('serviceWorker' in navigator)) return Promise.resolve(swReg);
   return navigator.serviceWorker.register('/apps/coppermessage-sw.js', { scope: '/apps/coppermessage' }).then((r) => (swReg = r)).catch(() => null);
 }
+const VAPID_PUBLIC = 'BNSTM_f9eN9Nk_sb5zH6pNH6_tati9BY9MpTowE0Y5DJ0rLLAr2gir1P2JoXGvHxBmDxrA0H7o9aiYxa_sGiEZw';   // public half of the push key (the private half lives only in the Cloudflare Worker)
+const b64u = (x) => { const p = '='.repeat((4 - x.length % 4) % 4), r = atob((x + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+const sha = async (t) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))), (x) => x.toString(16).padStart(2, '0')).join('').slice(0, 40);
+// push: this device joins your CopperChat push list, so the push worker reaches it even when CopperMessage has been closed for days
+async function pushOn() {
+  try {
+    const r = await swReady(); if (!r || !('pushManager' in r) || !me) return false;
+    const sub = (await r.pushManager.getSubscription()) || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUBLIC) }), j = sub.toJSON();
+    await setDoc(doc(db, 'cc_push', me.uid, 'subs', await sha(j.endpoint)), { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, ua: ('CopperMessage ' + navigator.userAgent).slice(0, 120), at: serverTimestamp() });
+    return true;
+  } catch (e) { console.warn('push', e); return false; }
+}
+async function pushOff() {
+  try { const r = await swReady(); const sub = r && await r.pushManager.getSubscription(); if (sub) { if (me) await deleteDoc(doc(db, 'cc_push', me.uid, 'subs', await sha(sub.endpoint))).catch(() => {}); await sub.unsubscribe(); } } catch (e) {}
+}
 async function askNotify() {
   if (!canNotify()) { toast('This browser can’t show notifications. On iPad/iPhone, add CopperMessage to your Home Screen first.'); return false; }
   let p = Notification.permission; if (p === 'default') { try { p = await Notification.requestPermission(); } catch (e) {} }
-  if (p === 'granted') { pref('notify', 'on'); swReady(); return true; }
+  if (p === 'granted') { pref('notify', 'on'); await swReady(); pushOn(); return true; }
   toast(p === 'denied' ? 'Notifications are blocked. Turn them on for this site in Settings.' : 'Notifications are off.'); return false;
 }
 // a banner for a message that arrived while you're not looking at that chat
-async function banner(title, body, tag) {
-  if (!notifyOn() || (!document.hidden && chat && chat.id === tag)) return;
-  const opts = { body: String(body || '').slice(0, 180), tag, renotify: true, icon: '/images/coppermessage/icon-192.png', data: { chat: tag } };
+async function banner(title, body, chatId, tag) {
+  if (!notifyOn() || (!document.hidden && chat && chat.id === chatId)) return;
+  const opts = { body: String(body || '').slice(0, 180), tag: tag || chatId, renotify: true, icon: '/images/coppermessage/icon-192.png', data: { chat: chatId } };
   try { const r = await swReady(); if (r) return r.showNotification(title, opts); } catch (e) {}
-  try { const n = new Notification(title, opts); n.onclick = () => { focus(); openChat(tag); n.close(); }; } catch (e) {}
+  try { const n = new Notification(title, opts); n.onclick = () => { focus(); openChat(chatId); n.close(); }; } catch (e) {}
 }
-if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.chat && me) openChat(e.data.chat); });
+function openFromHash(h) {
+  if (!me || !h) return; let m;
+  if ((m = /^#chat=(.+)$/.exec(h))) openChat(decodeURIComponent(m[1]));
+  else if ((m = /^#dm=([A-Za-z0-9]+)$/.exec(h))) openChat([me.uid, m[1]].sort().join('_'), m[1]);
+  else if ((m = /^#grp=([A-Za-z0-9]+)$/.exec(h))) openChat('g_' + m[1]);
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data) openFromHash(e.data.hash || (e.data.chat ? '#chat=' + encodeURIComponent(e.data.chat) : '')); });
 const seenAt = new Map();
 function notifyNew() {
   for (const c of convs()) {
     const t = ms(c.d.lastAt), prev = seenAt.get(c.id); seenAt.set(c.id, t);
     if (prev === undefined || t <= prev || c.d.lastFrom === me.uid || !c.d.lastText) continue;
-    getUser(c.d.lastFrom).then((u) => banner(c.kind === 'grp' ? c.d.name : u.name, c.kind === 'grp' ? u.name + ': ' + c.d.lastText : c.d.lastText, c.id));
+    getUser(c.d.lastFrom).then((u) => banner(c.kind === 'grp' ? c.d.name : u.name, c.kind === 'grp' ? u.name + ': ' + c.d.lastText : c.d.lastText, c.id, c.kind === 'grp' ? 'grp-' + c.d.id : 'dm-' + c.d.lastFrom));
   }
 }
 // first time the app opens: ask, with an OK button (the permission prompt has to come from a tap)
@@ -516,12 +592,12 @@ function openSettings() {
     <div class="me">${av(prof, 'md')}<div><b>${esc(prof.name)}</b><span>@${esc(prof.handle)}</span></div></div>
     <div class="grp"><div class="lbl">Notifications</div>
       <label class="opt">Send notifications<span class="sw ${notifyOn() ? 'on' : ''}" id="snf"></span></label>
-      <p class="hint">${perm === 'none' ? 'Not available here. On iPad/iPhone, add CopperMessage to your Home Screen.' : perm === 'denied' ? 'Blocked for this site. Allow it in your browser or device settings.' : 'A banner when someone messages you and you’re not in that chat.'}</p></div>
+      <p class="hint">${perm === 'none' ? 'Not available here. On iPad/iPhone, add CopperMessage to your Home Screen.' : perm === 'denied' ? 'Blocked for this site. Allow it in your browser or device settings.' : 'A banner when someone messages you, even when CopperMessage is closed (it can take up to a minute).'}</p></div>
     <div class="grp"><div class="lbl">Appearance</div><div class="seg" id="sth">${[['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(([k, n]) => `<button data-t="${k}" class="${t === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
     <button class="out" id="sso">Sign Out</button></div>`;
   document.body.appendChild(ov);
   const close = () => ov.remove(); $('sx').onclick = close; ov.onclick = (e) => { if (e.target === ov) close(); };
-  $('snf').onclick = async () => { const el = $('snf'); if (el.classList.contains('on')) { pref('notify', 'off'); el.classList.remove('on'); } else if (await askNotify()) el.classList.add('on'); };
+  $('snf').onclick = async () => { const el = $('snf'); if (el.classList.contains('on')) { pref('notify', 'off'); el.classList.remove('on'); pushOff(); } else if (await askNotify()) el.classList.add('on'); };
   $('sth').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; pref('theme', b.dataset.t); applyTheme(); [...$('sth').children].forEach((x) => x.classList.toggle('on', x === b)); };
   $('sso').onclick = () => { if (confirm('Sign out of CopperMessage?')) { close(); signOut(auth); } };
 }
@@ -539,10 +615,10 @@ onAuthStateChanged(auth, (u) => {
   subs.top.push(onSnapshot(doc(db, 'cc_users', u.uid), (s) => {
     if (!s.exists()) { prof = null; renderHandle(); return; }
     const first = !prof; prof = { uid: u.uid, ...s.data() }; if (!first) return;
-    renderShell(); beat(true); setTimeout(notifyPrompt, 600); if (notifyOn()) swReady();
-    { const h = /^#chat=(.+)$/.exec(location.hash); if (h) { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => openChat(decodeURIComponent(h[1])), 800); } }
+    renderShell(); beat(true); setTimeout(notifyPrompt, 600); if (notifyOn()) swReady().then(pushOn);
+    { const h = location.hash; if (h) { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => openFromHash(h), 900); } }
     subs.top.push(onSnapshot(query(collection(db, 'cc_dms'), where('members', 'array-contains', u.uid)), (q) => { S.dms = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); soonList(); relayRooms(); notifyNew(); if (chat) markRead(); }, fail));
-    subs.top.push(onSnapshot(query(collection(db, 'cc_groups'), where('members', 'array-contains', u.uid)), (q) => { S.groups = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); soonList(); relayRooms(); notifyNew(); }, fail));
+    subs.top.push(onSnapshot(query(collection(db, 'cc_groups'), where('members', 'array-contains', u.uid)), (q) => { S.groups = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); if (chat && chat.kind === 'grp') { const g = S.groups.find((x) => 'g_' + x.id === chat.id); if (g) { chat.members = g.members; const w = document.querySelector('.ch .who'); if (w && w.textContent !== g.name) w.textContent = chat.title = g.name; const st = $('cst'); if (st) st.textContent = g.members.length + ' people'; } } soonList(); relayRooms(); notifyNew(); }, fail));
     subs.top.push(onSnapshot(collection(db, 'cc_users', u.uid, 'reads'), (q) => { S.reads = Object.fromEntries(q.docs.map((d) => [d.id, ms(d.data().at)])); soonList(); }, () => {}));
   }, fail));
 });
