@@ -164,6 +164,13 @@ input,textarea{font:inherit;color:var(--t1)}
 .cm-board .dot::after{content:'';position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(10,122,255,.55)}.cm-board .cap::after{content:'';position:absolute;inset:6%;border-radius:50%;border:4px solid rgba(10,122,255,.55)}
 .ckp{width:78%;height:78%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:min(4.4vw,24px);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),0 2px 4px rgba(0,0,0,.3);position:relative;z-index:1}.ckp.cw{background:#dc2626;color:#fde68a}.ckp.cb{background:#1f1f1f;color:#fde68a}
 .cm-grid{display:grid;gap:6px;width:min(420px,86vw);margin:6px auto}.cm-grid .cell{aspect-ratio:1;border-radius:10px;background:var(--bg);font-size:min(12vw,56px);font-weight:300;display:flex;align-items:center;justify-content:center}
+/* tic-tac-toe: a real board — lines between the squares, squares lighter than the card, coloured marks */
+.cm-grid:not(.c4){gap:5px;padding:5px;border-radius:16px;background:#8e8e93}
+.cm-grid:not(.c4) .cell{background:#fff;border-radius:11px;font-weight:700;color:#1c1c1e}
+:root[data-theme=dark] .cm-grid:not(.c4){background:#48484a}:root[data-theme=dark] .cm-grid:not(.c4) .cell{background:#2c2c2e;color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cm-grid:not(.c4){background:#48484a}:root:not([data-theme=light]) .cm-grid:not(.c4) .cell{background:#2c2c2e;color:#fff}}
+.cm-grid .mx{color:#0a84ff}.cm-grid .mo{color:#ff9f0a}
+.cm-grid:not(.c4) .cell:not(:empty){cursor:default}.cm-grid:not(.c4) .cell:empty:hover{filter:brightness(.95)}
 .cm-grid.c4{background:#1d4ed8;padding:8px;border-radius:14px;gap:6px}.cm-grid.c4 .cell{border-radius:50%;background:#0b1f55}.cm-grid.c4 .cell i{width:86%;height:86%;border-radius:50%}.cm-grid.c4 i.r{background:#ef4444}.cm-grid.c4 i.y{background:#facc15}
 .cm-grid .lastmv{box-shadow:0 0 0 3px rgba(10,122,255,.5)}
 .cm-grid .popin{animation:markPop .35s cubic-bezier(.2,1.6,.4,1)}@keyframes markPop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}

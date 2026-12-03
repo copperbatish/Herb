@@ -19,7 +19,8 @@
     });
   }
   /* ---------------- chess ---------------- */
-  var GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
+  // \uFE0E = draw as a plain symbol, never as an emoji (iPad draws ♟ as a black emoji otherwise, so white pawns came out black)
+  var GLYPH = { K: '♚\uFE0E', Q: '♛\uFE0E', R: '♜\uFE0E', B: '♝\uFE0E', N: '♞\uFE0E', P: '♟\uFE0E' };
   function chessInit() {
     var r = 'RNBQKBNR'.split(''), b = [];
     for (var i = 0; i < 64; i++) b.push('');
@@ -165,7 +166,7 @@
     var anim = s.last >= 0 && fresh(g), board = h('div', 'cm-grid' + (drop ? ' c4' : '')); board.style.gridTemplateColumns = 'repeat(' + W + ',1fr)';
     if (drop) board.style.setProperty('--rows', H - Math.floor(Math.max(s.last, 0) / W));
     s.b.forEach(function (v, i) {
-      var newest = s.last === i && anim, cell = h('button', 'cell' + (s.last === i ? ' lastmv' : '') + (newest ? (drop ? ' dropin' : ' popin') : ''), v ? (drop ? '<i class="' + (v === 'X' ? 'r' : 'y') + '"></i>' : v === 'X' ? '✕' : '○') : '');
+      var newest = s.last === i && anim, cell = h('button', 'cell' + (s.last === i ? ' lastmv' : '') + (newest ? (drop ? ' dropin' : ' popin') : ''), v ? (drop ? '<i class="' + (v === 'X' ? 'r' : 'y') + '"></i>' : v === 'X' ? '<span class="mx">✕\uFE0E</span>' : '<span class="mo">○\uFE0E</span>') : '');
       cell.onclick = function () {
         if (g.status !== 'play' || g.turn !== me || !mark) return;
         var at = i; if (drop) { var c = i % W; at = -1; for (var r = H - 1; r >= 0; r--) if (!s.b[r * W + c]) { at = r * W + c; break; } } if (at < 0 || s.b[at]) return;
