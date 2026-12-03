@@ -11,7 +11,9 @@
 <style>
 /* CopperMessage: a chat app in the style of a phone messaging app. Uses CopperChat accounts and CopperChat's conversations. */
 :root{--bg:#fff;--side:#f2f2f7;--line:rgba(60,60,67,.16);--t1:#000;--t2:#8a8a8e;--in:#e9e9eb;--intx:#000;--out:#1a8cff;--out2:#0a7aff;--outtx:#fff;--blue:#0a7aff;--field:#fff;--fieldbd:#d1d1d6;--hdr:rgba(249,249,249,.88);--vh:100dvh}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--side:#000;--line:rgba(84,84,88,.6);--t1:#fff;--t2:#8d8d93;--in:#262629;--intx:#fff;--field:#1c1c1e;--fieldbd:#38383a;--hdr:rgba(22,22,24,.86)}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--side:#000;--line:rgba(84,84,88,.6);--t1:#fff;--t2:#8d8d93;--in:#262629;--intx:#fff;--field:#1c1c1e;--fieldbd:#38383a;--hdr:rgba(22,22,24,.86)}}
+:root[data-theme=dark]{--bg:#000;--side:#000;--line:rgba(84,84,88,.6);--t1:#fff;--t2:#8d8d93;--in:#262629;--intx:#fff;--field:#1c1c1e;--fieldbd:#38383a;--hdr:rgba(22,22,24,.86)}
+:root[data-theme=dark],:root:not([data-theme=light]){color-scheme:light dark}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--t1);font:17px/1.3 -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
@@ -53,10 +55,10 @@ input,textarea{font:inherit;color:var(--t1)}
 .ch .st{font-size:11px;color:var(--t2);min-height:13px}
 .back{position:absolute;left:6px;top:calc(14px + env(safe-area-inset-top));display:none;align-items:center;color:var(--blue);font-size:17px}.back svg{width:24px;height:24px}
 .back .n{min-width:22px;height:20px;padding:0 6px;border-radius:10px;background:var(--blue);color:#fff;font-size:13px;font-weight:600;display:none;align-items:center;justify-content:center}
-.msgs{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 0 6px;overscroll-behavior:contain}
+.msgs{flex:1;overflow-y:auto;overflow-anchor:none;-webkit-overflow-scrolling:touch;padding:10px 0 6px;overscroll-behavior:contain}
 .stamp{text-align:center;color:var(--t2);font-size:11.5px;margin:14px 0 6px}.stamp b{font-weight:600}
 .older{text-align:center;color:var(--t2);font-size:12px;padding:6px}
-.ln{display:flex;padding:0 14px;margin-top:2px;align-items:flex-end;gap:6px}
+.ln{display:flex;padding:0 14px;margin-top:2px;align-items:flex-end;gap:6px}.ln>.av{margin-right:6px;position:relative;z-index:2}
 .ln.me{justify-content:flex-end}.ln.gap{margin-top:10px}
 .ln .av{visibility:hidden}.ln.tail .av{visibility:visible}
 .sender{font-size:11.5px;color:var(--t2);margin:10px 0 2px 54px}
@@ -74,7 +76,7 @@ input,textarea{font:inherit;color:var(--t1)}
 .b.pic .cap{margin-top:3px;padding:7px 12px 8px;border-radius:18px;background:var(--in);color:var(--intx)}.me .b.pic .cap{background:var(--out2);color:#fff}
 .tb{position:absolute;top:-16px;display:flex;gap:1px;padding:3px 6px;border-radius:14px;background:var(--in);border:2px solid var(--bg);font-size:13px;line-height:1;z-index:1}
 .ln:not(.me) .tb{right:-14px}.me .tb{left:-14px}.me .tb{background:#d4e7ff}
-@media (prefers-color-scheme:dark){.me .tb{background:#1b3a61}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .me .tb{background:#1b3a61}}:root[data-theme=dark] .me .tb{background:#1b3a61}
 .ln.hasr{margin-top:14px}
 .ed{font-size:11px;color:var(--t2);padding:0 18px;text-align:right}.ln:not(.me)+.ed{text-align:left;padding-left:54px}
 .rcpt{font-size:11px;color:var(--t2);text-align:right;padding:2px 18px 0;font-weight:500}
@@ -101,6 +103,17 @@ input,textarea{font:inherit;color:var(--t1)}
 .ov .menu button{display:flex;justify-content:space-between;width:100%;padding:12px 16px;font-size:16px;border-bottom:.5px solid var(--line)}.ov .menu button:last-child{border:0}.ov .menu .del{color:#ff3b30}
 .lbx{position:fixed;inset:0;z-index:60;background:#000;display:flex;align-items:center;justify-content:center}.lbx img{max-width:100%;max-height:100%}
 .nochat{flex:1;display:flex;align-items:center;justify-content:center;color:var(--t2);font-size:15px}
+.ov.sheet{align-items:center;justify-content:center;background:rgba(0,0,0,.4)}
+.ov .card{width:min(380px,100%);background:var(--side);color:var(--t1);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:10px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.ov .card h3{font-size:20px}.ov .card p{color:var(--t2);font-size:15px;line-height:1.4}.ov .card .go{height:46px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600;font-size:17px}.ov .card .alt{color:var(--blue);font-size:16px}
+.ov .logo{background:linear-gradient(160deg,#5fd3ff,#1a7cff);display:flex;align-items:center;justify-content:center}
+.ov .set{text-align:left;max-height:85vh;overflow:auto}.sethd{display:flex;align-items:center;justify-content:space-between}.sethd .alt{font-weight:600}
+.set .me{display:flex;align-items:center;gap:12px;padding:10px 0}.set .me b{display:block;font-size:18px}.set .me span{color:var(--t2);font-size:14px}
+.set .grp{background:var(--bg);border-radius:12px;padding:12px 14px}.set .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--t2);margin-bottom:8px}
+.set .opt{display:flex;align-items:center;justify-content:space-between;font-size:16px;cursor:pointer}.set .hint{font-size:13px!important;margin-top:6px}
+.sw{width:51px;height:31px;border-radius:16px;background:rgba(120,120,128,.32);position:relative;transition:background .2s;flex-shrink:0}.sw::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:left .2s}.sw.on{background:#34c759}.sw.on::after{left:22px}
+.seg{display:flex;background:rgba(118,118,128,.14);border-radius:9px;padding:2px}.seg button{flex:1;padding:7px 0;border-radius:7px;font-size:14px}.seg button.on{background:var(--field);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600}
+.set .out{color:#ff3b30;font-size:16px;padding:12px;background:var(--bg);border-radius:12px}
 .toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:9px 16px;border-radius:12px;font-size:14px;z-index:90}
 @media (max-width:760px){
   .side{width:100%;border:0}#R[data-pane=chat] .side{display:none}#R[data-pane=list] .chat{display:none}.back{display:flex}
@@ -235,10 +248,10 @@ function renderHandle() {
 
 /* ---------- shell ---------- */
 function renderShell() {
-  $('R').innerHTML = `<aside class="side"><div class="sh"><button class="ed" id="so">Sign Out</button><button class="ico" id="nw" title="New message">${SVG.compose}</button></div><h1 class="sh" style="display:block">Chats</h1>
+  $('R').innerHTML = `<aside class="side"><div class="sh"><button class="ed" id="so">Settings</button><button class="ico" id="nw" title="New message">${SVG.compose}</button></div><h1 class="sh" style="display:block">Chats</h1>
       <label class="srch">${SVG.search}<input id="sf" placeholder="Search" autocomplete="off"></label><div class="list" id="list"></div></aside>
     <main class="chat" id="chat"><div class="nochat">Select a conversation or start a new one.</div></main>`;
-  $('so').onclick = () => { if (confirm('Sign out of CopperMessage?')) signOut(auth); };
+  $('so').onclick = openSettings;
   $('nw').onclick = () => openNew();
   $('sf').oninput = (e) => { S.filter = e.target.value.trim().toLowerCase(); paintList(); };
   setPane('list');
@@ -284,7 +297,8 @@ async function openChat(id, otherUid) {
   $('bk').onclick = () => { leaveChat(); S.open = null; setPane('list'); paintList(); };
   $('cst').textContent = chat.kind === 'grp' ? members.length + ' people' : '@' + (other.handle || '');
   wireComposer(); setPane('chat'); paintList();
-  if (chat.kind === 'dm' && !(c && S.dms.find((d) => d.id === id))) { renderMsgs(); return; }   // nothing sent yet: the conversation is made with the first message
+  if (chat.kind === 'dm' && !(c && S.dms.find((d) => d.id === id))) { renderMsgs(); return; }
+  patchMsgs($('msgs'), [{ k: 'loading', h: '<div class="empty">Loading…</div>' }]);   // nothing sent yet: the conversation is made with the first message
   listen();
 }
 function listen() {
@@ -292,7 +306,10 @@ function listen() {
   subs.chat = onSnapshot(query(collection(db, ...ch.path), orderBy('at', 'desc'), limit(ch.lim)), async (snap) => {
     const list = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })).reverse();
     await Promise.all([...new Set(list.map((m) => m.from))].map(getUser));
-    if (chat !== ch) return; ch.list = list; ch.more = snap.docs.length >= ch.lim; renderMsgs(); markRead();
+    if (chat !== ch) return;
+    const full = snap.docs.length >= ch.lim, ids = new Set(list.map((m) => m.id)), oldest = list.length ? ms(list[0].at) : Infinity;
+    const kept = full ? ch.list.filter((m) => !ids.has(m.id) && ms(m.at) < oldest) : [];   // older messages that only slid out of the window
+    ch.list = kept.concat(list); ch.more = full; renderMsgs(); markRead();
   }, fail);
   if (!subs.typ) subs.typ = onSnapshot(collection(db, ...ch.path.slice(0, -1), 'typing'), (snap) => {
     if (chat !== ch) return; ch.typers = snap.docs.filter((d) => d.id !== me.uid).map((d) => ({ uid: d.id, at: ms(d.data({ serverTimestamps: 'estimate' }).at) })); paintTyping();
@@ -304,30 +321,49 @@ function markRead() {
   if (!t || (S.reads[chat.id] || 0) >= t) return; S.reads[chat.id] = t; setDoc(doc(db, 'cc_users', me.uid, 'reads', chat.id), { at: serverTimestamp() }).catch(() => {}); soonList();
 }
 const emojiOnly = (t) => t && t.length <= 12 && /^(\p{Extended_Pictographic}|\p{Emoji_Component}|‍|️|\s)+$/u.test(t) && !/^[\d#*\s]+$/.test(t);
+// Only the bubbles that changed are redrawn (photos aren't re-decoded, nothing flickers). If you're at the bottom you stay there,
+// including when a photo finishes loading; if you've scrolled up to read, what you're reading stays put.
+function patchMsgs(el, blocks) {
+  const old = new Map(); [...el.children].forEach((n) => { if (n.dataset.k) old.set(n.dataset.k, n); else n.remove(); });
+  let ref = el.firstChild;
+  blocks.forEach(({ k, h }) => {
+    let n = old.get(k); if (n && n._h !== h) n = null;
+    if (n) old.delete(k); else { const t = document.createElement('template'); t.innerHTML = h; n = t.content.firstElementChild; n.dataset.k = k; n._h = h; }
+    if (n === ref) ref = ref.nextSibling; else el.insertBefore(n, ref);
+  });
+  old.forEach((n) => n.remove());
+}
+const toEnd = (el) => { if (el) { el.scrollTop = el.scrollHeight; el._prog = el.scrollTop; } };   // _prog: this scroll was ours, not the user's
+// photos get their real height only once decoded: whenever one changes size, stay at the bottom if that's where you were
+let imgRO = null; try { imgRO = new ResizeObserver(() => { if (chat && chat.atBottom) toEnd($('msgs')); }); } catch (e) {}
 function renderMsgs() {
   const el = $('msgs'); if (!el || !chat) return;
   if (chat.early) for (const [id, m] of chat.early) if (chat.list.some((x) => x.id === id) || Date.now() - m.at > 60000) chat.early.delete(id);
   const L = chat.early && chat.early.size ? chat.list.concat([...chat.early.values()]) : chat.list;
-  const fromBottom = el.scrollHeight - el.scrollTop - el.clientHeight, stick = fromBottom < 120 || chat.toBottom || !el.firstChild;
-  let h = chat.more ? '<div class="older">Scroll up for earlier messages</div>' : '';
+  const stick = chat.atBottom !== false || chat.toBottom; let anchor = null;
+  if (!stick) { const top = el.getBoundingClientRect().top; for (const n of el.children) { const r = n.getBoundingClientRect(); if (r.bottom > top + 1 && n.dataset.k && n.dataset.k.startsWith('m-')) { anchor = { k: n.dataset.k, off: r.top - top }; break; } } }
+  const B = []; if (chat.more) B.push({ k: 'older', h: '<div class="older">Scroll up for earlier messages</div>' });
   L.forEach((m, i) => {
     const prev = L[i - 1], next = L[i + 1], t = ms(m.at), mine = m.from === me.uid;
-    if (!prev || t - ms(prev.at) > 15 * 6e4) { const d = new Date(t); h += `<div class="stamp"><b>${esc(when(t) === d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) ? 'Today' : when(t))}</b> ${esc(d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</div>`; }
+    if (!prev || t - ms(prev.at) > 15 * 6e4) { const d = new Date(t); B.push({ k: 'st-' + m.id, h: `<div class="stamp"><b>${esc(when(t) === d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) ? 'Today' : when(t))}</b> ${esc(d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</div>` }); }
     const startRun = !prev || prev.from !== m.from || t - ms(prev.at) > 15 * 6e4, endRun = !next || next.from !== m.from || ms(next.at) - t > 15 * 6e4;
-    if (chat.kind === 'grp' && !mine && startRun) h += `<div class="sender">${esc(nameOf(m.from))}</div>`;
-    const counts = {}; Object.entries(m.reacts || {}).forEach(([u, e]) => { if (TAPS.includes(e) || e) (counts[e] = counts[e] || 0, counts[e]++); });
+    if (chat.kind === 'grp' && !mine && startRun) B.push({ k: 'sn-' + m.id, h: `<div class="sender">${esc(nameOf(m.from))}</div>` });
+    const counts = {}; Object.entries(m.reacts || {}).forEach(([u, e]) => { if (e) counts[e] = (counts[e] || 0) + 1; });
     const tb = Object.keys(counts).length ? `<span class="tb">${Object.keys(counts).slice(0, 3).map(esc).join('')}</span>` : '';
     const img = okImg(m.img), text = m.text || '';
-    const body = img ? `<div class="b pic" data-m="${esc(m.id)}">${tb}<img alt="Photo" src="${img}" loading="lazy">${text ? `<div class="cap">${linkify(text)}</div>` : ''}</div>`
+    const body = img ? `<div class="b pic" data-m="${esc(m.id)}">${tb}<img alt="Photo" src="${img}" decoding="async">${text ? `<div class="cap">${linkify(text)}</div>` : ''}</div>`
       : `<div class="b ${emojiOnly(text) ? 'big' : ''}" data-m="${esc(m.id)}">${tb}${linkify(text)}</div>`;
-    h += `<div class="ln ${mine ? 'me' : ''} ${endRun ? 'tail' : ''} ${startRun ? 'gap' : ''} ${tb ? 'hasr' : ''}">${!mine && chat.kind === 'grp' ? av(known.get(m.from), 'sm') : ''}${body}</div>`;
-    if (m.edited) h += `<div class="ed">Edited</div>`;
+    B.push({ k: 'm-' + m.id, h: `<div class="ln ${mine ? 'me' : ''} ${endRun ? 'tail' : ''} ${startRun ? 'gap' : ''} ${tb ? 'hasr' : ''}">${!mine && chat.kind === 'grp' ? av(known.get(m.from), 'sm') : ''}${body}</div>` });
+    if (m.edited) B.push({ k: 'ed-' + m.id, h: '<div class="ed">Edited</div>' });
   });
+  if (!L.length) B.push({ k: 'empty', h: '<div class="empty">No messages yet. Say hi!</div>' });
   const lastMine = [...L].reverse().find((m) => m.from === me.uid);
-  if (lastMine && L[L.length - 1] === lastMine) h += `<div class="rcpt">Delivered</div>`;
-  h += '<div id="typw"></div>';
-  el.innerHTML = h || '<div class="empty">No messages yet. Say hi!</div>';
-  if (stick) el.scrollTop = el.scrollHeight; else el.scrollTop = el.scrollHeight - el.clientHeight - fromBottom;
+  if (lastMine && L[L.length - 1] === lastMine) B.push({ k: 'rcpt', h: '<div class="rcpt">Delivered</div>' });
+  B.push({ k: 'typw', h: '<div id="typw"></div>' });
+  patchMsgs(el, B);
+  if (imgRO) el.querySelectorAll('img:not([data-ro])').forEach((i) => { i.dataset.ro = '1'; imgRO.observe(i); });
+  if (stick) { toEnd(el); chat.atBottom = true; [60, 250, 700].forEach((t) => setTimeout(() => { if (chat && chat.atBottom && $('msgs') === el) toEnd(el); }, t)); }
+  else if (anchor) { const n = el.querySelector('[data-k="' + CSS.escape(anchor.k) + '"]'); if (n) { el.scrollTop += n.getBoundingClientRect().top - el.getBoundingClientRect().top - anchor.off; el._prog = el.scrollTop; } }
   chat.toBottom = false; chat.loading = false; paintTyping();
 }
 // long-press (touch), right-click or double-click a bubble: Tapbacks + menu
@@ -339,7 +375,13 @@ function wireBubbles(el) {
   el.addEventListener('contextmenu', (e) => { const b = target(e); if (b) { e.preventDefault(); menuFor(b); } });
   el.addEventListener('dblclick', (e) => { const b = target(e); if (b) { e.preventDefault(); menuFor(b); } });
   el.addEventListener('click', (e) => { if (e.target.matches('.b.pic img')) { const d = document.createElement('div'); d.className = 'lbx'; d.innerHTML = '<img alt="">'; d.firstChild.src = e.target.src; d.onclick = () => d.remove(); document.body.appendChild(d); } });
-  el.addEventListener('scroll', () => { if (chat && chat.more && !chat.loading && el.scrollTop < 80) { chat.loading = true; chat.lim += 60; listen(); } });
+  el.addEventListener('scroll', () => {
+    if (!chat) return; if (el._prog !== undefined && Math.abs(el.scrollTop - el._prog) < 2) return; el._prog = undefined;
+    chat.atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    if (chat.more && !chat.loading && el.scrollTop < 80) { chat.loading = true; chat.lim += 60; listen(); }
+  }, { passive: true });
+  el.addEventListener('load', () => { if (chat && chat.atBottom) toEnd(el); }, true);   // a photo finished loading
+  try { new ResizeObserver(() => { if (chat && chat.atBottom) toEnd(el); }).observe(el); } catch (e) {}
 }
 function menuFor(b) {
   const m = chat.list.find((x) => x.id === b.dataset.m); if (!m) return; const mine = m.from === me.uid, cur = (m.reacts || {})[me.uid];
@@ -367,7 +409,7 @@ function paintTyping() {
   const w = $('typw'); if (!w || !chat) return; const now = Date.now(), last = {}; chat.list.concat(chat.early ? [...chat.early.values()] : []).forEach((m) => { last[m.from] = Math.max(last[m.from] || 0, ms(m.at)); });
   const on = chat.typers.some((t) => now - t.at < 8000 && !(last[t.uid] > t.at));
   const was = !!w.firstChild; w.innerHTML = on ? `<div class="ln typing tail gap">${chat.kind === 'grp' ? '<div class="av sm"></div>' : ''}<div class="b"><i></i><i></i><i></i></div></div>` : '';
-  if (on && !was) { const el = $('msgs'); if (el.scrollHeight - el.scrollTop - el.clientHeight < 140) el.scrollTop = el.scrollHeight; }
+  if (on && !was && chat.atBottom !== false) toEnd($('msgs'));
 }
 
 /* ---------- composing ---------- */
@@ -393,7 +435,8 @@ async function shrink(file) {
 }
 async function send() {
   const tx = $('tx'), text = tx.value.trim(), img = chat.img, ch = chat; if (!text && !img) return;
-  tx.value = ''; drafts.delete(ch.id); ch.img = null; paintAtt(); tx.oninput(); drafts.delete(ch.id); stopTyping(); ch.toBottom = true;
+  tx.value = ''; drafts.delete(ch.id); ch.img = null; paintAtt(); tx.oninput(); drafts.delete(ch.id); stopTyping(); ch.toBottom = true; ch.atBottom = true;
+  { const el = $('msgs'); if (el) toEnd(el); }
   const msg = { from: me.uid, text, at: serverTimestamp() }; if (img) msg.img = img; const last = (text || '📷 Photo').slice(0, 120);
   const mref = doc(collection(db, ...ch.path));
   relay.post(ch.path.slice(0, -1).join('/'), 'msg', { id: mref.id, msg: { text, photo: !!img } });
@@ -424,6 +467,65 @@ function openNew() {
   }, 250); };
 }
 
+/* ---------- settings: appearance + notifications ---------- */
+const pref = (k, v) => { try { if (v === undefined) return localStorage.getItem('cm.' + k); localStorage.setItem('cm.' + k, v); } catch (e) {} return null; };
+function applyTheme() { const t = pref('theme') || 'auto'; if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t); }
+applyTheme();
+const canNotify = () => 'Notification' in window;
+const notifyOn = () => canNotify() && Notification.permission === 'granted' && pref('notify') !== 'off';
+let swReg = null;
+function swReady() {
+  if (swReg || !('serviceWorker' in navigator)) return Promise.resolve(swReg);
+  return navigator.serviceWorker.register('/apps/coppermessage-sw.js', { scope: '/apps/coppermessage' }).then((r) => (swReg = r)).catch(() => null);
+}
+async function askNotify() {
+  if (!canNotify()) { toast('This browser can’t show notifications. On iPad/iPhone, add CopperMessage to your Home Screen first.'); return false; }
+  let p = Notification.permission; if (p === 'default') { try { p = await Notification.requestPermission(); } catch (e) {} }
+  if (p === 'granted') { pref('notify', 'on'); swReady(); return true; }
+  toast(p === 'denied' ? 'Notifications are blocked. Turn them on for this site in Settings.' : 'Notifications are off.'); return false;
+}
+// a banner for a message that arrived while you're not looking at that chat
+async function banner(title, body, tag) {
+  if (!notifyOn() || (!document.hidden && chat && chat.id === tag)) return;
+  const opts = { body: String(body || '').slice(0, 180), tag, renotify: true, icon: '/images/coppermessage/icon-192.png', data: { chat: tag } };
+  try { const r = await swReady(); if (r) return r.showNotification(title, opts); } catch (e) {}
+  try { const n = new Notification(title, opts); n.onclick = () => { focus(); openChat(tag); n.close(); }; } catch (e) {}
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.chat && me) openChat(e.data.chat); });
+const seenAt = new Map();
+function notifyNew() {
+  for (const c of convs()) {
+    const t = ms(c.d.lastAt), prev = seenAt.get(c.id); seenAt.set(c.id, t);
+    if (prev === undefined || t <= prev || c.d.lastFrom === me.uid || !c.d.lastText) continue;
+    getUser(c.d.lastFrom).then((u) => banner(c.kind === 'grp' ? c.d.name : u.name, c.kind === 'grp' ? u.name + ': ' + c.d.lastText : c.d.lastText, c.id));
+  }
+}
+// first time the app opens: ask, with an OK button (the permission prompt has to come from a tap)
+function notifyPrompt() {
+  if (!canNotify() || Notification.permission !== 'default' || pref('asked')) return;
+  const ov = document.createElement('div'); ov.className = 'ov sheet';
+  ov.innerHTML = `<div class="card"><div class="logo" style="width:64px;height:64px;margin:0 auto 10px;border-radius:16px">${SVG.bubble}</div><h3>Turn on notifications?</h3><p>Press <b>OK</b> to get a notification when someone messages you, then choose <b>Allow</b>.</p><button class="go" id="nok">OK</button><button class="alt" id="nno">Not now</button></div>`;
+  document.body.appendChild(ov);
+  $('nok').onclick = async () => { pref('asked', '1'); ov.remove(); await askNotify(); };
+  $('nno').onclick = () => { pref('asked', '1'); ov.remove(); };
+}
+function openSettings() {
+  const ov = document.createElement('div'); ov.className = 'ov sheet';
+  const t = pref('theme') || 'auto', perm = canNotify() ? Notification.permission : 'none';
+  ov.innerHTML = `<div class="card set"><div class="sethd"><h3>Settings</h3><button class="alt" id="sx">Done</button></div>
+    <div class="me">${av(prof, 'md')}<div><b>${esc(prof.name)}</b><span>@${esc(prof.handle)}</span></div></div>
+    <div class="grp"><div class="lbl">Notifications</div>
+      <label class="opt">Send notifications<span class="sw ${notifyOn() ? 'on' : ''}" id="snf"></span></label>
+      <p class="hint">${perm === 'none' ? 'Not available here. On iPad/iPhone, add CopperMessage to your Home Screen.' : perm === 'denied' ? 'Blocked for this site. Allow it in your browser or device settings.' : 'A banner when someone messages you and you’re not in that chat.'}</p></div>
+    <div class="grp"><div class="lbl">Appearance</div><div class="seg" id="sth">${[['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(([k, n]) => `<button data-t="${k}" class="${t === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+    <button class="out" id="sso">Sign Out</button></div>`;
+  document.body.appendChild(ov);
+  const close = () => ov.remove(); $('sx').onclick = close; ov.onclick = (e) => { if (e.target === ov) close(); };
+  $('snf').onclick = async () => { const el = $('snf'); if (el.classList.contains('on')) { pref('notify', 'off'); el.classList.remove('on'); } else if (await askNotify()) el.classList.add('on'); };
+  $('sth').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; pref('theme', b.dataset.t); applyTheme(); [...$('sth').children].forEach((x) => x.classList.toggle('on', x === b)); };
+  $('sso').onclick = () => { if (confirm('Sign out of CopperMessage?')) { close(); signOut(auth); } };
+}
+
 /* ---------- online status (shared with CopperChat) ---------- */
 function beat(on) { if (me && prof) setDoc(doc(db, 'cc_presence', me.uid), { at: serverTimestamp(), on }).catch(() => {}); }
 setInterval(() => { if (!document.hidden) beat(true); }, 90000);
@@ -437,9 +539,10 @@ onAuthStateChanged(auth, (u) => {
   subs.top.push(onSnapshot(doc(db, 'cc_users', u.uid), (s) => {
     if (!s.exists()) { prof = null; renderHandle(); return; }
     const first = !prof; prof = { uid: u.uid, ...s.data() }; if (!first) return;
-    renderShell(); beat(true);
-    subs.top.push(onSnapshot(query(collection(db, 'cc_dms'), where('members', 'array-contains', u.uid)), (q) => { S.dms = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); soonList(); relayRooms(); if (chat) markRead(); }, fail));
-    subs.top.push(onSnapshot(query(collection(db, 'cc_groups'), where('members', 'array-contains', u.uid)), (q) => { S.groups = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); soonList(); relayRooms(); }, fail));
+    renderShell(); beat(true); setTimeout(notifyPrompt, 600); if (notifyOn()) swReady();
+    { const h = /^#chat=(.+)$/.exec(location.hash); if (h) { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => openChat(decodeURIComponent(h[1])), 800); } }
+    subs.top.push(onSnapshot(query(collection(db, 'cc_dms'), where('members', 'array-contains', u.uid)), (q) => { S.dms = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); soonList(); relayRooms(); notifyNew(); if (chat) markRead(); }, fail));
+    subs.top.push(onSnapshot(query(collection(db, 'cc_groups'), where('members', 'array-contains', u.uid)), (q) => { S.groups = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); soonList(); relayRooms(); notifyNew(); }, fail));
     subs.top.push(onSnapshot(collection(db, 'cc_users', u.uid, 'reads'), (q) => { S.reads = Object.fromEntries(q.docs.map((d) => [d.id, ms(d.data().at)])); soonList(); }, () => {}));
   }, fail));
 });
