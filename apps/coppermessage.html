@@ -223,14 +223,47 @@ input,textarea{font:inherit;color:var(--t1)}
 <!-- the game engines load from jsDelivr (no traffic on Herb's server); this server's copy is the backup -->
 <script src="https://cdn.jsdelivr.net/gh/copperbatish/Herb@main/apps/cm-games.js?v=g8"></script>
 <script>/* jsDelivr can hand out an old copy for a while: if it isn't this version, use Herb's own copy */ (window.CMGames && CMGames.V === 'g8') || document.write('<script src="/apps/cm-games.js?v=g8"><\/script>')</script>
+<script>
+/* Start-up guard. Plain code that runs before the app, so it still works when a piece of the app (e.g. Firebase from Google) fails to
+   download, or when sign-in never answers because iPad browser storage locked up. The app calls __appUp() once it has started; if that
+   hasn't happened after 9 s, or a script failed to load, the page reloads itself (twice at most), then offers Try Again. */
+(function () {
+  var K = 'boot.tries.' + location.pathname, tries = 0; try { tries = +(sessionStorage.getItem(K) || 0); } catch (e) {}
+  var done = false;
+  window.__appUp = function () {
+    if (done) return; done = true; try { sessionStorage.removeItem(K); } catch (e) {}
+    if (/[?&]r=/.test(location.search)) { var u = new URL(location.href); u.searchParams.delete('r'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+  };
+  function show() {
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#000;color:#fff;font:16px -apple-system,system-ui,sans-serif;text-align:center';
+    d.innerHTML = '<div style="max-width:320px"><div style="font-size:20px;font-weight:700;margin-bottom:8px">Couldn’t connect</div><div style="color:#9a9aa0;font-size:14px;line-height:1.45;margin-bottom:18px">The network didn’t answer. Check your Wi-Fi, then try again.</div><button style="border:0;border-radius:12px;padding:12px 26px;background:#0a84ff;color:#fff;font:inherit;font-weight:600">Try Again</button></div>';
+    d.querySelector('button').onclick = function () { try { sessionStorage.removeItem(K); } catch (e) {} retry(true); };
+    (document.body || document.documentElement).appendChild(d);
+  }
+  function retry(force) {
+    if (done) return;
+    if (!force && tries >= 2) { if (document.body) show(); else addEventListener('DOMContentLoaded', show); return; }
+    // the app's code ran but sign-in never answered: next time keep the sign-in in simpler storage
+    if (window.__modLoaded && !window.__authSeen) { try { localStorage.setItem('cc.authls', String(Date.now())); } catch (e) {} }
+    try { sessionStorage.setItem(K, String(force ? 1 : tries + 1)); } catch (e) {}
+    var u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36)); location.replace(u.toString());
+  }
+  setTimeout(function () { retry(false); }, 9000);
+  addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT') setTimeout(function () { retry(false); }, 600); }, true);
+})();
+</script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limit, startAt, endAt, serverTimestamp, writeBatch } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
+import { getAuth, initializeAuth, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
 
 // the same Firebase project and data as CopperChat: same accounts, same conversations (cc_dms / cc_groups)
 const app = initializeApp({ apiKey: 'AIzaSyB05wOLEOkrp7FEqbS_ryvby1kBMfD9WNA', authDomain: 'copperchat-4cb91.firebaseapp.com', projectId: 'copperchat-4cb91', appId: '1:1045463824701:web:6c40cf5167c05bb1a56d54' });
-const auth = getAuth(app);
+// sign-in normally lives in the iPad's browser database; if that locked up before (the start-up guard sets this), use simpler storage for 30 days
+const authLS = (() => { try { return Date.now() - (+localStorage.getItem('cc.authls') || 0) < 30 * 864e5; } catch (e) { return false; } })();
+let auth; try { auth = authLS ? initializeAuth(app, { persistence: [browserLocalPersistence] }) : getAuth(app); } catch (e) { auth = getAuth(app); }
+window.__modLoaded = true;
 // The saved copy on the device makes chats open instantly, but iPad browser storage sometimes locks up and Firestore then never answers.
 // If that happened here recently (the start-up watchdog below sets the flag), load straight from the network instead for a week.
 const MEMK = 'cc.memcache', memOnly = (() => { try { const t = +localStorage.getItem(MEMK) || 0; return Date.now() - t < 7 * 864e5; } catch (e) { return false; } })();
@@ -875,6 +908,7 @@ let authSeen = false;
 setTimeout(() => { if (authSeen) return; const m = $('ldm'); if (!m) return; m.innerHTML = 'Still connecting… your network may be slow.<br><button class="alt" onclick="location.reload()" style="margin-top:8px">Try Again</button>'; }, 10000);
 onAuthStateChanged(auth, (u) => {
   authSeen = true;
+  window.__authSeen = true; window.__appUp && window.__appUp();
   subs.top.forEach((x) => x()); subs.top = []; leaveChat(); me = u; prof = null; S.dms = []; S.groups = []; S.reads = {};
   if (!u) { relay.stop(); return renderAuth('in'); }
   watchdog.start();
