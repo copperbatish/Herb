@@ -42,7 +42,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font:14px/1.45 sy
 <script>
 (function () {
   var q = new URLSearchParams(location.search), u = q.get('u'), g = q.get('g'), a = q.get('a'), f = document.getElementById('f');
-  var PAGES = { homestore: '/apps/homestore.html', coppermessage: '/apps/coppermessage.html', bubbles: '/apps/coppermessage.html', gfn: '/apps/cloud.html?site=geforcenow', xbox: '/apps/cloud.html?site=xbox' };   // Herb pages that can be home-screen apps
+  var PAGES = { homestore: '/apps/homestore.html',   // homestore: only App Store icons added before it installed itself directly
+                coppermessage: '/apps/coppermessage.html', bubbles: '/apps/coppermessage.html', gfn: '/apps/cloud.html?site=geforcenow', xbox: '/apps/cloud.html?site=xbox' };   // Herb pages that can be home-screen apps
   var standalone = false; try { standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch (e) {}
   var cl = /^[a-z]{2,20}$/.test(q.get('clone') || '') ? '&clone=' + q.get('clone') : '';   // a plant clone's shortcut keeps its look
   if (u && /^https?:\/\//i.test(u)) f.src = '/apps/browser.html?bare=1' + cl + '&url=' + encodeURIComponent(u);   // just the site, full screen, like a real app

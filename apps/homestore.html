@@ -3,6 +3,23 @@
 <title>App Store</title>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="App Store">
 <link rel="manifest" href="/apps/homestore.manifest.json"><link rel="apple-touch-icon" href="/images/cloud/appstore-180.png"><link rel="icon" href="/images/cloud/appstore-192.png">
+<script>
+// Installed straight from Herb (Add to Home Screen): a name chosen in the GET sheet rides in ?n=, a photo arrives once in #i= and is kept on
+// this device. Without either, the App Store's own name and icon (the uploaded appstore-*.png) are used.
+(function () {
+  var q = new URLSearchParams(location.search), n = (q.get('n') || '').trim().slice(0, 40), icon = null, K = 'as.homeicon';
+  var m = /^#i=(.+)$/.exec(location.hash);
+  if (m) { icon = decodeURIComponent(m[1]); if (!/^data:image\/(png|jpeg|webp);base64,/.test(icon)) icon = null; try { if (icon) localStorage.setItem(K, icon); else localStorage.removeItem(K); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); }
+  else { try { icon = localStorage.getItem(K); } catch (e) {} }
+  if (!n && !icon) return;
+  var set = function (sel, attr, v) { var e = document.querySelector(sel); if (e) e.setAttribute(attr, v); };
+  if (n) { document.title = n; set('meta[name="apple-mobile-web-app-title"]', 'content', n); }
+  if (icon) { set('link[rel="apple-touch-icon"]', 'href', icon); set('link[rel="icon"]', 'href', icon); }
+  var o = location.origin, man = { name: n || 'App Store', short_name: n || 'App Store', start_url: o + '/apps/homestore.html' + (n ? '?n=' + encodeURIComponent(n) : ''), scope: o + '/apps/', display: 'standalone', background_color: '#000000', theme_color: '#f2f2f7',
+    icons: icon ? [{ src: icon, sizes: '180x180', type: 'image/png' }] : [{ src: o + '/images/cloud/appstore-192.png', sizes: '192x192', type: 'image/png' }, { src: o + '/images/cloud/appstore-512.png', sizes: '512x512', type: 'image/png' }] };
+  set('link[rel="manifest"]', 'href', 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man)));
+})();
+</script>
 
 <style>
 :root{--as-bg:#f2f2f7;--as-card:#fff;--as-t1:#000;--as-t2:#8a8a8e;--as-line:rgba(60,60,67,.14);--as-blue:#0a7aff;--as-pill:#eef0f5;--as-sh:0 8px 28px rgba(0,0,0,.12);--as-tabbg:rgba(249,249,249,.94)}

@@ -73,7 +73,7 @@ function card(a,o){
   c.innerHTML=(o.img?'<img class="cimg" alt="" width="52" height="52" style="width:52px;height:52px;border-radius:12px;flex:none;object-fit:cover" src="'+(window.HerbConfig&&HerbConfig.asset?HerbConfig.asset(o.img):o.img)+'">':HerbIcons.tile(o.icon||'apps',52))+'<div class="tx"><b>'+esc(a.title)+'</b><span class="tag">'+esc(o.tag)+(o.by?'<span class="by">by '+esc(o.by)+'</span>':'')+'</span><p>'+esc(a.desc||'')+'</p><div class="row"></div></div>';
   var r=c.querySelector('.row');
   if(o.shortcut){var hb=document.createElement('button');hb.className='btn primary';hb.textContent='Add to Home Screen';
-    hb.onclick=function(){if(window.HerbShortcut)HerbShortcut.open({kind:'page',page:'homestore',name:'App Store',icon:(window.HerbConfig&&HerbConfig.asset?HerbConfig.asset('/images/cloud/appstore-512.png'):'/images/cloud/appstore-512.png'),sub:'Put Herb\u2019s App Store on your Home Screen. Pick a photo for its icon or keep this one.'})};
+    hb.onclick=function(){if(window.HerbShortcut)HerbShortcut.open({kind:'direct',path:'/apps/homestore.html',name:'App Store',icon:(window.HerbConfig&&HerbConfig.asset?HerbConfig.asset('/images/cloud/appstore-512.png'):'/images/cloud/appstore-512.png'),sub:'Put Herb\u2019s App Store on your Home Screen. Pick a photo for its icon or keep this one.'})};
     r.appendChild(hb);return c}
   var b=document.createElement('button');b.className='btn'+(on?' ghost':' primary');b.textContent=on?'Uninstall':'Install';
   b.onclick=function(){on?P.uninstall(id):P.install(id,o.meta);draw()};r.appendChild(b);
