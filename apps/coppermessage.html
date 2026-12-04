@@ -26,6 +26,7 @@
   set('link[rel="manifest"]', 'href', 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man)));
 })();
 </script>
+<script src="/js/install-only.js"></script>
 <style>
 /* CopperMessage: a chat app in the style of a phone messaging app. Uses CopperChat accounts and CopperChat's conversations. */
 :root{--bg:#fff;--side:#f2f2f7;--line:rgba(60,60,67,.16);--t1:#000;--t2:#8a8a8e;--in:#e9e9eb;--intx:#000;--out:#1a8cff;--out2:#0a7aff;--outtx:#fff;--blue:#0a7aff;--field:#fff;--fieldbd:#d1d1d6;--hdr:rgba(249,249,249,.88);--vh:100dvh}
@@ -228,6 +229,7 @@ input,textarea{font:inherit;color:var(--t1)}
    download, or when sign-in never answers because iPad browser storage locked up. The app calls __appUp() once it has started; if that
    hasn't happened after 9 s, or a script failed to load, the page reloads itself (twice at most), then offers Try Again. */
 (function () {
+  if (window.__installOnly) return;
   var K = 'boot.tries.' + location.pathname, tries = 0; try { tries = +(sessionStorage.getItem(K) || 0); } catch (e) {}
   var done = false;
   window.__appUp = function () {
@@ -254,6 +256,7 @@ input,textarea{font:inherit;color:var(--t1)}
 })();
 </script>
 <script type="module">
+if (window.__installOnly) throw new Error('Messages runs from the Home Screen only');   // install steps are shown instead
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limit, startAt, endAt, serverTimestamp, writeBatch } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
 import { getAuth, initializeAuth, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';

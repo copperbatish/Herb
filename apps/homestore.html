@@ -20,6 +20,7 @@
   set('link[rel="manifest"]', 'href', 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man)));
 })();
 </script>
+<script src="/js/install-only.js"></script>
 
 <style>
 :root{--as-bg:#f2f2f7;--as-card:#fff;--as-t1:#000;--as-t2:#8a8a8e;--as-line:rgba(60,60,67,.14);--as-blue:#0a7aff;--as-pill:#eef0f5;--as-sh:0 8px 28px rgba(0,0,0,.12);--as-tabbg:rgba(249,249,249,.94)}
@@ -110,6 +111,7 @@ h1,h2,.app b,.sh h2{color:var(--as-t1)!important}.fc h3,.fc .foot b{color:#fff!i
 <script src="/js/wisp-config.js"></script><script src="/js/proxy-init.js"></script><script src="/js/shortcut.js"></script>
 <script>
 (function () {
+  if (window.__installOnly) return;   // not installed: only the install steps are shown
   // The catalogue. tab: which tab it shows in. kind 'site' (default) = opens through the proxy; 'page' = a Herb page; 'game' = a Herb game; 'direct' = its own app.
   var SECTIONS = [
     { title: 'Must-Have Apps', note: 'Start here', tab: 'apps', apps: [

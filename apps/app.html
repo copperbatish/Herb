@@ -22,6 +22,7 @@
   add('link', { rel: 'manifest', href: 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man)) });
 })();
 </script>
+<script src="/js/install-only.js"></script>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;font:14px/1.45 system-ui,-apple-system,sans-serif;color:#e9f1ec}
 #f{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000}
@@ -41,6 +42,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font:14px/1.45 sy
 <div id="err"></div>
 <script>
 (function () {
+  if (window.__installOnly) return;   // not installed: only the install steps are shown, the site or game never loads
   var q = new URLSearchParams(location.search), u = q.get('u'), g = q.get('g'), a = q.get('a'), f = document.getElementById('f');
   var PAGES = { homestore: '/apps/homestore.html',   // homestore: only App Store icons added before it installed itself directly
                 coppermessage: '/apps/coppermessage.html', bubbles: '/apps/coppermessage.html', gfn: '/apps/cloud.html?site=geforcenow', xbox: '/apps/cloud.html?site=xbox' };   // Herb pages that can be home-screen apps
