@@ -10,6 +10,7 @@
     { id: 'games', title: 'Games', icon: 'games', src: '/apps/launcher.html?type=games', w: 920, h: 640 },
     { id: 'ai', title: 'Herb AI', icon: 'ai', src: '/apps/ai.html', w: 860, h: 660 },
     { id: 'store', title: 'Herb App Store', icon: 'store', src: '/apps/store.html', w: 900, h: 640 },
+    { id: 'cloak', title: 'Video Cloak', icon: 'movies', src: '/apps/cloak.html', w: 640, h: 760 },
     { id: 'settings', title: 'Settings', icon: 'settings', src: '/apps/settings.html', w: 860, h: 600 },
   ];
   if (window.HERB_CLONE && HERB_CLONE.apps) APPS = APPS.filter(function (a) { return HERB_CLONE.apps.indexOf(a.id) >= 0; });   // clones: proxy basics only
@@ -568,6 +569,7 @@
 
   // ---------- public API ----------
   window.HerbDesktop = {
+    saveSession: function () { try { saveSession(); } catch (e) {} },
     open: open, close: close, apps: APPS, cloak: cloak,
     // apps that only some people may see (e.g. Admin) are added/removed at runtime
     addApp: function (a) { if (byId[a.id]) return; APPS.push(a); byId[a.id] = a; addTb(a); addSm(a); addIc(a); layoutIcons(); drawSide(); drawDock(); },

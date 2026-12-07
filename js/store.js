@@ -2,8 +2,6 @@
 // Herb settings ("installed"), so it syncs with the account like every other setting.
 (function () {
   var CATALOG = [
-    { id: 'cloak', title: 'Video Cloak', icon: 'movies', src: '/apps/cloak.html', w: 640, h: 760, tag: 'TV',
-      desc: 'Mirroring your screen to a TV? The TV plays a video you choose instead, and you keep using Herb.' },
     { id: 'minigames', title: 'Minigames', icon: 'games', src: '/apps/minigames.html', w: 820, h: 760, tag: 'Games', unreleased: true,
       desc: 'Chess, checkers, 8 Ball, tic-tac-toe and four in a row for two players on one device.' },
     { id: 'shows', title: 'Shows', icon: 'shows', src: '/apps/shows.html', w: 1100, h: 720, tag: 'Streaming',

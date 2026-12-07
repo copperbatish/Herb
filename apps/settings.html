@@ -106,6 +106,9 @@ nav button{font-weight:500}nav button.on{background:rgba(var(--accent-rgb),.1)!i
  </section>
  <section id="s-browser"><h1>Browser</h1><p class="sub">Defaults for the Web Browser app.</p>
   <div class="card"><div class="row"><div><div class="t">Search engine</div><div class="d">Used when you type something that isn’t a URL.</div></div><div class="ctl"><select id="engine"></select></div></div></div></section>
+ <section id="s-tv"><h1>TV</h1><p class="sub">Casting or mirroring to a TV.</p>
+  <div class="card"><div class="row"><div><div class="t">🫥 Video Cloak</div><div class="d">When you cast or mirror to a TV (AirPlay, Chromecast and more), the TV plays a video you choose while you keep using Herb.</div></div><button class="btn" id="vcopen">Open</button></div></div>
+  <p class="sub" style="margin-top:14px;text-align:center">Part of the Cardboard series</p></section>
  <section id="s-privacy"><h1>Privacy</h1><p class="sub">Cloaking and panic button.</p>
   <div class="card"><div class="row"><div><div class="t">about:blank cloak</div><div class="d">Opens Herb inside an about:blank tab and sends this tab elsewhere.</div></div><button class="btn" id="cloak">Launch</button></div>
    <div class="row"><div><div class="t">Launch in about:blank</div><div class="d">Every time Herb opens, the first click moves it into an about:blank tab and sends this tab to the panic URL. Allow popups for Herb.</div></div><button class="sw" data-k="autoBlank"></button></div>
@@ -132,7 +135,7 @@ nav button{font-weight:500}nav button.on{background:rgba(var(--accent-rgb),.1)!i
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)}, S=HerbSettings, I=HerbIcons.glyph;
-var SECTIONS=[['interface','Interface','ui'],['appearance','Appearance','appearance'],['desktop','Desktop','apps'],['taskbar','Taskbar','settings'],['proxy','Proxy','proxy'],['browser','Browser','browser'],['privacy','Privacy','shield'],['faq','Help & FAQ','search'],['about','About','info']];
+var SECTIONS=[['interface','Interface','ui'],['appearance','Appearance','appearance'],['desktop','Desktop','apps'],['taskbar','Taskbar','settings'],['proxy','Proxy','proxy'],['browser','Browser','browser'],['tv','TV','movies'],['privacy','Privacy','shield'],['faq','Help & FAQ','search'],['about','About','info']];
 if(window.HERB_CLONE)SECTIONS=SECTIONS.filter(function(x){return['interface','desktop','taskbar'].indexOf(x[0])<0});   // clones: no layout/desktop/taskbar pages (left in the page, just not reachable)
 SECTIONS.forEach(function(s){var b=document.createElement('button');b.dataset.s=s[0];b.innerHTML=I(s[2],18)+s[1];b.onclick=function(){show(s[0])};$('nav').appendChild(b)});
 function show(id){document.querySelectorAll('section').forEach(function(e){e.classList.toggle('on',e.id==='s-'+id)});document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.s===id)})}
@@ -162,6 +165,7 @@ function wallGal(){var g=$('wallgal');if(!g||!window.HerbWalls)return;var cur=S.
   b.innerHTML='<span style="position:absolute;left:0;right:0;bottom:0;padding:3px 6px;font-size:11px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.6));text-align:left">'+w.name+'</span>';
   b.onclick=function(){S.set('wallPreset',w.id);S.set('wallMode','gallery');seg('wallmode','wallMode',[['theme','Theme'],['aurora','Aurora'],['gallery','Gallery'],['color','Color'],['image','Image']]);wallRows();wallGal()};g.appendChild(b)})}
 wallGal();
+$('vcopen').onclick=function(){var C=null;try{C=window.top.HerbCloak}catch(e){}if(C)C.openSettings();else location.href='/apps/cloak.html'};
 $('wallcolor').value=S.get('wallColor');$('wallcolor').oninput=function(){S.set('wallColor',this.value)};
 $('wallpick').onclick=function(){$('wallfile').click()};
 $('wallfile').onchange=function(){var f=this.files[0];if(!f)return;
