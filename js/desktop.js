@@ -10,7 +10,7 @@
     { id: 'games', title: 'Games', icon: 'games', src: '/apps/launcher.html?type=games', w: 920, h: 640 },
     { id: 'ai', title: 'Herb AI', icon: 'ai', src: '/apps/ai.html', w: 860, h: 660 },
     { id: 'store', title: 'Herb App Store', icon: 'store', src: '/apps/store.html', w: 900, h: 640 },
-    { id: 'cloak', title: 'Video Cloak', icon: 'movies', src: '/apps/cloak.html', w: 640, h: 760 },
+    { id: 'cloak', title: 'Video Cloak', icon: 'cloak', src: '/apps/cloak.html', w: 640, h: 760 },
     { id: 'settings', title: 'Settings', icon: 'settings', src: '/apps/settings.html', w: 860, h: 600 },
   ];
   if (window.HERB_CLONE && HERB_CLONE.apps) APPS = APPS.filter(function (a) { return HERB_CLONE.apps.indexOf(a.id) >= 0; });   // clones: proxy basics only

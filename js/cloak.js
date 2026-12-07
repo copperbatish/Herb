@@ -16,7 +16,28 @@
              probing: false, can: { airplay: false, remote: false, cast: false } },
       listeners = [], log = [], v = null, pill = null, blobUrl = null, probeT = 0, cast = null;
   var IS_BLOB = function () { return /^blob:/.test(st.src); };
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ src: IS_BLOB() ? '' : st.src, name: IS_BLOB() ? '' : st.name, auto: st.auto, repeat: st.repeat, method: st.method, list: st.list.filter(function (x) { return !/^blob:/.test(x.src); }), startAt: st.startAt, volume: st.volume })); } catch (e) {} }
+  // videos picked from this device are kept in the browser's storage (IndexedDB), so they are still there next time, like staying signed in
+  function keep(x) { return x.file ? { src: 'idb:' + x.file, name: x.name, file: x.file } : /^blob:/.test(x.src) ? null : x; }
+  function save() { try { var cur = st.list.filter(function (x) { return x.src === st.src; })[0], cs = cur && cur.file ? 'idb:' + cur.file : IS_BLOB() ? '' : st.src;
+    localStorage.setItem(KEY, JSON.stringify({ src: cs, name: cs ? st.name : '', auto: st.auto, repeat: st.repeat, method: st.method, list: st.list.map(keep).filter(Boolean), startAt: st.startAt, volume: st.volume })); } catch (e) {} }
+  var FDB = null;
+  function fdb() { return FDB || (FDB = new Promise(function (ok, no) { if (!window.indexedDB) return no(); var r = indexedDB.open('herb-cloak', 1); r.onupgradeneeded = function () { r.result.createObjectStore('files'); }; r.onsuccess = function () { ok(r.result); }; r.onerror = no; })); }
+  // stored as raw bytes (some Safari versions can't store a File itself)
+  function fput(id, blob) { return blob.arrayBuffer().then(function (buf) { return fput2(id, { t: blob.type || 'video/mp4', b: buf }); }); }
+  function fput2(id, blob) { return fdb().then(function (d) { return new Promise(function (ok, no) { var t = d.transaction('files', 'readwrite'); t.objectStore('files').put(blob, id); t.oncomplete = ok; t.onerror = t.onabort = function () { no(t.error); }; }); }); }
+  function fget(id) { return fdb().then(function (d) { return new Promise(function (ok) { var q = d.transaction('files').objectStore('files').get(id); q.onsuccess = function () { var r = q.result; ok(!r ? null : r.b ? new Blob([r.b], { type: r.t }) : r); }; q.onerror = function () { ok(null); }; }); }); }
+  function fdel(id) { return fdb().then(function (d) { d.transaction('files', 'readwrite').objectStore('files').delete(id); }).catch(function () {}); }
+  // on start: turn the saved videos back into playable ones
+  function restoreFiles() {
+    var want = st.list.filter(function (x) { return x.file; }); if (!want.length) { if (/^idb:/.test(st.src)) { st.src = ''; st.name = ''; } return; }
+    var curId = /^idb:/.test(st.src) ? st.src.slice(4) : ''; if (curId) st.src = '';
+    Promise.all(want.map(function (x) { return fget(x.file).then(function (b) { if (b) x.src = URL.createObjectURL(b); else x.gone = true; }); })).catch(function () { want.forEach(function (x) { x.gone = true; }); }).then(function () {
+      st.list = st.list.filter(function (x) { return !x.gone; });
+      var cur = curId && st.list.filter(function (x) { return x.file === curId; })[0];
+      if (cur) setSource(cur.src, cur.name, true); else { save(); emit(); }
+      if (want.length) note('Saved videos on this device: ' + st.list.filter(function (x) { return x.file; }).length);
+    });
+  }
   function note(m) { log.unshift(new Date().toLocaleTimeString() + '  ' + m); if (log.length > 50) log.pop(); }
   function emit() { paintPill(); listeners.forEach(function (f) { try { f(st); } catch (e) {} }); }
   function mime(u) { return /\.m3u8(\?|$)/i.test(u) ? 'application/x-mpegURL' : /\.webm(\?|$)/i.test(u) ? 'video/webm' : 'video/mp4'; }
@@ -99,7 +120,12 @@
 
   /* ---------- controls ---------- */
   function setSource(url, name, fromList) { var el = video(); if (!fromList) { var at = st.list.findIndex(function (x) { return x.src === url; }); if (at < 0) { st.list.push({ src: url, name: name || decodeURIComponent(url.split('/').pop().split('?')[0]) || 'Video' }); at = st.list.length - 1; } st.idx = at; el.loop = st.repeat && st.list.length < 2; } st.src = url; st.name = name || decodeURIComponent(url.split('/').pop().split('?')[0]) || 'Video'; el.src = url; el.load(); note('Video set: ' + st.name); save(); emit(); if (st.via === 'Google Cast') castLoad(); }
-  function setFile(file) { if (blobUrl) URL.revokeObjectURL(blobUrl); blobUrl = URL.createObjectURL(file); setSource(blobUrl, file.name); }
+  function setFile(file) {
+    var id = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), url = URL.createObjectURL(file);
+    st.list.push({ src: url, name: file.name || 'Video', file: id }); setSource(url, file.name);
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}   // ask the browser not to clear it
+    fput(id, file).then(function () { note('Saved on this device: ' + (file.name || 'video')); emit(); }, function () { var it = st.list.filter(function (x) { return x.file === id; })[0]; if (it) delete it.file; note('Couldn’t save the video on this device (storage full or blocked): it plays until Herb closes'); save(); emit(); });
+  }
   function play(withSound) {
     var el = video(); if (!st.src) { note('Choose a video first'); emit(); return Promise.resolve(false); }
     clearTimeout(probeT); st.probing = false;   // you pressed play: this isn't Auto's check, nothing will pause it
@@ -152,7 +178,7 @@
   }
   function next() { if (!st.list.length) return; st.idx = (st.idx + 1) % st.list.length; if (st.idx === 0 && !st.repeat) { stop(); return; } var it = st.list[st.idx]; setSource(it.src, it.name, true); play(true); }
   function addToList(url, name) { setSource(url, name); }
-  function removeFromList(i) { var gone = st.list.splice(i, 1)[0]; if (gone && gone.src === st.src) { if (st.list.length) { st.idx = Math.min(i, st.list.length - 1); setSource(st.list[st.idx].src, st.list[st.idx].name, true); } else { st.src = ''; st.name = ''; if (v) { v.removeAttribute('src'); v.load(); } } } if (v) v.loop = st.repeat && st.list.length < 2; save(); emit(); }
+  function removeFromList(i) { var gone = st.list.splice(i, 1)[0]; if (gone && gone.file) { fdel(gone.file); var gs = gone.src; setTimeout(function () { if (/^blob:/.test(gs) && gs !== st.src) URL.revokeObjectURL(gs); }, 1000); } if (gone && gone.src === st.src) { if (st.list.length) { st.idx = Math.min(i, st.list.length - 1); setSource(st.list[st.idx].src, st.list[st.idx].name, true); } else { st.src = ''; st.name = ''; if (v) { v.removeAttribute('src'); v.load(); } } } if (v) v.loop = st.repeat && st.list.length < 2; save(); emit(); }
   function setStartAt(sec) { st.startAt = Math.max(0, +sec || 0); save(); emit(); }
   function setVolume(x) { st.volume = Math.min(1, Math.max(0, +x)); if (v) v.volume = st.volume; save(); emit(); }
 
@@ -223,6 +249,6 @@
 
   window.HerbCloak = { setSource: setSource, setFile: setFile, play: play, pause: pause, stop: stop, pickTV: pickTV, fullscreen: fullscreen, setAuto: setAuto, setRepeat: setRepeat, openSettings: openSettings, cloakNow: cloakNow, next: next, addToList: addToList, removeFromList: removeFromList, setStartAt: setStartAt, setVolume: setVolume, forgetMethod: function () { st.method = ''; save(); emit(); },
     state: function () { return st; }, onChange: onChange, log: log, video: video };
-  function init() { video(); emit(); if (st.auto) setTimeout(probe, 1500); }
+  function init() { restoreFiles(); video(); emit(); if (st.auto) setTimeout(probe, 1500); }
   if (document.body) init(); else document.addEventListener('DOMContentLoaded', init);
 })();

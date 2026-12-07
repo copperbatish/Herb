@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Herb</title><meta name="theme-color" content="#0f1b15">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{display:flex;align-items:center;justify-content:center;background:radial-gradient(700px 420px at 50% 0,rgba(52,211,153,.16),transparent 70%),#0b1511;color:#eaf4ef;font:16px/1.45 -apple-system,system-ui,sans-serif;padding:24px;text-align:center}
+.c{max-width:380px}img{width:84px;height:84px;border-radius:20px;box-shadow:0 12px 30px rgba(0,0,0,.45)}h1{font-size:22px;margin:18px 0 6px}p{color:#8aa39a;font-size:15px}
+button,a.b{display:inline-block;margin-top:20px;border:0;border-radius:14px;padding:13px 22px;background:#34d399;color:#03110a;font:700 16px system-ui;text-decoration:none;cursor:pointer}
+#new{display:none}small{display:block;margin-top:14px;color:#55705f;font-size:12.5px}
+</style></head><body><div class="c">
+<img src="/images/logo/icon-180.png" alt="">
+<h1 id="t">Herb can’t reach its server</h1>
+<p id="s">Check the Wi-Fi, then try again.</p>
+<button id="retry">Try again</button><br><a class="b" id="new" href="#">Open Herb’s new address</a>
+<small id="n"></small>
+</div><script>
+document.getElementById('retry').onclick = function () { location.replace('/?r=' + Date.now().toString(36)); };
+// Herb's server address can change. Its current address is listed online, so look it up.
+fetch('https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (u) {
+  if (u && typeof u === 'object') u = u.url;
+  if (typeof u !== 'string' || !/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u) || u === location.origin) return;
+  document.getElementById('t').textContent = 'Herb moved to a new address';
+  document.getElementById('s').textContent = 'Open it, then add it to your Home Screen again (Share → Add to Home Screen) so this icon keeps working.';
+  var a = document.getElementById('new'); a.href = u + '/'; a.style.display = 'inline-block';
+  document.getElementById('n').textContent = u.replace('https://', '');
+}).catch(function () {});
+setTimeout(function () { if (navigator.onLine) fetch('/dist/version.json?p=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (r.ok) location.replace('/'); }).catch(function () {}); }, 8000);
+</script></body></html>

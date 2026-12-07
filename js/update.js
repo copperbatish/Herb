@@ -47,7 +47,7 @@
     left = WAIT; paintBar();
     timer = setInterval(function () { if (document.hidden) return; left--; if (left <= 0) { clearInterval(timer); timer = 0; reload(); } else paintBar(); }, 1000);
   }
-  function found() { paintBadge(); countdown(); }
+  function found() { paintBadge(); countdown(); try { window.HerbApp && HerbApp.badge(1); } catch (e) {} }
   // drop the ?v= marker after an update reload
   if (/[?&]v=/.test(location.search)) { try { var u = new URL(location.href); u.searchParams.delete('v'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {} }
   window.HerbUpdate = { check: check, reload: reload, state: function () { return { cur: cur, next: next }; } };

@@ -5,6 +5,7 @@
     chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
     vm: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
     movies: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/>',
+    cloak: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M12 16.5V20"/><path d="M8.5 13V9.8a3.5 3.5 0 0 1 7 0V13l-1.2-.9-1.1.9-1.2-.9-1.2.9-1.1-.9z"/>',
     games: '<path d="M7 8h10a4 4 0 0 1 4 4.5l-.6 3.4a2 2 0 0 1-3.4.9L15 15H9l-2 1.8a2 2 0 0 1-3.4-.9L3 12.5A4 4 0 0 1 7 8z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="15.5" cy="11.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="13" r=".6" fill="currentColor"/>',
     settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h3M11 12h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/><circle cx="9" cy="12" r="0"/>',
     leaf: '<path d="M5 19C5 10 10 5 20 4c0 10-5 15-14 15z"/><path d="M5 19c3-5 6-8 10-10"/>',
@@ -31,7 +32,7 @@
   };
   var COLORS = {
     browser: ['#34d399', '#0d9488'], chat: ['#60a5fa', '#4f46e5'], vm: ['#fb923c', '#e11d48'],
-    movies: ['#f472b6', '#9333ea'], cloud: ['#38bdf8', '#4f46e5'], games: ['#a3e635', '#16a34a'], settings: ['#94a3b8', '#475569'],
+    movies: ['#f472b6', '#9333ea'], cloak: ['#6366f1', '#1e1b4b'], cloud: ['#38bdf8', '#4f46e5'], games: ['#a3e635', '#16a34a'], settings: ['#94a3b8', '#475569'],
     ai: ['#6ee7b7', '#0f766e'], admin: ['#fbbf24', '#dc2626'], mineplacer: ['#a78bfa', '#6d28d9'], store: ['#38bdf8', '#2563eb'], shows: ['#f87171', '#b91c1c'],
   };
   window.HerbIcons = {
