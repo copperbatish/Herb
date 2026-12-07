@@ -219,6 +219,14 @@ input,textarea{font:inherit;color:var(--t1)}
 @media (max-width:760px){.ov.stg-bg{align-items:flex-end;padding:0}.stg{width:100%;max-height:92vh;border-radius:16px 16px 0 0;animation:stUp .32s cubic-bezier(.2,1,.3,1)}.ov.stg-bg.out .stg{animation:stDown .22s ease-in forwards}}
 @keyframes stUp{from{transform:translateY(100%)}to{transform:none}}@keyframes stDown{to{transform:translateY(100%)}}
 
+.plus{transition:transform .2s ease,background .2s ease}.plus.on{transform:rotate(45deg);background:rgba(118,118,128,.3);color:var(--t1)}
+.plusm{position:fixed;z-index:70;min-width:230px;max-height:min(60vh,520px);overflow:auto;padding:6px;border-radius:18px;background:var(--hdr);backdrop-filter:saturate(1.8) blur(24px);-webkit-backdrop-filter:saturate(1.8) blur(24px);border:.5px solid var(--line);box-shadow:0 14px 44px rgba(0,0,0,.3);transform-origin:bottom left;animation:pmIn .22s cubic-bezier(.2,1.3,.4,1)}
+.plusm.out{animation:pmOut .16s ease-in forwards}@keyframes pmIn{from{transform:scale(.6) translateY(10px);opacity:0}}@keyframes pmOut{to{transform:scale(.7) translateY(8px);opacity:0}}
+.plusm button{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border-radius:12px;font-size:16px;text-align:left}.plusm button:hover,.plusm button:focus-visible{background:rgba(118,118,128,.16);outline:0}
+.plusm button:active{background:rgba(118,118,128,.26)}
+.pmi{width:34px;height:34px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center}.pmi svg{width:19px;height:19px}.pmi.pmg{background:rgba(118,118,128,.18);font-size:19px}
+.pmsep{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--t2);padding:10px 12px 4px}
+.gpick .only{grid-column:1/-1}
 .toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:9px 16px;border-radius:12px;font-size:14px;z-index:90}
 @media (max-width:760px){
   .side{width:100%;border:0}#R[data-pane=chat] .side{display:none}#R[data-pane=list] .chat{display:none}.back{display:flex}
@@ -462,7 +470,7 @@ async function openChat(id, otherUid) {
   members.forEach(getUser);
   $('chat').innerHTML = `<div class="ch"><button class="back" id="bk">${SVG.back}<span class="n"></span></button>${chat.kind === 'dm' ? av(other, 'md') : grpAv('md')}<div class="who">${esc(title)}</div><div class="st" id="cst"></div></div>
     <div class="msgs" id="msgs"></div><div id="rpl"></div><div id="att"></div>
-    <div class="bar"><button class="plus" id="pl" title="Photo">${SVG.plus}</button><button class="plus" id="gm" title="Games">🎮</button><input type="file" id="pf" accept="image/*" hidden><div class="field"><textarea id="tx" rows="1" placeholder="Message" autocomplete="off"></textarea><button class="send" id="sd" title="Send">${SVG.up}</button></div></div>`;
+    <div class="bar"><button class="plus" id="pl" title="More" aria-haspopup="menu" aria-expanded="false">${SVG.plus}</button><input type="file" id="pf" accept="image/*" hidden><input type="file" id="pc" accept="image/*" capture="environment" hidden><div class="field"><textarea id="tx" rows="1" placeholder="Message" autocomplete="off"></textarea><button class="send" id="sd" title="Send">${SVG.up}</button></div></div>`;
   $('bk').onclick = () => { leaveChat(); S.open = null; setPane('list'); paintList(); };
   document.querySelectorAll('.ch .who, .ch > .av').forEach((x) => { x.style.cursor = 'pointer'; x.onclick = openInfo; });
   $('cst').textContent = chat.kind === 'grp' ? members.length + ' people' : '@' + (other.handle || '');
@@ -648,8 +656,9 @@ function wireComposer() {
   tx.oninput = () => { drafts.set(chat.id, tx.value); fit(); typing(); };
   tx.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && matchMedia('(pointer:fine)').matches) { e.preventDefault(); send(); } };
   sd.onpointerdown = (e) => e.preventDefault(); sd.onclick = send;
-  $('pl').onclick = () => $('pf').click(); $('gm').onclick = pickGame;
-  $('pf').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { chat.img = await shrink(f); paintAtt(); fit(); } catch (x) { toast('That photo couldn’t be used.'); } };
+  $('pl').onclick = (e) => { e.stopPropagation(); togglePlus(); };
+  const takePhoto = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { chat.img = await shrink(f); paintAtt(); fit(); } catch (x) { toast('That photo couldn’t be used.'); } };
+  $('pf').onchange = takePhoto; $('pc').onchange = takePhoto;
   wireBubbles($('msgs'));
   if (matchMedia('(pointer:fine)').matches) tx.focus({ preventScroll: true });
 }
@@ -871,7 +880,43 @@ function gameCard(m) {
   return `<div class="b gamec" data-m="${esc(m.id)}" data-g="${esc(m.game.id)}"><span class="gi">${T.icon}</span><span class="gt"><b>${esc(T.title)}</b><span class="gs">${esc(gameStatus(games.get(m.game.id)))}</span></span></div>`;
 }
 function paintGameCards(id) { document.querySelectorAll('.gamec[data-g="' + CSS.escape(id) + '"] .gs').forEach((e) => { e.textContent = gameStatus(games.get(id)); }); }
-function pickGame() {
+// + menu: rises out of the + button. Camera, Photos, then every game; the + turns into an ×.
+function togglePlus(force) {
+  const btn = $('pl'), open = document.querySelector('.plusm'), want = force === undefined ? !open : force;
+  if (open) { open.classList.add('out'); setTimeout(() => open.remove(), 160); btn.classList.remove('on'); btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', plusAway, true); document.removeEventListener('keydown', plusKey); }
+  if (!want || open) return;
+  const ICON = (bg, path) => `<span class="pmi" style="background:${bg}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${path}</svg></span>`;
+  const games = window.CMGames ? Object.entries(CMGames.TYPES).map(([k, t]) => `<button role="menuitem" data-g="${k}"><span class="pmi pmg">${t.icon}</span>${esc(t.title)}</button>`).join('') : '';
+  const m = document.createElement('div'); m.className = 'plusm'; m.setAttribute('role', 'menu');
+  m.innerHTML = `<button role="menuitem" data-a="cam">${ICON('#8e8e93', '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')}Camera</button>
+    <button role="menuitem" data-a="pho">${ICON('linear-gradient(135deg,#ff9f0a,#ff375f 50%,#5e5ce6)', '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/>')}Photos</button>
+    ${games ? '<div class="pmsep">Games</div>' + games : ''}`;
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect(); m.style.left = Math.max(8, r.left) + 'px'; m.style.bottom = (innerHeight - r.top + 8) + 'px';
+  btn.classList.add('on'); btn.setAttribute('aria-expanded', 'true');
+  m.onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return; togglePlus(false);
+    if (b.dataset.a === 'cam') $('pc').click(); else if (b.dataset.a === 'pho') $('pf').click();
+    else if (b.dataset.g) { if (chat.kind === 'dm') startGame(b.dataset.g, chat.other.uid); else pickGame(b.dataset.g); }
+  };
+  document.addEventListener('pointerdown', plusAway, true); document.addEventListener('keydown', plusKey);
+}
+// a tap outside only closes the menu: it doesn't also press whatever is underneath (like Back)
+function plusAway(e) {
+  if (e.target.closest('.plusm, #pl')) return;
+  e.preventDefault(); e.stopPropagation(); togglePlus(false);
+  const eat = (ev) => { ev.preventDefault(); ev.stopPropagation(); }; document.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => document.removeEventListener('click', eat, true), 500);
+}
+function plusKey(e) { if (e.key === 'Escape') togglePlus(false); }
+async function startGame(t, opp) {
+  if (!chat || !opp || !window.CMGames) return; const T = CMGames.TYPES[t], ref = doc(collection(db, 'cc_games'));
+  try {
+    await setDoc(ref, { type: t, chat: chat.path.slice(0, -1).join('/'), players: [me.uid, opp], turn: me.uid, state: CMGames.init(t), status: 'play', winner: null, moves: 0, at: serverTimestamp(), by: me.uid });
+    await sendRaw(chat, { text: T.icon + ' ' + T.title, game: { id: ref.id, type: t } }, T.icon + ' ' + T.title + ': let’s play!');
+    openGame(ref.id);
+  } catch (e) { fail(e); }
+}
+function pickGame(only) {
   if (!chat || !window.CMGames) return;
   const ov = document.createElement('div'); ov.className = 'ov sheet';
   ov.innerHTML = `<div class="card set"><div class="sethd"><h3>Games</h3><button class="alt" id="gx">Cancel</button></div>
@@ -879,14 +924,10 @@ function pickGame() {
     ${chat.kind === 'grp' ? `<div class="grp"><div class="lbl">Play against</div><div id="gop">${chat.members.filter((u) => u !== me.uid).map((u, i) => `<label class="prow"><input type="radio" name="op" value="${esc(u)}" ${i ? '' : 'checked'}><span>${esc(nameOf(u))}</span></label>`).join('')}</div></div>` : ''}</div>`;
   document.body.appendChild(ov);
   const close = () => ov.remove(); $('gx').onclick = close; ov.onclick = (e) => { if (e.target === ov) close(); };
-  ov.querySelectorAll('[data-t]').forEach((b) => { b.onclick = async () => {
+  if (only) ov.querySelectorAll('.gpick [data-t]').forEach((b) => { if (b.dataset.t !== only) b.remove(); else b.classList.add('only'); });
+  ov.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => {
     const opp = chat.kind === 'dm' ? chat.other.uid : (ov.querySelector('input[name=op]:checked') || {}).value; if (!opp) return;
-    close(); const t = b.dataset.t, T = CMGames.TYPES[t], ref = doc(collection(db, 'cc_games'));
-    try {
-      await setDoc(ref, { type: t, chat: chat.path.slice(0, -1).join('/'), players: [me.uid, opp], turn: me.uid, state: CMGames.init(t), status: 'play', winner: null, moves: 0, at: serverTimestamp(), by: me.uid });
-      await sendRaw(chat, { text: T.icon + ' ' + T.title, game: { id: ref.id, type: t } }, T.icon + ' ' + T.title + ': let’s play!');
-      openGame(ref.id);
-    } catch (e) { fail(e); }
+    close(); startGame(b.dataset.t, opp);
   }; });
 }
 let openGameId = null, gameOv = null;
