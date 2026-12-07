@@ -39,6 +39,9 @@
     '<section class="ps-view" id="ps-view"></section>';
 
   // app views: one full page each, kept alive while you go back and forth
+  // this clone's specialty, under the title: e.g. "Best at: Racing games · Ad blocking"
+  (function () { var sp = window.HERB_CLONE && HERB_CLONE.special; if (!sp || !sp.label) return; var at = document.querySelector('.ps-tag, .ps-term'); if (!at) return;
+    var e = document.createElement('p'); e.className = 'ps-spec'; e.textContent = 'Best at: ' + sp.label; e.style.cssText = 'margin-top:8px;font-size:13px;opacity:.8;letter-spacing:.02em;color:var(--acc,currentColor)'; at.parentNode.insertBefore(e, at.nextSibling); })();
   var views = {}, current = 'home';
   function show(id) {
     current = id; body.classList.toggle('in-app', id !== 'home'); body.classList.toggle('in-browser', id === 'browser');
