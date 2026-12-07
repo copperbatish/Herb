@@ -5,7 +5,9 @@
   var standalone = false, framed = false;
   try { standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches; } catch (e) {}
   try { framed = window.top !== window; } catch (e) { framed = true; }
-  if (standalone || framed) return;
+  // opened from a Home Screen icon that a Herb profile added (Settings-installed web clip): counts as installed
+  var clip = /[?&]wc=1(&|$)/.test(location.search) && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  if (standalone || framed || clip) return;
   window.__installOnly = true;
   var css = document.createElement('style');
   css.textContent = 'html.io,html.io body{margin:0;height:100%;background:#000!important;overflow:hidden}html.io body>*:not(#io){display:none!important}' +

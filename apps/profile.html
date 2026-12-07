@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Install apps</title>
+<style>
+/* Builds an Apple configuration profile (.mobileconfig) that puts one or more Herb apps on the Home Screen at once (Web Clip payloads).
+   Opened in Safari by the App Store with the apps in the address (#a=…). iOS installs it from Settings; it is unsigned, so it shows "Unverified". */
+:root{--bg:#f2f2f7;--card:#fff;--t1:#000;--t2:#6e6e73;--line:rgba(60,60,67,.14);--blue:#0a7aff}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--t1:#fff;--t2:#8d8d93;--line:rgba(84,84,88,.6);--blue:#0a84ff}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--t1);font:16px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;padding:calc(28px + env(safe-area-inset-top)) 18px 40px}
+.w{max-width:460px;margin:0 auto}h1{font-size:28px;font-weight:800}.s{color:var(--t2);margin:6px 0 18px}
+.apps{display:flex;flex-wrap:wrap;gap:14px;background:var(--card);border-radius:16px;padding:16px;margin-bottom:16px}
+.app{width:68px;text-align:center;font-size:12px}.app img{width:60px;height:60px;border-radius:14px;display:block;margin:0 auto 5px;object-fit:cover;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.app span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.go{display:block;width:100%;height:52px;border:0;border-radius:14px;background:var(--blue);color:#fff;font:inherit;font-weight:700;font-size:17px;cursor:pointer}
+ol{list-style:none;background:var(--card);border-radius:16px;margin:16px 0;overflow:hidden}li{display:flex;gap:12px;align-items:center;padding:12px 14px}li+li{border-top:.5px solid var(--line)}
+.n{width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none}
+.fb{color:var(--t2);font-size:14px;margin-top:14px}.fb a{color:var(--blue)}.err{color:#ff3b30;margin-top:10px}
+</style></head>
+<body><div class="w" id="w"></div>
+<script>
+(function () {
+  var W = document.getElementById('w');
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]; }); }
+  function uuid() { return (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); })).toUpperCase(); }
+  // the apps come in the address: #a=<base64url JSON [{n: name, u: address, i: icon image data URL}]>
+  var apps = [];
+  try {
+    var m = /[#&]a=([^&]+)/.exec(location.hash), b = m[1].replace(/-/g, '+').replace(/_/g, '/');
+    apps = JSON.parse(decodeURIComponent(escape(atob(b + '='.repeat((4 - b.length % 4) % 4))))).filter(function (a) { return a && a.n && /^https?:\/\//.test(a.u || ''); }).slice(0, 40);
+  } catch (e) {}
+  if (!apps.length) { W.innerHTML = '<h1>Nothing to install</h1><p class="s">Open the App Store and choose apps to install.</p>'; return; }
+  // Home Screen icons should be PNG: redraw each picture at 180×180
+  function png(src) {
+    return new Promise(function (ok) {
+      if (!src) return ok('');
+      var im = new Image(); im.onload = function () { try { var c = document.createElement('canvas'); c.width = c.height = 180; c.getContext('2d').drawImage(im, 0, 0, 180, 180); ok(c.toDataURL('image/png').split(',')[1]); } catch (e) { ok(''); } };
+      im.onerror = function () { ok(''); }; im.src = src;
+    });
+  }
+  function profile(icons) {
+    var id = uuid(), clips = apps.map(function (a, k) {
+      var u = uuid(), url = a.u + (a.u.indexOf('?') < 0 ? '?' : '&') + 'wc=1';   // wc=1: opened from a profile's Home Screen icon
+      return '<dict>' +
+        '<key>PayloadType</key><string>com.apple.webClip.managed</string><key>PayloadVersion</key><integer>1</integer>' +
+        '<key>PayloadIdentifier</key><string>app.herb.webclip.' + u + '</string><key>PayloadUUID</key><string>' + u + '</string>' +
+        '<key>PayloadDisplayName</key><string>' + esc(a.n) + '</string><key>Label</key><string>' + esc(a.n) + '</string>' +
+        '<key>URL</key><string>' + esc(url) + '</string>' +
+        (icons[k] ? '<key>Icon</key><data>' + icons[k] + '</data><key>Precomposed</key><true/>' : '') +
+        '<key>FullScreen</key><true/><key>IgnoreManifestScope</key><true/><key>IsRemovable</key><true/></dict>';
+    }).join('');
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict>' +
+      '<key>PayloadContent</key><array>' + clips + '</array>' +
+      '<key>PayloadDisplayName</key><string>' + esc(apps.length === 1 ? apps[0].n : 'Herb apps (' + apps.length + ')') + '</string>' +
+      '<key>PayloadDescription</key><string>Adds ' + (apps.length === 1 ? 'this app' : 'these ' + apps.length + ' apps') + ' to your Home Screen. They open full screen through Herb. Remove them any time from Settings &gt; General &gt; VPN &amp; Device Management.</string>' +
+      '<key>PayloadOrganization</key><string>Herb</string><key>PayloadIdentifier</key><string>app.herb.apps.' + id + '</string>' +
+      '<key>PayloadType</key><string>Configuration</string><key>PayloadUUID</key><string>' + id + '</string><key>PayloadVersion</key><integer>1</integer>' +
+      '<key>PayloadRemovalDisallowed</key><false/></dict></plist>\n';
+  }
+  W.innerHTML = '<h1>Install ' + (apps.length === 1 ? esc(apps[0].n) : apps.length + ' apps') + '</h1><p class="s">Adds ' + (apps.length === 1 ? 'it' : 'them all') + ' to your Home Screen in one go, using an Apple setup file.</p>' +
+    '<div class="apps">' + apps.map(function (a) { return '<div class="app">' + (a.i ? '<img alt="" src="' + esc(a.i) + '">' : '<img alt="">') + '<span>' + esc(a.n) + '</span></div>'; }).join('') + '</div>' +
+    '<button class="go" id="go">Download</button><div class="err" id="err"></div>' +
+    '<ol><li><span class="n">1</span><span>Tap <b>Download</b>, then <b>Allow</b>.</span></li><li><span class="n">2</span><span>Open <b>Settings</b> and tap <b>Profile Downloaded</b> near the top.</span></li><li><span class="n">3</span><span>Tap <b>Install</b>, enter your passcode, then <b>Install</b> again. It says “Unverified” because it isn’t signed by a company; that’s expected.</span></li></ol>' +
+    '<p class="fb">Doesn’t work on this device? <a href="#" id="fb">Add ' + (apps.length === 1 ? 'it' : 'them one at a time') + ' with Add to Home Screen instead</a>.</p>';
+  var file = null;
+  Promise.all(apps.map(function (a) { return png(a.i); })).then(function (icons) { file = profile(icons); });
+  document.getElementById('go').onclick = function () {
+    if (!file) { document.getElementById('err').textContent = 'Still getting the icons ready, try again in a second.'; return; }
+    var blob = new Blob([file], { type: 'application/x-apple-aspen-config' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = (apps.length === 1 ? apps[0].n.replace(/[^\w-]+/g, '-') : 'Herb-apps') + '.mobileconfig'; document.body.appendChild(a); a.click();
+    setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 60000);
+  };
+  // fallback: the old way, one app at a time (Safari Share > Add to Home Screen)
+  document.getElementById('fb').onclick = function (e) {
+    e.preventDefault();
+    W.innerHTML = '<h1>Add to Home Screen</h1><p class="s">Open each one, then tap <b>Share</b> and <b>Add to Home Screen</b>.</p><ol>' +
+      apps.map(function (a, k) { return '<li><span class="n">' + (k + 1) + '</span><a style="color:var(--blue)" href="' + esc(a.u + (a.i ? '#i=' + encodeURIComponent(a.i) : '')) + '">' + esc(a.n) + '</a></li>'; }).join('') + '</ol>';
+  };
+  window.__herbProfile = function () { return file; };   // tests read the built file
+})();
+</script>
+</body></html>

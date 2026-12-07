@@ -44,6 +44,21 @@
     var x = 'x-safari-' + u, a = document.createElement('a'); a.href = x; a.target = '_top'; a.rel = 'noopener'; document.body.appendChild(a);
     try { a.click(); } catch (e) { try { window.open(x, '_blank'); } catch (e2) {} } setTimeout(function () { a.remove(); }, 1000);
   }
+  function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  // address of an app without its icon (a profile carries the icon itself)
+  function appUrl(o, n) { return o.kind === 'direct' ? o.path + '?n=' + encodeURIComponent(n) : '/apps/app.html?' + (o.kind === 'game' ? 'g=' + encodeURIComponent(o.file) : o.kind === 'page' ? 'a=' + encodeURIComponent(o.page) : 'u=' + encodeURIComponent(o.url)) + '&n=' + encodeURIComponent(n); }
+  // small JPEG of an icon for the trip to Safari (the profile page redraws it as a PNG)
+  function smallIcon(d) { return new Promise(function (ok) { if (!d) return ok(''); var im = new Image(); im.onload = function () { try { var c = document.createElement('canvas'); c.width = c.height = 180; var x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 180, 180); x.drawImage(im, 0, 0, 180, 180); ok(c.toDataURL('image/jpeg', .88)); } catch (e) { ok(''); } }; im.onerror = function () { ok(''); }; im.src = d; }); }
+  // hand a list of apps [{n, u, i}] to the profile page in Safari, which builds one setup file for all of them
+  function installProfile(list) {
+    return hostBase().then(function (base) {
+      var json = JSON.stringify(list.map(function (a) { return { n: a.n, u: /^https?:/.test(a.u) ? a.u : base + a.u, i: a.i || '' }; }));
+      var b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      var u = base + '/apps/profile.html#a=' + b64;
+      if (iosApp()) { toSafari(u); return; }
+      try { var w = window.open(u, '_blank'); if (w) return; } catch (e) {} location.href = u;
+    });
+  }
   function open(o) {
     o = o || {}; var name = String(o.name || 'App').slice(0, 40), icon = null;
     var base = null; hostBase().then(function (b) { base = b; });
@@ -61,7 +76,7 @@
     var back = el('div'); back.className = 'hsc-back';
     back.innerHTML = '<div class="hsc" role="dialog" aria-label="Add to Home Screen"><h3>Add to Home Screen</h3><p class="sub">' + (o.sub || ('Make ' + (o.kind === 'game' ? 'this game' : 'this site') + ' its own app' + (o.kind === 'game' ? '.' : ' that opens through Herb\u2019s proxy.'))) + '</p>' +
       '<div class="row"><img class="ic" alt=""><div class="col"><input type="text" class="nm" maxlength="40" placeholder="App name"><button class="pick">Choose photo…</button><input type="file" accept="image/*" hidden></div></div>' +
-      '<p class="note hsc-note"></p><div class="err"></div><div class="btns"><button class="cancel">Cancel</button><button class="alt" hidden>Open page</button><button class="go">Create app</button></div></div>';
+      '<p class="note hsc-note"></p><div class="err"></div><div class="btns"><button class="cancel">Cancel</button><button class="alt" hidden>Open page</button><button class="go">Create app</button></div><button class="fbk" hidden style="display:block;width:100%;margin-top:10px;background:none;border:0;color:var(--muted,#8a9a91);font-size:12.5px;text-decoration:underline">Or add it the old way: Add to Home Screen in Safari</button></div>';
     document.body.appendChild(back);
     var q = function (s) { return back.querySelector(s); }, img = q('.ic'), nm = q('.nm'), file = q('input[type=file]');
     nm.value = name; function setIcon(d) { icon = d; img.src = d; }
@@ -91,7 +106,15 @@
     };
     function appPath(o, n) { if (o.kind === 'direct') return o.path + '?n=' + encodeURIComponent(n) + '#i=' + encodeURIComponent(icon || '');   // a page that is its own Home Screen app: it takes your name and photo
       return '/apps/app.html?' + (o.kind === 'game' ? 'g=' + encodeURIComponent(o.file) : o.kind === 'page' ? 'a=' + encodeURIComponent(o.page) : 'u=' + encodeURIComponent(o.url)) + '&n=' + encodeURIComponent(n) + '#i=' + encodeURIComponent(icon || ''); }
+    // iPad/iPhone: install with a setup file (profile) first; the Safari Add to Home Screen way stays as the fallback
+    if (isIOS()) {
+      var oldGo = q('.go').onclick, oldNote = q('.hsc-note').innerHTML, fb = q('.fbk');
+      q('.hsc-note').innerHTML = '<ol class="hsc-steps"><li>Tap <b>Install</b>, then <b>Download</b> and <b>Allow</b> in Safari.</li><li>Open <b>Settings</b> › <b>Profile Downloaded</b> › <b>Install</b>.</li></ol>';
+      q('.go').textContent = 'Install';
+      q('.go').onclick = function () { var n = nm.value.trim() || name; smallIcon(icon).then(function (i) { installProfile([{ n: n, u: appUrl(o, n), i: i }]); close(); }); };
+      fb.hidden = false; fb.onclick = function () { q('.hsc-note').innerHTML = oldNote; q('.go').textContent = 'Open in Safari'; q('.go').onclick = oldGo; fb.hidden = true; };
+    }
     setTimeout(function () { try { nm.focus(); nm.select(); } catch (e) {} }, 30);
   }
-  window.HerbShortcut = { open: open, squareIcon: squareIcon };
+  window.HerbShortcut = { open: open, squareIcon: squareIcon, appUrl: appUrl, smallIcon: smallIcon, installProfile: installProfile };
 })();

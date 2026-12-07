@@ -67,6 +67,12 @@ h1,h2,.app b,.sh h2{color:var(--as-t1)!important}.fc h3,.fc .foot b{color:#fff!i
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:6px;padding:6px 10px calc(6px + env(safe-area-inset-bottom));background:var(--as-tabbg)!important;backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);border-top:.5px solid var(--as-line);z-index:5}
 .tabs button{flex:0 1 120px;border:0;background:none;color:var(--as-t2);font:inherit;font-size:10.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:4px 0}.tabs button.on{color:var(--as-blue)}.tabs svg{width:26px;height:26px}
 @media (max-width:600px){.fc{height:300px}.fc h3{font-size:24px}.fc .art{font-size:130px}}
+/* pick several apps, install them in one profile */
+body.picking .app .get{background:transparent;color:transparent;border:2px solid var(--as-line);min-width:30px;width:30px;height:30px;padding:0;border-radius:50%;position:relative}
+body.picking .app.sel .get{background:var(--as-blue);border-color:var(--as-blue)}body.picking .app.sel .get::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px}
+body.picking .app{cursor:pointer}
+.pickbar{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(140%);z-index:6;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 18px;border-radius:99px;background:var(--as-tabbg);border:.5px solid var(--as-line);box-shadow:0 10px 30px rgba(0,0,0,.25);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);transition:transform .25s cubic-bezier(.2,1.2,.4,1);white-space:nowrap}
+body.picking .pickbar{transform:translateX(-50%)}.pickbar span{color:var(--as-t2);font-size:14px}.pickbar button{border:0;border-radius:99px;padding:9px 18px;font:inherit;font-weight:700;background:var(--as-blue);color:#fff;cursor:pointer}.pickbar button:disabled{opacity:.45}
 /* settings */
 .hd{display:flex;align-items:center;gap:10px}
 .setb{border:0;background:var(--as-pill);color:var(--as-blue);font:inherit;font-weight:600;font-size:15px;border-radius:99px;padding:7px 14px;cursor:pointer;display:flex;align-items:center;gap:6px}.setb svg{width:17px;height:17px}
@@ -94,12 +100,13 @@ h1,h2,.app b,.sh h2{color:var(--as-t1)!important}.fc h3,.fc .foot b{color:#fff!i
 <script>try { var t = localStorage.getItem('as.theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script></head>
 <body>
 <div class="wrap">
-  <div class="top"><div><div class="date" id="dt"></div><h1 id="ttl">Today</h1></div><div class="hd"><button class="setb" id="setb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button><div class="me" title="Herb">H</div></div></div>
+  <div class="top"><div><div class="date" id="dt"></div><h1 id="ttl">Today</h1></div><div class="hd"><button class="setb" id="selb" hidden>Select</button><button class="setb" id="setb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button><div class="me" title="Herb">H</div></div></div>
   <input id="q" type="search" placeholder="Games, Apps and More" autocomplete="off" hidden>
   <div id="feat" class="feat"></div>
   <div id="sections"></div>
   <div class="how"><b>How to get an app</b><ol><li>Tap <b>GET</b>, pick a name and icon, then <b>Open in Safari</b>.</li><li>In Safari tap <b>Share</b> (then <b>More</b> if needed) and <b>Add to Home Screen</b>.</li></ol>Apps open full screen and load through Herb’s proxy, so they work on networks that block the site.</div>
 </div>
+<div class="pickbar" id="pickbar"><span id="pickn">Choose apps</span><button id="pickgo" disabled>Install</button></div>
 <nav class="tabs" id="tabs">
   <button data-t="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 9h17"/></svg>Today</button>
   <button data-t="games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 8h10a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L14.5 13h-5l-1.1 1.8A3 3 0 0 1 3 13v-1a4 4 0 0 1 4-4z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="15.5" cy="11.2" r=".6" fill="currentColor"/><circle cx="17.2" cy="12.8" r=".6" fill="currentColor"/></svg>Games</button>
@@ -234,6 +241,7 @@ h1,h2,.app b,.sh h2{color:var(--as-t1)!important}.fc h3,.fc .foot b{color:#fff!i
     r.querySelector('b').textContent = a.name; r.querySelector('span').textContent = a.sub || host(a.url || '');
     var ic = r.querySelector('.ic'); ic.textContent = a.name.charAt(0); tile(ic, a.name);
     iconFor(a).then(function (src) { if (!src) return; var im = new Image(); im.alt = ''; im.onload = function () { ic.textContent = ''; ic.style.background = ''; ic.appendChild(im); }; im.src = src; });
+    r.addEventListener('click', function (e) { if (!document.body.classList.contains('picking')) return; e.preventDefault(); e.stopPropagation(); r.classList.toggle('sel'); if (r.classList.contains('sel')) PICK.add(a); else PICK.delete(a); paintPick(); }, true);
     r.querySelector('.get').onclick = function () {
       iconFor(a).then(function (src) {
         if (a.kind === 'direct') HerbShortcut.open({ kind: 'direct', path: a.path, name: a.name, icon: src, sub: 'Add ' + a.name + ' to your Home Screen.' });
@@ -277,6 +285,23 @@ h1,h2,.app b,.sh h2{color:var(--as-t1)!important}.fc h3,.fc .foot b{color:#fff!i
     if (t === 'search') { $('q').focus(); filter(); } else { $('q').value = ''; filter(); }
     scrollTo(0, 0);
   }
+  // Select: tick several apps, then install them all with one setup file (iPad/iPhone). Add to Home Screen stays as the fallback per app.
+  var PICK = new Set(), IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function paintPick() { var n = PICK.size; $('pickn').textContent = n ? n + (n === 1 ? ' app' : ' apps') + ' chosen' : 'Choose apps'; $('pickgo').disabled = !n; $('pickgo').textContent = n > 1 ? 'Install ' + n + ' Apps' : 'Install'; }
+  function shortcutOf(a) { return a.kind === 'direct' ? { kind: 'direct', path: a.path } : a.kind === 'page' ? { kind: 'page', page: a.page } : a.kind === 'game' ? { kind: 'game', file: a.file } : { kind: 'site', url: a.url }; }
+  if (IOS && window.HerbShortcut && HerbShortcut.installProfile) $('selb').hidden = false;
+  $('selb').onclick = function () {
+    var on = document.body.classList.toggle('picking'); $('selb').textContent = on ? 'Cancel' : 'Select';
+    if (!on) { PICK.clear(); [].forEach.call(document.querySelectorAll('.app.sel'), function (x) { x.classList.remove('sel'); }); } paintPick();
+  };
+  $('pickgo').onclick = function () {
+    var list = Array.from(PICK); if (!list.length) return; $('pickgo').disabled = true; $('pickgo').textContent = 'Preparing…';
+    Promise.all(list.map(function (a) {
+      return iconFor(a).then(function (src) { return src ? HerbShortcut.squareIcon(src).catch(function () { return ''; }) : ''; })
+        .then(HerbShortcut.smallIcon).then(function (i) { return { n: a.name, u: HerbShortcut.appUrl(shortcutOf(a), a.name), i: i }; });
+    })).then(function (items) { return HerbShortcut.installProfile(items); })
+      .then(function () { $('selb').click(); }, function () { paintPick(); });
+  };
   // Settings: appearance (Automatic follows the device)
   function setTheme(t) { try { localStorage.setItem('as.theme', t); } catch (e) {} if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t); }
   $('setb').onclick = function () {
