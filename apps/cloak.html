@@ -2,79 +2,115 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Video Cloak</title>
 <style>
-:root{--bg:#0b1411;--card:#121d19;--line:rgba(110,231,183,.14);--t1:#e8f3ee;--t2:#8aa39a;--acc:#34d399;--warn:#fbbf24}
+:root{--bg:#07100d;--card:#0f1a16;--card2:#14221d;--line:rgba(110,231,183,.13);--t1:#eaf4ef;--t2:#8aa39a;--acc:#34d399;--acc2:#0ea371;--warn:#fbbf24}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{min-height:100%;background:var(--bg);color:var(--t1);font:15px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-button,input{font:inherit;color:inherit}
-.w{max-width:620px;margin:0 auto;padding:22px 18px 40px}
-h1{font-size:26px;font-weight:800;display:flex;align-items:center;gap:10px}.s{color:var(--t2);margin:4px 0 18px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:14px}
-.lbl{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--t2);margin-bottom:8px}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row+.row{margin-top:10px}
-input[type=url]{flex:1;min-width:0;height:40px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);padding:0 12px}
-.btn{height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);cursor:pointer}.btn.pri{background:var(--acc);color:#03110a;border:0;font-weight:700}.btn:disabled{opacity:.45}
-.big{width:100%;height:52px;font-size:17px}
-.sw{width:51px;height:31px;border-radius:16px;background:rgba(120,120,128,.32);position:relative;flex-shrink:0;cursor:pointer;border:0}.sw::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:left .2s}.sw.on{background:var(--acc)}.sw.on::after{left:22px}
-.cur{font-weight:600;word-break:break-all}.hint{color:var(--t2);font-size:13px;margin-top:6px}
-.stat{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:14px}.stat b{font-weight:600}.yes{color:var(--acc)}.no{color:var(--t2)}.unk{color:var(--warn)}
-details summary{cursor:pointer;color:var(--t2)}#log{margin-top:10px;font:12px ui-monospace,Menlo,monospace;color:var(--t2);white-space:pre-wrap;max-height:200px;overflow:auto}
-.tests{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:10px}
+html,body{min-height:100%;background:radial-gradient(900px 500px at 50% -10%,rgba(52,211,153,.12),transparent 70%),var(--bg);color:var(--t1);font:15px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+.w{max-width:640px;margin:0 auto;padding:20px 18px 40px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:16px}.top h1{font-size:24px;font-weight:800;flex:1}.top span{font-size:26px}
+.tv{position:relative;border-radius:22px;padding:18px;background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);overflow:hidden}
+.screen{aspect-ratio:16/8;border-radius:14px;background:#000;border:3px solid #1f2b27;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;position:relative;overflow:hidden}
+.screen .ic{font-size:34px;opacity:.85}.screen b{font-size:17px}.screen small{color:var(--t2);font-size:13px;text-align:center;padding:0 14px}
+.tv.live .screen{border-color:var(--acc);box-shadow:0 0 0 4px rgba(52,211,153,.12),0 0 40px rgba(52,211,153,.25) inset}
+.tv.live .screen::after{content:'LIVE';position:absolute;top:10px;left:10px;font:800 11px system-ui;letter-spacing:.08em;background:var(--acc);color:#03110a;padding:3px 7px;border-radius:6px}
+.stand{width:90px;height:8px;margin:8px auto 0;border-radius:0 0 6px 6px;background:#1f2b27}
+.tip{margin-top:12px;font-size:13.5px;color:var(--t2);text-align:center;min-height:18px}.tip.good{color:var(--acc)}
+.acts{display:grid;grid-template-columns:1fr auto auto;gap:8px;margin:14px 0 18px}
+.big{height:54px;border:0;border-radius:16px;background:linear-gradient(180deg,var(--acc),var(--acc2));color:#03110a;font-weight:800;font-size:17px;box-shadow:0 10px 24px rgba(16,185,129,.28)}.big:disabled{opacity:.45;box-shadow:none}
+.sec{height:54px;padding:0 16px;border-radius:16px;border:1px solid var(--line);background:var(--card)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.lbl{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--t2);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.03);margin-bottom:6px}.item.cur{background:rgba(52,211,153,.12);outline:1px solid rgba(52,211,153,.35)}
+.item .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item button{border:0;background:none;color:var(--t2);font-size:15px;padding:2px 6px}.item .pl{color:var(--acc)}
+.add{display:flex;gap:8px;margin-top:8px}.add input{flex:1;min-width:0;height:40px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);padding:0 12px;outline:0}.add input:focus{border-color:var(--acc)}
+.add button{height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05)}
+.empty{color:var(--t2);font-size:14px;padding:4px 2px 6px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}.row+.row{border-top:1px solid var(--line)}.row small{display:block;color:var(--t2);font-size:12.5px;margin-top:2px}
+.sw{width:51px;height:31px;border-radius:16px;background:rgba(120,120,128,.32);position:relative;flex-shrink:0;border:0}.sw::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:left .2s}.sw.on{background:var(--acc)}.sw.on::after{left:22px}
+.num{width:84px;height:36px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);padding:0 10px;text-align:right}
+input[type=range]{width:150px;accent-color:var(--acc)}
+.how{font-size:14px;color:var(--t2)}.how b{color:var(--t1)}.how button{margin-top:8px;border:0;background:none;color:var(--acc);padding:0;font-size:13.5px}
+details summary{cursor:pointer;color:var(--t2);font-size:14px}
+.stat{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:13.5px;margin-top:10px}.yes{color:var(--acc)}.no{color:var(--t2)}.unk{color:var(--warn)}
+.tests{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}.tests button{height:38px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:13.5px}
+#log{margin-top:10px;font:12px ui-monospace,Menlo,monospace;color:var(--t2);white-space:pre-wrap;max-height:180px;overflow:auto}
+.foot{text-align:center;color:#55705f;font-size:12px;margin-top:18px}
+@media (max-width:420px){.acts{grid-template-columns:1fr 1fr}.acts .big{grid-column:1/-1}}
 </style></head>
 <body><div class="w">
-  <h1><span>🫥</span>Video Cloak</h1>
-  <p class="s">When you cast or mirror to a TV (AirPlay, Chromecast and more), the TV plays this video instead, and you keep using Herb.</p>
-
-  <div class="card"><div class="lbl">Cloak video</div>
-    <div class="cur" id="cur">None chosen</div>
-    <div class="row"><input type="url" id="url" placeholder="Paste a video link (.mp4 or .m3u8 work best)" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="btn" id="seturl">Use link</button></div>
-    <div class="row"><button class="btn" id="pick">Choose a video file…</button><input type="file" id="file" accept="video/*" hidden></div>
-    <p class="hint">Links (.mp4, .m3u8) work on every TV. A file from this device works with AirPlay only: Chromecast TVs need a link they can load. YouTube-style players usually can’t be sent.</p></div>
-
-  <div class="card"><div class="row" style="justify-content:space-between"><div><b>Auto</b><div class="hint" style="margin:2px 0 0">When a TV is connected, play the cloak on it.</div></div><button class="sw" id="auto" aria-label="Auto"></button></div>
-    <div class="row" style="justify-content:space-between;margin-top:14px"><div><b>Repeat</b><div class="hint" style="margin:2px 0 0">Start the video again when it finishes.</div></div><button class="sw" id="repeat" aria-label="Repeat"></button></div></div>
-
-  <button class="btn pri big" id="send">Send to TV</button>
-  <div class="row" style="margin-top:10px"><button class="btn" id="pp" style="flex:1">Play</button><button class="btn" id="stop" style="flex:1">Stop</button></div>
-
-  <div class="card" style="margin-top:14px"><div class="lbl">What Safari reports</div>
-    <div class="stat"><span>Casting this browser can do</span><b id="s-sup"></b><span>AirPlay TV nearby</span><b id="s-air"></b><span>TV connected</span><b id="s-tv"></b><span>Playing</span><b id="s-play"></b><span>Full screen</span><b id="s-fs"></b><span>Sound</span><b id="s-snd"></b></div>
-    <details style="margin-top:12px"><summary>Test it on your iPad</summary>
-      <p class="hint">Start mirroring to the Apple TV first, then try these and watch the readout above and the TV.</p>
-      <div class="tests"><button class="btn" data-t="muted">1. Play (muted)</button><button class="btn" data-t="sound">2. Play with sound</button><button class="btn" data-t="fs">3. Go full screen</button><button class="btn" data-t="exit">4. Leave full screen</button><button class="btn" data-t="pick">5. Open AirPlay menu</button><button class="btn" data-t="stop">Stop</button></div>
-      <div id="log"></div></details></div>
-  <p style="text-align:center;color:#5f766d;font-size:12px;margin-top:18px">Part of the Cardboard series</p>
+  <div class="top"><span>🫥</span><h1>Video Cloak</h1></div>
+  <div class="tv" id="tv"><div class="screen"><span class="ic" id="tvic">📺</span><b id="tvt">No TV connected</b><small id="tvs">When you cast or mirror to a TV, tap Cloak now.</small></div><div class="stand"></div>
+    <div class="tip" id="tip"></div></div>
+  <div class="acts"><button class="big" id="go">Cloak now</button><button class="sec" id="pick">Pick a TV</button><button class="sec" id="stop">Stop</button></div>
+  <div class="card"><div class="lbl"><span>Playlist</span><span id="count"></span></div>
+    <div id="list"></div>
+    <div class="add"><input type="url" id="url" placeholder="Paste a video link (.mp4, .m3u8)" autocapitalize="none" autocorrect="off" spellcheck="false"><button id="addurl">Add</button></div>
+    <div class="add"><button id="addfile" style="flex:1">Add a video file from this device…</button><input type="file" id="file" accept="video/*" hidden></div>
+    <p class="how" style="margin-top:10px;font-size:12.5px">Links work on every TV. Files from this device work with AirPlay only.</p></div>
+  <div class="card"><div class="lbl">Playback</div>
+    <div class="row"><div>Repeat<small>Start again when it finishes (whole playlist)</small></div><button class="sw" id="repeat" aria-label="Repeat"></button></div>
+    <div class="row"><div>Start at<small>Seconds into the video</small></div><input class="num" id="start" type="number" min="0" step="1" inputmode="numeric"></div>
+    <div class="row"><div>Volume<small>On the TV</small></div><input type="range" id="vol" min="0" max="1" step="0.05"></div></div>
+  <div class="card"><div class="row"><div><b>Auto</b><small>When a TV is connected, play the cloak on it</small></div><button class="sw" id="auto" aria-label="Auto"></button></div></div>
+  <div class="card"><div class="lbl">On this device</div><div class="how" id="how"></div></div>
+  <div class="card"><details><summary>Troubleshoot &amp; test</summary>
+    <div class="stat"><span>Casting here</span><b id="s-sup"></b><span>AirPlay TV nearby</span><b id="s-air"></b><span>TV connected</span><b id="s-tv"></b><span>Playing</span><b id="s-play"></b><span>Full screen</span><b id="s-fs"></b></div>
+    <div class="tests"><button data-t="muted">Play muted</button><button data-t="sound">Play with sound</button><button data-t="fs">Full screen</button><button data-t="exit">Leave full screen</button><button data-t="pick">AirPlay menu</button><button data-t="next">Next video</button></div>
+    <div id="log"></div></details></div>
+  <p class="foot">Part of the Cardboard series</p>
 </div>
 <script>
 (function () {
-  // the cloak lives in Herb's main page so it keeps playing when this window closes; opened on its own, it runs here
+  // the cloak runs in the app's main page so the TV keeps playing when this window closes; opened on its own, it runs here
   var C = null; try { C = window.top.HerbCloak; } catch (e) {}
   if (!C) { var sc = document.createElement('script'); sc.src = '/js/cloak.js'; sc.onload = start; document.head.appendChild(sc); } else start();
   function start() {
     C = C || window.HerbCloak; if (!C) return;
     var $ = function (i) { return document.getElementById(i); };
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    var HOW = {
+      '': 'Not tried yet. Tap <b>Cloak now</b> while you’re casting or mirroring: it finds the way that works on this device and remembers it.',
+      inline: '<b>Works by itself here.</b> The cloak goes to the TV as soon as it plays.',
+      fullscreen: '<b>Full screen hand-off works here.</b> Cloak now sends it full screen, then gives you the app back while the TV keeps playing.',
+      'fullscreen-stay': '<b>Full screen only.</b> On this device the TV shows the cloak while it’s full screen. Tap Cloak now to send it again.',
+      picker: '<b>Pick the TV.</b> Cloak now opens the TV menu: choose the same TV you’re casting to.'
+    };
     function yn(el, v, unk) { el.textContent = v === null ? unk || 'unknown' : v ? 'yes' : 'no'; el.className = v === null ? 'unk' : v ? 'yes' : 'no'; }
     var off = C.onChange(function (s) {
-      $('cur').textContent = s.src ? (s.name || s.src) : 'None chosen';
-      $('auto').classList.toggle('on', s.auto); $('repeat').classList.toggle('on', s.repeat); $('pp').textContent = s.playing && !s.probing ? 'Pause' : 'Play';
-      $('send').disabled = !s.src; $('send').textContent = s.onTV ? 'On the TV ✓ (tap to change screen)' : 'Send to TV';
-      var can = [s.can.airplay && 'AirPlay', s.can.remote && 'Cast', s.can.cast && 'Google Cast'].filter(Boolean); $('s-sup').textContent = can.join(', ') || 'none'; $('s-sup').className = can.length ? 'yes' : 'no'; yn($('s-air'), s.airplay === 'unknown' ? null : s.airplay === 'available', 'not reported yet'); yn($('s-tv'), s.onTV); if (s.onTV) $('s-tv').textContent = 'yes: ' + (s.device || 'TV') + ' (' + s.via + ')'; yn($('s-play'), s.playing); if (s.probing) $('s-play').textContent = 'checking (muted)'; yn($('s-fs'), s.fullscreen);
-      $('s-snd').textContent = s.muted ? 'off' : 'on'; $('s-snd').className = s.muted ? 'no' : 'yes';
+      $('tv').classList.toggle('live', s.onTV);
+      $('tvic').textContent = s.onTV ? '🫥' : '📺'; $('tvt').textContent = s.onTV ? 'Cloaking on ' + (s.device || 'the TV') : s.playing && !s.probing ? 'Playing here' : 'No TV connected';
+      $('tvs').textContent = s.onTV ? (s.name || 'Video') + ' · ' + s.via : s.src ? 'Ready: ' + (s.name || 'video') : 'Add a video to the playlist first.';
+      $('tip').textContent = s.tip || ''; $('tip').className = 'tip' + (/Cloaking!/.test(s.tip || '') ? ' good' : '');
+      $('go').disabled = !s.src; $('go').textContent = s.onTV ? 'Cloaking ✓' : 'Cloak now';
+      var L = s.list || []; $('count').textContent = L.length ? L.length + (L.length === 1 ? ' video' : ' videos') : '';
+      $('list').innerHTML = L.length ? L.map(function (x, i) { return '<div class="item' + (x.src === s.src ? ' cur' : '') + '"><button class="pl" data-play="' + i + '" title="Play this">' + (x.src === s.src && s.playing ? '♪' : '▶') + '</button><span class="n">' + esc(x.name) + '</span><button data-rm="' + i + '" title="Remove">✕</button></div>'; }).join('') : '<div class="empty">No videos yet. Add a link or a file below.</div>';
+      $('repeat').classList.toggle('on', s.repeat); $('auto').classList.toggle('on', s.auto);
+      if (document.activeElement !== $('start')) $('start').value = s.startAt || 0; if (document.activeElement !== $('vol')) $('vol').value = s.volume;
+      $('how').innerHTML = (HOW[s.method] || HOW['']) + (s.method ? '<br><button id="forget">Forget this and try again</button>' : '');
+      if ($('forget')) $('forget').onclick = function () { C.forgetMethod(); };
+      var can = [s.can.airplay && 'AirPlay', s.can.remote && 'Cast', s.can.cast && 'Google Cast'].filter(Boolean); $('s-sup').textContent = can.join(', ') || 'none'; $('s-sup').className = can.length ? 'yes' : 'no';
+      yn($('s-air'), s.airplay === 'unknown' ? null : s.airplay === 'available', 'not reported'); yn($('s-tv'), s.onTV); yn($('s-play'), s.playing); yn($('s-fs'), s.fullscreen);
       $('log').textContent = C.log.join('\n');
     });
     addEventListener('pagehide', off);
-    $('seturl').onclick = function () { var u = $('url').value.trim(); if (!/^https?:\/\//i.test(u)) { $('url').focus(); return; } C.setSource(u); $('url').value = ''; };
-    $('pick').onclick = function () { $('file').click(); };
-    $('file').onchange = function () { var f = $('file').files[0]; if (f) C.setFile(f); $('file').value = ''; };
-    $('auto').onclick = function () { C.setAuto(!C.state().auto); };
-    $('repeat').onclick = function () { C.setRepeat(!C.state().repeat); };
-    // these come straight from your tap (iPadOS only opens AirPlay / full screen / sound from a tap)
-    $('send').onclick = function () { C.play(true); C.pickTV(); };
-    $('pp').onclick = function () { var st = C.state(); if (st.playing && !st.probing) C.pause(); else C.play(true); };
+    // straight from your tap (iPadOS only allows the TV menu, full screen and sound from a tap)
+    $('go').onclick = function () { C.cloakNow(); };
+    $('pick').onclick = function () { C.play(true); C.pickTV(); };
     $('stop').onclick = function () { C.stop(); };
+    $('addurl').onclick = function () { var u = $('url').value.trim(); if (!/^https?:\/\//i.test(u)) { $('url').focus(); return; } C.addToList(u); $('url').value = ''; };
+    $('url').onkeydown = function (e) { if (e.key === 'Enter') $('addurl').click(); };
+    $('addfile').onclick = function () { $('file').click(); };
+    $('file').onchange = function () { var f = $('file').files[0]; if (f) C.setFile(f); $('file').value = ''; };
+    $('list').onclick = function (e) { var p = e.target.closest('[data-play]'), r = e.target.closest('[data-rm]'); var L = C.state().list;
+      if (p) { var it = L[+p.dataset.play]; C.setSource(it.src, it.name); C.play(true); } else if (r) C.removeFromList(+r.dataset.rm); };
+    $('repeat').onclick = function () { C.setRepeat(!C.state().repeat); };
+    $('auto').onclick = function () { C.setAuto(!C.state().auto); };
+    $('start').onchange = function () { C.setStartAt($('start').value); };
+    $('vol').oninput = function () { C.setVolume($('vol').value); };
     document.querySelector('.tests').onclick = function (e) { var b = e.target.closest('[data-t]'); if (!b) return; var t = b.dataset.t, v = C.video();
       if (t === 'muted') { v.muted = true; C.play(false); } else if (t === 'sound') C.play(true); else if (t === 'fs') C.fullscreen();
       else if (t === 'exit') { if (v.webkitExitFullscreen) try { v.webkitExitFullscreen(); } catch (x) {} else if (document.exitFullscreen) document.exitFullscreen().catch(function () {}); }
-      else if (t === 'pick') C.pickTV(); else C.stop(); };
+      else if (t === 'pick') C.pickTV(); else if (t === 'next') C.next(); };
   }
 })();
 </script>
