@@ -51,7 +51,16 @@
     bing: ['Bing', 'https://www.bing.com/search?q='],
     brave: ['Brave', 'https://search.brave.com/search?q='],
   };
-  function load() { var s; try { s = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { s = Object.assign({}, DEFAULTS); } if (window.HERB_CLONE && HERB_CLONE.ui) s.ui = HERB_CLONE.ui; return s; }
+  // only re-parse when the saved string actually changed. the taskbar mousemove calls get() like 100x a sec,
+  // and JSON.parse on every wiggle was NOT it 🐌. still hands back a fresh copy so nobody mutates the cache by accident
+  var rawSeen = null, parsed = null;
+  function load() {
+    var raw = null; try { raw = localStorage.getItem(KEY); } catch (e) {}
+    if (parsed === null || raw !== rawSeen) {
+      rawSeen = raw; try { parsed = JSON.parse(raw || '{}') || {}; } catch (e) { parsed = {}; }
+    }
+    var s = Object.assign({}, DEFAULTS, parsed); if (window.HERB_CLONE && HERB_CLONE.ui) s.ui = HERB_CLONE.ui; return s;
+  }
   function hexToRgb(h) { var n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(','); }
   function apply(doc) {
     doc = doc || document; var s = load(), r = doc.documentElement;

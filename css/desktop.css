@@ -69,8 +69,6 @@ html[data-tbalign=center] #start{left:50%;transform:translateX(-50%)}
 html.no-anim #start.on{animation:none}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 html[data-tbalign=center] #start.on{animation:none}
-.sm-head{padding:16px 18px 6px;font-weight:700;letter-spacing:.02em;display:flex;align-items:center;gap:10px}
-.sm-head svg{color:var(--accent)}
 .sm-sec{padding:6px 18px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .sm-apps{padding:4px 10px;overflow:auto}
 .sm-item{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;color:var(--text);text-align:left;padding:8px;border-radius:6px;cursor:pointer;font-size:13.5px}
@@ -90,7 +88,6 @@ html[data-tbalign=center] #start.on{animation:none}
 html[data-radius=square] .win{border-radius:0}
 html[data-radius=round] .win{border-radius:14px}
 html.no-anim .win{animation:none}
-@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 .win.focus{border-color:rgba(var(--accent-rgb),.7);box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .win.min{display:none}
 .win.max{inset:0!important;width:auto!important;height:auto!important;border-radius:0!important}
@@ -128,8 +125,6 @@ body.ui-standard #wins,body.ui-standard #icons{top:0!important;bottom:var(--tb)!
 body.ui-standard #icons,body.ui-standard #start,body.ui-standard #start-btn,body.ui-standard #showdesk,body.ui-standard #tbtray{display:none!important}
 body.ui-standard #taskbar{top:auto;bottom:0;height:var(--tb);border-top:1px solid rgba(255,255,255,.08);border-bottom:0;transform:none!important;background:rgba(6,12,9,.94);padding:0 18px;align-items:center;justify-content:space-between}
 body.ui-standard .win{inset:0!important;width:auto!important;height:auto!important;border:0;border-radius:0;box-shadow:none}
-#stdinfo{display:none;font-size:11.5px;line-height:1.55;color:var(--muted);letter-spacing:.02em;white-space:nowrap}
-body.ui-standard #stdinfo{display:block}
 body.ui-standard #tbapps{flex:none;gap:4px;justify-content:flex-end}
 body.ui-standard .tbbtn{width:auto;height:44px;padding:0 14px;flex-direction:column;gap:3px;border-radius:10px;color:var(--muted)}
 body.ui-standard .tbbtn:hover{color:var(--text);background:rgba(255,255,255,.07)}
@@ -162,17 +157,9 @@ body.ui-ipad #ipdock{display:flex}
 #ipdock .hicon{box-shadow:0 4px 14px rgba(0,0,0,.35)!important}
 body.ui-ipad.app-open #icons,body.ui-ipad.app-open #ipdock{opacity:0;pointer-events:none;transform:scale(.96)}
 body.ui-ipad.app-open #ipdock{transform:translateX(-50%) translateY(20px)}
-#iphome{display:none;position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:9000;width:28px;height:116px;border-radius:16px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--accent);cursor:pointer;padding:0;align-items:center;justify-content:center;transition:background .15s,width .15s,box-shadow .15s}
-body.ui-ipad.app-open #iphome{display:flex}
-#iphome:hover{background:rgba(var(--accent-rgb),.3);width:34px}
-#iphome.pulse{animation:hpulse 1.3s ease-out infinite}
-@keyframes hpulse{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.75)}100%{box-shadow:0 0 0 22px rgba(var(--accent-rgb),0)}}
-#iphelp{pointer-events:auto;background:rgba(255,255,255,.14);border:0;color:inherit;width:22px;height:22px;border-radius:50%;cursor:pointer;font-weight:700;font-size:12px;padding:0;margin-left:10px}
-#iphelp:hover{background:rgba(var(--accent-rgb),.4)}
 /* iPad tutorial card */
 #tut{position:absolute;z-index:9600;left:50%;bottom:150px;transform:translateX(-50%);width:min(420px,calc(100vw - 32px));padding:20px 22px;background:var(--glass);backdrop-filter:blur(26px) saturate(1.5);-webkit-backdrop-filter:blur(26px) saturate(1.5);border:1px solid rgba(var(--accent-rgb),.5);border-radius:20px;box-shadow:0 18px 60px rgba(0,0,0,.55);display:none}
 #tut.on{display:block;animation:rise .25s ease-out}
-body.app-open #tut{bottom:auto;top:50%;left:76px;transform:translateY(-50%)}
 #tut h3{margin:0 0 6px;font-size:17px}#tut p{margin:0;color:var(--muted);line-height:1.55;font-size:14px}
 #tut .steps{display:flex;gap:6px;margin-bottom:12px}#tut .steps i{width:22px;height:4px;border-radius:2px;background:var(--border)}#tut .steps i.on{background:var(--accent)}
 #tut .btns{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
@@ -193,7 +180,7 @@ body.ui-ipad .win iframe{border-radius:inherit}
 #acctchip{max-width:150px}#acctchip .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.ui-standard #acctchip{position:static;flex:none;margin-left:10px;height:44px;padding:0 12px;border-radius:10px;flex-direction:column;gap:3px;justify-content:center}
 body.ui-standard #tbapps{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
-@media (max-width:1000px){body.ui-standard .tbbtn{padding:0 9px;flex:none}body.ui-standard .tbbtn .lbl{white-space:nowrap;font-size:11.5px}body.ui-standard #stdinfo{display:none}body.ui-standard #taskbar{justify-content:center}}
+@media (max-width:1000px){body.ui-standard .tbbtn{padding:0 9px;flex:none}body.ui-standard .tbbtn .lbl{white-space:nowrap;font-size:11.5px}body.ui-standard #taskbar{justify-content:center}}
 body.ui-ipad #acctchip{display:inline-flex;margin-right:8px;color:inherit;padding:3px 10px;border-radius:12px;background:rgba(255,255,255,.12);height:24px;font-size:12px}
 body.ui-standard .tbbtn[data-app=mineplacer]{order:5}body.ui-standard .tbbtn[data-app=admin]{order:7}
 #acct{position:fixed;inset:0;z-index:9800;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:16px}
@@ -215,11 +202,6 @@ body.ui-standard .tbbtn[data-app=ai]{order:2}
 
 /* Saved to the home screen: keep Herb clear of the iPad's own clock/battery bar and the home indicator. */
 @media (display-mode: standalone){#desktop{top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom)}}
-
-/* Saved to the home screen: keep Herb clear of the iPad's own clock/battery bar and the home indicator. */
-@media (display-mode: standalone){#desktop{top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom)}}
-
-
 
 /* ===== Minimal + glow (2026-11 overhaul) ===== */
 html,body{background:#040706}
@@ -335,7 +317,6 @@ body.ui-desktop .sm-item span{max-width:100%;overflow:hidden;text-overflow:ellip
 .win{animation:pop .2s cubic-bezier(.2,.9,.3,1.1)}
 .wc button{width:40px}
 .wc button.c:hover{background:#e5484d}
-body.ui-desktop #start{background:rgba(var(--accent-rgb),.02),var(--surface)!important;background:color-mix(in srgb,var(--surface) 94%,transparent)!important}
 #abgate{position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;color:var(--text);text-align:center}
 #abgate .t{font-size:20px;font-weight:600;margin-bottom:6px}#abgate .d{color:var(--muted);font-size:13.5px;margin-bottom:18px}
 #abgate button{background:none;border:1px solid var(--border);color:var(--muted);border-radius:10px;padding:8px 14px;cursor:pointer;font:inherit;font-size:13px}
@@ -427,7 +408,7 @@ html[data-tblayout=dock] body.ui-desktop .tbbtn.store:not(.running),html[data-tb
 html[data-tblayout=dock] body.ui-desktop #tbtray{flex:none}
 
 /* ===================== iPadOS ===================== */
-body.ui-ipad .moon,body.ui-ipad .hill,body.ui-ipad #flies,body.ui-ipad #iphome{display:none!important}
+body.ui-ipad .moon,body.ui-ipad .hill,body.ui-ipad #flies{display:none!important}
 /* iPadOS-style bloom wallpaper when using a theme wallpaper */
 body.ui-ipad #desktop:not(.has-wall):not(.wall-aurora){background:radial-gradient(60% 70% at 18% 108%,rgba(var(--accent-rgb),.55),transparent 70%),radial-gradient(55% 65% at 92% -6%,rgba(var(--accent-rgb),.35),transparent 70%),radial-gradient(45% 55% at 70% 85%,rgba(120,100,255,.22),transparent 70%),var(--hill-2)!important}
 html.th-light body.ui-ipad #desktop:not(.has-wall):not(.wall-aurora){background:radial-gradient(60% 70% at 18% 108%,rgba(var(--accent-rgb),.35),transparent 70%),radial-gradient(55% 65% at 92% -6%,rgba(var(--accent-rgb),.25),transparent 70%),var(--surface-3)!important}
@@ -573,3 +554,12 @@ body.ui-ipad.app-open #ipedge:hover~#iphomebar,body.ui-ipad.app-open.hb-awake #i
 #cc-zoom .zrow button{flex:none;width:30px;height:26px;border-radius:9px;border:0;background:rgba(255,255,255,.16);color:inherit;font:inherit;font-size:16px;cursor:pointer}
 #cc-zoom .zrow b{flex:1;text-align:center;font-size:12px;font-variant-numeric:tabular-nums;cursor:pointer}
 #cc-zoom.dis{opacity:.45}
+
+/* keyboard focus rings: tab-navigating used to be pure guesswork 🫣 (mouse clicks don't show them) */
+#desktop button:focus-visible,#ctx button:focus-visible,#start button:focus-visible{outline:2px solid rgb(var(--accent-rgb));outline-offset:-2px}
+.dicon:focus-visible{outline:2px solid rgb(var(--accent-rgb));outline-offset:2px}
+/* the OS said "reduce motion", so we chill. auroras and fireflies take a nap 😴 */
+@media (prefers-reduced-motion:reduce){
+  #desktop *,#desktop *::before,#desktop *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .firefly{display:none}
+}

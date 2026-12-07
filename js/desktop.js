@@ -21,6 +21,11 @@
   document.body.classList.add('ui-' + UI);
   function noDrag() { return mobile() || UI !== 'desktop'; }
   function syncMobile() { document.body.classList.toggle('mobile', mobile()); }
+  // community apps pick their own titles, so they get escaped. no <script> rizz allowed in here 🚫
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // one place to read the proxy status instead of copy-pasting it 4 times lol
+  function wispStatus() { try { return JSON.parse(localStorage.getItem('herb.wisp.status') || 'null'); } catch (e) { return null; } }
+  function bestMs(st) { var r = st && st.best && st.results && st.results[st.best]; return r && r.ms != null ? r.ms : null; }
 
   // ---------- taskbar ----------
   $('start-btn').innerHTML = HerbIcons.glyph('leaf', 20, 2);
@@ -28,18 +33,22 @@
   function addTb(a) {
     if (a.store && UI === 'standard') return;   // standard mode: apps from the App Store open from inside the Store, not from the bottom bar
     var k = document.createElement('button'); k.className = 'tbbtn' + (a.store ? ' store' : ''); k.title = a.title; k.dataset.app = a.id;
-    k.innerHTML = appIcon(a, 24) + '<span class="lbl">' + a.title + '</span><i class="run"></i>'; k.onclick = function () { toggle(a.id); };
+    k.innerHTML = appIcon(a, 24) + '<span class="lbl">' + esc(a.title) + '</span><i class="run"></i>'; k.onclick = function () { toggle(a.id); };
     $('tbapps').appendChild(k); tbBtns[a.id] = k;
   }
   // installed apps that have no icon of their own get their first letter, so several of them don't look identical
-  function appIcon(a, px) { return a.store && (!a.icon || a.icon === 'apps') ? HerbIcons.letter((a.title || '?').charAt(0).toUpperCase(), px) : HerbIcons.tile(a.icon, px, a.colors); }
+  function appIcon(a, px) { return a.store && (!a.icon || a.icon === 'apps') ? HerbIcons.letter(esc((a.title || '?').charAt(0).toUpperCase()), px) : HerbIcons.tile(a.icon, px, a.colors); }
   APPS.forEach(addTb);
   var dyn = {};
   function refreshTaskbar() {
     document.body.classList.toggle('app-open', Object.keys(wins).some(function (k) { return !wins[k].el.classList.contains('min'); }));
     Object.keys(wins).forEach(function (id) {
       if (byId[id] && APPS.indexOf(byId[id]) >= 0) return;
-      if (!dyn[id]) { var k = document.createElement('button'); k.className = 'tbbtn'; k.title = wins[id].app.title; k.innerHTML = HerbIcons.tile(wins[id].app.icon, 24, wins[id].app.colors) + '<i class="run"></i>'; k.onclick = function () { toggle(id); }; $('tbapps').appendChild(k); dyn[id] = k; }
+      if (!dyn[id]) {   // games etc opened on the fly. same drip as the regular buttons now
+        var app = wins[id].app, k = document.createElement('button'); k.className = 'tbbtn'; k.title = app.title; k.dataset.app = id;
+        k.innerHTML = appIcon(app, 24) + '<span class="lbl">' + esc(app.title) + '</span><i class="run"></i>'; k.onclick = function () { toggle(id); };
+        $('tbapps').appendChild(k); dyn[id] = k;
+      }
       dyn[id].classList.add('running'); dyn[id].classList.toggle('active', focused === id && !wins[id].el.classList.contains('min'));
     });
     Object.keys(dyn).forEach(function (id) { if (!wins[id]) { dyn[id].remove(); delete dyn[id]; } });
@@ -75,7 +84,7 @@
     '<div class="sm-foot"><button id="sm-settings">' + I('settings', 16) + 'Settings</button><button id="sm-cloak">' + I('shield', 16) + 'Cloak</button><button id="sm-full">' + I('max', 16) + 'Fullscreen</button></div>';
   var smItems = {};
   function addSm(a) {
-    var b = document.createElement('button'); b.className = 'sm-item'; b.dataset.t = a.title.toLowerCase(); b.innerHTML = appIcon(a, 40) + '<span>' + a.title + '</span>';
+    var b = document.createElement('button'); b.className = 'sm-item'; b.dataset.t = a.title.toLowerCase(); b.innerHTML = appIcon(a, 40) + '<span>' + esc(a.title) + '</span>';
     b.onclick = function () { closeStart(); open(a.id); }; $('sm-apps').appendChild(b); smItems[a.id] = b;
   }
   APPS.forEach(addSm);
@@ -93,6 +102,8 @@
   $('sm-cloak').onclick = function () { closeStart(); cloak(); };
   $('sm-full').onclick = function () { closeStart(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); };
   document.addEventListener('pointerdown', function (e) { if (!e.target.closest('#start') && !e.target.closest('#start-btn')) closeStart(); if (!e.target.closest('#ctx')) hideCtx(); });
+  // Esc closes menus from anywhere, not just when the search box has focus
+  addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeStart(); hideCtx(); } });
 
   // ---------- context menu ----------
   var ctx = $('ctx');
@@ -129,7 +140,7 @@
   var IC = $('icons');
   function addIc(a) {
     var d = document.createElement('button'); d.className = 'dicon'; d.dataset.app = a.id;
-    d.innerHTML = appIcon(a, 58) + '<span class="lbl">' + a.title + '</span>'; IC.appendChild(d); icons[a.id] = d; wireIcon(d, a.id);
+    d.innerHTML = appIcon(a, 58) + '<span class="lbl">' + esc(a.title) + '</span>'; IC.appendChild(d); icons[a.id] = d; wireIcon(d, a.id);
   }
   APPS.forEach(addIc);
   function cell() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dcell')) || 104; }
@@ -149,7 +160,7 @@
     });
     d.addEventListener('pointermove', function (e) {
       if (!st || noDrag()) return; var dx = e.clientX - st.x, dy = e.clientY - st.y;
-      if (!st.moved && Math.hypot(dx, dy) < 6) return; st.moved = true; d.classList.add('dragging');
+      if (!st.moved && Math.hypot(dx, dy) < 6) return;   // tiny wiggle = still a click st.moved = true; d.classList.add('dragging');
       var c = cell(); d.style.left = Math.max(0, Math.min(IC.clientWidth - c + 8, st.l + dx)) + 'px'; d.style.top = Math.max(0, Math.min(IC.clientHeight - c + 8, st.t + dy)) + 'px';
     });
     d.addEventListener('pointerup', function () {
@@ -157,6 +168,7 @@
       if (moved) { var g = 8, snap = function (v) { return Math.round(v / g) * g; }; d.style.left = snap(parseFloat(d.style.left)) + 'px'; d.style.top = snap(parseFloat(d.style.top)) + 'px';
         var p = readPos(); p[id] = [parseFloat(d.style.left), parseFloat(d.style.top)]; writePos(p); d.dataset.moved = '1'; setTimeout(function () { delete d.dataset.moved; }, 50); }
     });
+    d.addEventListener('pointercancel', function () { st = null; d.classList.remove('dragging'); });   // no ghost drags pls
     d.addEventListener('click', function () { if (d.dataset.moved) return; if (UI === 'ipad') ipOpen(id); else open(id); });
   }
   IC.addEventListener('pointerdown', function (e) { if (e.target === IC) Object.keys(icons).forEach(function (k) { icons[k].classList.remove('sel'); }); });
@@ -165,10 +177,11 @@
   var ZK = 'herb.zoom';
   function zooms() { try { return JSON.parse(localStorage.getItem(ZK) || '{}') || {}; } catch (e) { return {}; } }
   function applyZoom(id) {
-    var w = wins[id]; if (!w) return; var z = zooms()[id] || 1, f = w.frame;
-    if (z === 1) { f.style.width = f.style.height = f.style.transform = f.style.transformOrigin = ''; }
-    else { f.style.width = (100 / z) + '%'; f.style.height = (100 / z) + '%'; f.style.transform = 'scale(' + z + ')'; f.style.transformOrigin = '0 0'; }
-    var l = w.el.querySelector('.zl'); if (l) l.textContent = Math.round(z * 100) + '%';
+    // was called `z` before, which shadowed the window z-index counter. sneaky little guy, renamed
+    var w = wins[id]; if (!w) return; var zf = zooms()[id] || 1, f = w.frame;
+    if (zf === 1) { f.style.width = f.style.height = f.style.transform = f.style.transformOrigin = ''; }
+    else { f.style.width = (100 / zf) + '%'; f.style.height = (100 / zf) + '%'; f.style.transform = 'scale(' + zf + ')'; f.style.transformOrigin = '0 0'; }
+    var l = w.el.querySelector('.zl'); if (l) l.textContent = Math.round(zf * 100) + '%';
     if (window.__ccZoom) window.__ccZoom();
   }
   function zoomApp(id, d) {
@@ -202,10 +215,16 @@
     var x = Math.max(6, (vw - width) / 2 + (offset % 5) * 28 - 56), y = Math.max(6, (vh - height) / 2 + (offset % 5) * 24 - 30); offset++;
     var el = document.createElement('div'); el.className = 'win'; el.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + width + 'px;height:' + height + 'px';
     var src = a.src; if (opts.section) src += (src.indexOf('?') < 0 ? '?' : '&') + 'section=' + opts.section; if (opts.url) src += (src.indexOf('?') < 0 ? '?' : '&') + 'url=' + encodeURIComponent(opts.url);
-    el.innerHTML = '<div class="tb"><span class="wi">' + I(a.icon, 15) + '</span><span class="ttl">' + a.title + '</span><div class="wz"><button class="zo" title="Zoom out">\u2212</button><button class="zl" title="Reset zoom">100%</button><button class="zi" title="Zoom in">+</button></div><div class="wc"><button class="m" title="Minimize">' + I('min', 14, 1.6) + '</button><button class="x" title="Maximize">' + I('max', 12, 1.6) + '</button><button class="c" title="Close">' + I('close', 14, 1.6) + '</button></div></div><div class="body"><iframe title="' + a.title + '" allow="fullscreen; gamepad; clipboard-read; clipboard-write; autoplay"></iframe></div>';
+    el.innerHTML = '<div class="tb"><span class="wi">' + I(a.icon, 15) + '</span><span class="ttl">' + esc(a.title) + '</span><div class="wz"><button class="zo" title="Zoom out">\u2212</button><button class="zl" title="Reset zoom">100%</button><button class="zi" title="Zoom in">+</button></div><div class="wc"><button class="m" title="Minimize">' + I('min', 14, 1.6) + '</button><button class="x" title="Maximize">' + I('max', 12, 1.6) + '</button><button class="c" title="Close">' + I('close', 14, 1.6) + '</button></div></div><div class="body"><iframe title="' + esc(a.title) + '" allow="fullscreen; gamepad; clipboard-read; clipboard-write; autoplay"></iframe></div>';
     ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].forEach(function (d) { var h = document.createElement('div'); h.className = 'rz ' + d; h.dataset.dir = d; el.appendChild(h); });
     WINS.appendChild(el); w = wins[id] = { id: id, app: a, el: el, frame: el.querySelector('iframe') };
-    if (id === 'browser') { bReady = false; w.frame.addEventListener('load', function () { bReady = true; var q = bq; bq = []; q.forEach(function (m) { try { w.frame.contentWindow.postMessage(m, '*'); } catch (e) {} }); }); } (window.HerbConfig ? HerbConfig.setFrame(w.frame, src) : (w.frame.src = src)); w.frame.addEventListener('load', hookLock); mouseLockNotice(String(a.title) + ' ' + String(src));
+    if (id === 'browser') {   // anything sent before the browser loaded waits in line, then gets flushed
+      bReady = false;
+      w.frame.addEventListener('load', function () { bReady = true; var q = bq; bq = []; q.forEach(function (m) { try { w.frame.contentWindow.postMessage(m, '*'); } catch (e) {} }); });
+    }
+    if (window.HerbConfig) HerbConfig.setFrame(w.frame, src); else w.frame.src = src;
+    w.frame.addEventListener('load', hookLock);
+    mouseLockNotice(String(a.title) + ' ' + String(src));
     el.querySelector('.zo').onclick = function () { zoomApp(id, -0.1); }; el.querySelector('.zi').onclick = function () { zoomApp(id, 0.1); }; el.querySelector('.zl').onclick = function () { zoomApp(id, 0); };
     applyZoom(id);
     el.querySelector('.c').onclick = function () { close(id); }; el.querySelector('.m').onclick = function () { minimize(id); }; el.querySelector('.x').onclick = function () { maximize(id); };
@@ -229,13 +248,20 @@
     if (el.classList.contains('max')) { el.classList.remove('max'); var pw = parseFloat(el.style.width) || 800; el.style.left = Math.max(0, e.clientX - pw / 2) + 'px'; el.style.top = '0px'; }
     var r = { x: e.clientX, y: e.clientY, l: parseFloat(el.style.left), t: parseFloat(el.style.top) }; D.classList.add('drag'); var zone = null;
     function mv(ev) {
-      el.style.left = (r.l + ev.clientX - r.x) + 'px'; el.style.top = Math.max(0, Math.min(vh - 34, r.t + ev.clientY - r.y)) + 'px';
+      // keep at least 120px of the title bar on screen, no more yeeting windows into the void 🕳️
+      var w0 = el.offsetWidth; el.style.left = Math.max(120 - w0, Math.min(vw - 120, r.l + ev.clientX - r.x)) + 'px';
+      el.style.top = Math.max(0, Math.min(vh - 34, r.t + ev.clientY - r.y)) + 'px';
       var ry = ev.clientY - top0; zone = ry < 4 ? 'max' : ev.clientX < 6 ? 'left' : ev.clientX > vw - 7 ? 'right' : null;
       if (zone) { var g = zone === 'max' ? [0, 0, vw, vh] : zone === 'left' ? [0, 0, vw / 2, vh] : [vw / 2, 0, vw / 2, vh]; snap.style.cssText = 'display:block;left:' + g[0] + 'px;top:' + g[1] + 'px;width:' + g[2] + 'px;height:' + g[3] + 'px'; } else snap.style.display = 'none';
     }
-    function up() { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); D.classList.remove('drag'); snap.style.display = 'none';
-      if (zone === 'max') el.classList.add('max'); else if (zone) { el.style.left = (zone === 'left' ? 0 : vw / 2) + 'px'; el.style.top = '0px'; el.style.width = vw / 2 + 'px'; el.style.height = vh + 'px'; } }
-    addEventListener('pointermove', mv); addEventListener('pointerup', up);
+    function up(ev) {
+      removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      D.classList.remove('drag'); snap.style.display = 'none';
+      if (ev && ev.type === 'pointercancel') return;   // touch got cancelled mid-drag: don't snap anywhere random
+      if (zone === 'max') el.classList.add('max'); else if (zone) { el.style.left = (zone === 'left' ? 0 : vw / 2) + 'px'; el.style.top = '0px'; el.style.width = vw / 2 + 'px'; el.style.height = vh + 'px'; }
+    }
+    // pointercancel too, or the iframes stay unclickable forever (the 'drag' class never left) 💀
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   }
   function startResize(e, w, dir) {
     if (noDrag() || e.button) return; e.preventDefault(); var el = w.el; el.classList.remove('max'); D.classList.add('drag');
@@ -244,8 +270,17 @@
       if (dir.indexOf('e') >= 0) ww = Math.max(MW, s.w + dx); if (dir.indexOf('s') >= 0) hh = Math.max(MH, s.h + dy);
       if (dir.indexOf('w') >= 0) { ww = Math.max(MW, s.w - dx); l = s.l + (s.w - ww); } if (dir.indexOf('n') >= 0) { hh = Math.max(MH, s.h - dy); t = Math.max(0, s.t + (s.h - hh)); }
       el.style.left = l + 'px'; el.style.top = t + 'px'; el.style.width = ww + 'px'; el.style.height = hh + 'px'; }
-    function up() { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); D.classList.remove('drag'); }
-    addEventListener('pointermove', mv); addEventListener('pointerup', up);
+    function up() { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); D.classList.remove('drag'); }
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }
+  // browser got resized? pull any window that's now off screen back where you can grab it
+  function keepOnScreen() {
+    if (noDrag()) return; var vw = WINS.clientWidth, vh = WINS.clientHeight;
+    Object.keys(wins).forEach(function (k) {
+      var el = wins[k].el; if (el.classList.contains('max')) return;
+      var l = parseFloat(el.style.left) || 0, t = parseFloat(el.style.top) || 0, w0 = el.offsetWidth;
+      el.style.left = Math.max(120 - w0, Math.min(vw - 120, l)) + 'px'; el.style.top = Math.max(0, Math.min(vh - 34, t)) + 'px';
+    });
   }
 
   // ---------- cloak / panic ----------
@@ -257,7 +292,9 @@
     fr.src = location.href; fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0'; d.body.style.margin = 0; d.body.appendChild(fr);
     location.replace(S.get('panicUrl') || 'https://classroom.google.com');
   }
-  addEventListener('keydown', function (e) { var k = S.get('panicKey'); if (k && e.key === k && !/input|textarea/i.test((e.target.tagName || ''))) location.href = S.get('panicUrl') || 'https://classroom.google.com'; });
+  // panic key. skips text fields (contentEditable too) so typing a ` doesn't teleport you mid-sentence 😭
+  function typing(t) { return t && (/^(input|textarea|select)$/i.test(t.tagName || '') || t.isContentEditable); }
+  addEventListener('keydown', function (e) { var k = S.get('panicKey'); if (k && e.key === k && !typing(e.target)) location.href = S.get('panicUrl') || 'https://classroom.google.com'; });
 
   // ---------- wallpaper ----------
   // Custom images come from IndexedDB as the original file (full resolution, no recompression) and are shown through an object URL.
@@ -288,10 +325,10 @@
   // ---------- proxy status + clock ----------
   function srvNum(url) { try { var l = HerbWisp.list(); for (var i = 0; i < l.length; i++) if (l[i].url === url) return '#' + (i + 1); } catch (e) {} return '#?'; }
   function paintProxy() {
-    var st = null; try { st = JSON.parse(localStorage.getItem('herb.wisp.status') || 'null'); } catch (e) {}
+    var st = wispStatus(), ms = bestMs(st);
     var dot = $('sdot'), txt = $('stxt'), n = HerbWisp.workingCount();
     if (!st) { dot.className = 'sdot'; txt.textContent = 'checking…'; return; }
-    if (st.best) { dot.className = 'sdot ok'; txt.textContent = st.results[st.best].ms + ' ms'; } else { dot.className = 'sdot bad'; txt.textContent = 'offline'; }
+    if (ms != null) { dot.className = 'sdot ok'; txt.textContent = ms + ' ms'; } else { dot.className = 'sdot bad'; txt.textContent = 'offline'; }
     $('trayinfo').title = 'Proxy: ' + n[0] + ' of ' + n[1] + ' servers online' + (st.best ? ' · using server ' + srvNum(st.best) : '');
   }
   $('trayinfo').onclick = function () { open('settings', { section: 'proxy' }); };
@@ -388,9 +425,9 @@
     var cc = $('ipcc'); if (on === undefined) on = !cc.classList.contains('on'); cc.classList.toggle('on', on); if (on) paintCC();
   }
   function paintCC() {
-    var st = null; try { st = JSON.parse(localStorage.getItem('herb.wisp.status') || 'null'); } catch (e) {}
-    $('cc-net').querySelector('.v').textContent = !st ? 'Checking…' : st.best ? st.results[st.best].ms + ' ms · server ' + srvNum(st.best) : 'Offline';
-    $('cc-net').classList.toggle('on', !!(st && st.best));
+    var st = wispStatus(), ms = bestMs(st);
+    $('cc-net').querySelector('.v').textContent = !st ? 'Checking…' : ms != null ? ms + ' ms · server ' + srvNum(st.best) : 'Offline';
+    $('cc-net').classList.toggle('on', ms != null);
     $('cc-full').classList.toggle('on', !!document.fullscreenElement);
     var light = document.documentElement.classList.contains('th-light'); $('cc-dark').classList.toggle('on', !light); $('cc-dark').querySelector('.v').textContent = light ? 'Off' : 'On';
     if (window.__ccZoom) window.__ccZoom();
@@ -491,8 +528,12 @@
     var cls = $('sdot').className.replace('sdot', '').trim();
     ipStat.innerHTML = '<span class="sdot ' + cls + '"></span>' + $('stxt').textContent;
     var wc = document.querySelector('#ipwidgets .wclock'); if (wc) { wc.querySelector('.wday').textContent = d.toLocaleDateString(undefined, { weekday: 'long' }).toUpperCase(); wc.querySelector('.wtime').textContent = t; wc.querySelector('.wdate').textContent = d.toLocaleDateString(undefined, { month: 'long', day: 'numeric' }); }
-    var st = null; try { st = JSON.parse(localStorage.getItem('herb.wisp.status') || 'null'); } catch (e) {}
-    if ($('wms')) { $('wdot').className = 'sdot ' + cls; $('wms').textContent = !st ? 'Checking' : st.best ? st.results[st.best].ms + ' ms' : 'Offline'; $('wsrv').textContent = st && st.best ? 'Server ' + srvNum(st.best) + ' · ' + HerbWisp.workingCount()[0] + ' of ' + HerbWisp.workingCount()[1] + ' online' : 'No server reachable'; }
+    var st = wispStatus(), ms = bestMs(st);
+    if ($('wms')) {
+      var n = HerbWisp.workingCount(); $('wdot').className = 'sdot ' + cls;
+      $('wms').textContent = !st ? 'Checking' : ms != null ? ms + ' ms' : 'Offline';
+      $('wsrv').textContent = ms != null ? 'Server ' + srvNum(st.best) + ' · ' + n[0] + ' of ' + n[1] + ' online' : 'No server reachable';
+    }
   }
 
   // ---------- iPad tutorial ----------
@@ -541,9 +582,9 @@
     drawSide();
   }
   function paintStd() {
-    if (UI !== 'standard') return; var st = null; try { st = JSON.parse(localStorage.getItem('herb.wisp.status') || 'null'); } catch (e) {}
-    $('sd-dot').className = 'sdot' + (!st ? '' : st.best ? ' ok' : ' bad');
-    $('sd-pt').textContent = !st ? 'checking…' : (st.best ? st.results[st.best].ms + ' ms · server ' + srvNum(st.best) : 'offline');
+    if (UI !== 'standard') return; var st = wispStatus(), ms = bestMs(st);
+    $('sd-dot').className = 'sdot' + (!st ? '' : ms != null ? ' ok' : ' bad');
+    $('sd-pt').textContent = !st ? 'checking…' : (ms != null ? ms + ' ms · server ' + srvNum(st.best) : 'offline');
   }
 
   // ---------- keep what was open when the interface mode changes (the page reloads) ----------
@@ -592,24 +633,29 @@
       return open(id);
     },
   };
-  addEventListener('resize', function () { syncMobile(); layoutIcons(); }); syncMobile();
+  addEventListener('resize', function () { syncMobile(); layoutIcons(); keepOnScreen(); }); syncMobile();
   window.addEventListener('herb:wisp-status', function () { paintIp(); paintStd(); }); setInterval(function () { paintIp(); paintStd(); }, 5000);
   window.addEventListener('herb:wisp-status', paintProxy); window.addEventListener('storage', function (e) { if (e.key === 'herb.wisp.status') paintProxy(); });
-  applyWallpaper(); layoutIcons(); tick(); setInterval(tick, 20000);
+  // clock ticks right on the minute instead of every 20s (it used to show the wrong time for up to 20s lol)
+  applyWallpaper(); layoutIcons(); tick();
+  (function nextMinute() { setTimeout(function () { tick(); nextMinute(); }, 60000 - Date.now() % 60000 + 50); })();
   // What's new: shown once per device for each release
   (function () {
     var REL = '2026-12-07', K = 'herb.seenRelease', seen = null; try { seen = localStorage.getItem(K); } catch (e) {}
     if (seen === REL) return; try { localStorage.setItem(K, REL); } catch (e) {} if (!seen) return;   // brand-new devices skip it
     var d = document.createElement('div');
     d.style.cssText = 'position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:16px;font:14px/1.5 -apple-system,system-ui,sans-serif';
-    d.innerHTML = '<div style="width:min(420px,100%);background:#10201a;color:#e8f3ee;border:1px solid rgba(110,231,183,.2);border-radius:18px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.55)">' +
+    // theme colours now, so it doesn't look like an emerald flashbang on Snow/Rose/etc
+    d.innerHTML = '<div role="dialog" aria-modal="true" aria-label="What’s new in Herb" style="width:min(420px,100%);background:var(--surface,#10201a);color:var(--text,#e8f3ee);border:1px solid rgba(var(--accent-rgb,52,211,153),.25);border-radius:18px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.55),0 0 40px rgba(var(--accent-rgb,52,211,153),.08)">' +
       '<div style="font-size:20px;font-weight:800;margin-bottom:12px">What’s new in Herb</div>' +
-      '<div style="display:flex;gap:12px;margin-bottom:12px"><span style="font-size:22px">🫥</span><div><b>Video Cloak</b><br><span style="color:#a9c4b8">Casting or mirroring to a TV? It plays a video you choose while you keep using Herb. Works with AirPlay and Chromecast. Find it in the App Store.</span></div></div>' +
-      '<div style="display:flex;gap:12px;margin-bottom:18px"><span style="font-size:22px">🖼️</span><div><b>12 new backgrounds</b><br><span style="color:#a9c4b8">Settings → Desktop → Wallpaper → Gallery.</span></div></div>' +
-      '<div style="color:#6f8a80;font-size:12px;margin-bottom:14px">Herb is part of the Cardboard series.</div>' +
-      '<div style="display:flex;justify-content:flex-end"><button style="padding:9px 18px;border-radius:10px;border:0;background:#34d399;color:#04130c;font-weight:700;cursor:pointer">Nice</button></div></div>';
-    d.querySelector('button').onclick = function () { d.remove(); }; d.addEventListener('click', function (e) { if (e.target === d) d.remove(); });
-    setTimeout(function () { document.body.appendChild(d); }, 1200);
+      '<div style="display:flex;gap:12px;margin-bottom:12px"><span style="font-size:22px">🫥</span><div><b>Video Cloak</b><br><span style="color:var(--muted,#a9c4b8)">Casting or mirroring to a TV? It plays a video you choose while you keep using Herb. Works with AirPlay and Chromecast. Find it in the App Store.</span></div></div>' +
+      '<div style="display:flex;gap:12px;margin-bottom:18px"><span style="font-size:22px">🖼️</span><div><b>12 new backgrounds</b><br><span style="color:var(--muted,#a9c4b8)">Settings → Desktop → Wallpaper → Gallery.</span></div></div>' +
+      '<div style="color:var(--muted,#6f8a80);opacity:.75;font-size:12px;margin-bottom:14px">Herb is part of the Cardboard series.</div>' +
+      '<div style="display:flex;justify-content:flex-end"><button style="padding:9px 18px;border-radius:10px;border:0;background:var(--accent,#34d399);color:var(--on-accent,#04130c);font:inherit;font-weight:700;cursor:pointer">Nice</button></div></div>';
+    function bye() { d.remove(); removeEventListener('keydown', onKey); }
+    function onKey(e) { if (e.key === 'Escape' || e.key === 'Enter') bye(); }
+    d.querySelector('button').onclick = bye; d.addEventListener('click', function (e) { if (e.target === d) bye(); });
+    setTimeout(function () { document.body.appendChild(d); addEventListener('keydown', onKey); try { d.querySelector('button').focus(); } catch (e) {} }, 1200);
   })(); try { HerbSettings.disguise(); } catch (e) {}
   paintProxy(); HerbWisp.check(); setInterval(function () { HerbWisp.check(); }, 60000);
   paintIp(); paintStd();
@@ -622,5 +668,8 @@
     document.body.appendChild(ab);
     ab.addEventListener('click', function (e) { if (e.target.tagName === 'BUTTON') { ab.remove(); return; } ab.remove(); cloak(); });
   }
-  var qs = new URLSearchParams(location.search); if (qs.get('app') && byId[qs.get('app')]) open(qs.get('app')); else if (restoreSession()) {} else if (UI === 'standard') open('browser');
+  // first app on boot: ?app= wins, then whatever was open before a reload, then the browser for Standard mode
+  var qs = new URLSearchParams(location.search), boot = qs.get('app');
+  if (boot && byId[boot]) open(boot);
+  else if (!restoreSession() && UI === 'standard') open('browser');
 })();
