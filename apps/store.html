@@ -81,7 +81,7 @@ function card(a,o){
   return c;
 }
 function draw(){
-  var go=$('g-off');go.innerHTML='';P.catalog.forEach(function(a){go.appendChild(card(a,{id:a.id,icon:a.icon,img:a.img,tag:a.tag,shortcut:a.shortcut}))});
+  var go=$('g-off');go.innerHTML='';P.catalog.forEach(function(a){if(P.visible&&!P.visible(a))return;var un=a.unreleased&&!(parent.HerbSite&&parent.HerbSite.released(a.id));go.appendChild(card(a,{id:a.id,icon:a.icon,img:a.img,tag:(un?'Unreleased · ':'')+a.tag,shortcut:a.shortcut}))});
   var gc=$('g-com');gc.innerHTML='';
   if(!community.length){gc.innerHTML='<div class="empty" style="grid-column:1/-1">No community apps yet. Be the first: use “Submit an app”.</div>';return}
   community.forEach(function(a){gc.appendChild(card(a,{id:'c_'+a.id,icon:'apps',tag:a.kind==='link'?(a.mode==='proxy'?'Website · proxy':'Website'):'Web app',by:a.byName,meta:{title:a.title,kind:a.kind}}))});

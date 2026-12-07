@@ -2,6 +2,8 @@
 // Herb settings ("installed"), so it syncs with the account like every other setting.
 (function () {
   var CATALOG = [
+    { id: 'minigames', title: 'Minigames', icon: 'games', src: '/apps/minigames.html', w: 820, h: 760, tag: 'Games', unreleased: true,
+      desc: 'Chess, checkers, 8 Ball, tic-tac-toe and four in a row for two players on one device.' },
     { id: 'shows', title: 'Shows', icon: 'shows', src: '/apps/shows.html', w: 1100, h: 720, tag: 'Streaming',
       desc: 'A Netflix-style home for series. Starts with Unstable SMP Season 1, with Continue Watching and resume.' },
     { id: 'coppermessage', title: 'Messages', icon: 'chat', src: '/apps/coppermessage.html', w: 900, h: 640, tag: 'Messaging',
@@ -10,6 +12,8 @@
     { id: 'homestore', title: 'App Store for iPad', icon: 'store', img: '/images/cloud/appstore-192.png', tag: 'Home Screen', shortcut: true,
       desc: 'Adds an App Store to your iPad Home Screen. From it, install websites as their own Home Screen apps that open through Herb’s proxy.' },
   ];
+  // unreleased items: only admins see them, until an admin releases them (Admin > Site)
+  function visible(a) { if (!a.unreleased) return true; var st = window.HerbAuth && HerbAuth.state ? HerbAuth.state() : {}; return !!(st && st.admin) || !!(window.HerbSite && HerbSite.released(a.id)); }
   function installed() { var v = HerbSettings.get('installed'); return Array.isArray(v) ? v : []; }
   function metas() { var m = HerbSettings.get('installedMeta'); return m && typeof m === 'object' ? m : {}; }
   function reconcile() {
@@ -22,13 +26,14 @@
     HerbDesktop.apps.slice().forEach(function (x) { if (x.id.indexOf('c_') === 0 && on.indexOf(x.id) < 0) HerbDesktop.removeApp(x.id); });
     CATALOG.forEach(function (a) {
       if (a.shortcut) return;
+      if (a.unreleased && !visible(a)) { if (HerbDesktop.apps.some(function (x) { return x.id === a.id; })) HerbDesktop.removeApp(a.id); return; }
       var has = HerbDesktop.apps.some(function (x) { return x.id === a.id; });
       if (on.indexOf(a.id) >= 0 && !has) HerbDesktop.addApp({ id: a.id, title: a.title, icon: a.icon, src: a.src, w: a.w, h: a.h, store: true });
       if (on.indexOf(a.id) < 0 && has) HerbDesktop.removeApp(a.id);
     });
   }
   window.HerbStore = {
-    catalog: CATALOG, installed: installed,
+    catalog: CATALOG, installed: installed, visible: visible,
     has: function (id) { return installed().indexOf(id) >= 0; },
     install: function (id, meta) {
       if (id.indexOf('c_') === 0 && meta) { var m = Object.assign({}, metas()); m[id] = { title: String(meta.title || 'App').slice(0, 40) }; HerbSettings.set('installedMeta', m); }
@@ -40,4 +45,6 @@
   var ap = HerbDesktop.apply; HerbDesktop.apply = function () { var r = ap.apply(this, arguments); reconcile(); return r; };
   addEventListener('storage', function (e) { if (e.key === 'herb.settings') reconcile(); });
   reconcile();
+  if (window.HerbSite) HerbSite.onChange(function () { try { reconcile(); } catch (e) {} });
+  if (window.HerbAuth) HerbAuth.onChange(function () { try { reconcile(); } catch (e) {} });
 })();

@@ -59,7 +59,16 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
       <h2>Approved apps</h2><div class="card" id="sq-ok"></div>
       <p class="meta" style="margin-top:14px">Read each HTML app before approving. The scan only catches obvious problems; approved HTML apps also run in a sandbox with no internet access.</p>
     </section>
-    <section class="tab" id="t-site"><div class="card soon"><b>Add new stuff to the site</b>Coming soon. For now, log what you want in Requests.</div></section>
+    <section class="tab" id="t-site">
+      <h2>Banner</h2>
+      <div class="card"><div style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+        <textarea id="sb-text" maxlength="200" rows="2" placeholder="A message everyone sees at the top of Herb (200 characters)" style="width:100%;resize:vertical;border-radius:10px;padding:10px;font:inherit;background:rgba(255,255,255,.04);color:inherit;border:1px solid rgba(255,255,255,.12)"></textarea>
+        <div class="addrow" style="display:flex;gap:8px;align-items:center"><label style="flex:1;display:flex;align-items:center;gap:8px"><input type="checkbox" id="sb-on"> Show it now</label><button class="btn" id="sb-save">Save banner</button></div>
+        <div class="meta" id="sb-msg"></div></div></div>
+      <h2>Releases</h2>
+      <div class="card" id="sr-list"></div>
+      <div class="meta" style="margin:6px 4px">Unreleased items are only visible to admins. Releasing one shows it to everyone in Herb’s App Store; turning it off hides it again.</div>
+    </section>
   </main>
 </div>
 <script src="/js/herb-settings.js"></script><script src="/js/herb-config.js"></script>
@@ -139,6 +148,20 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
   });
   function start() {
     if (started) return; started = true; db = HerbAuth.db();
+    // ---- Site: banner + releases (herb/site) ----
+    var siteRef = db.ref('herb/site'), siteVal = {};
+    function paintSite() {
+      var cat = (parent.HerbStore && parent.HerbStore.catalog || []).filter(function (a) { return a.unreleased; }), rel = siteVal.release || {};
+      $('sr-list').innerHTML = cat.length ? cat.map(function (a) { var on = !!rel[a.id]; return '<div class="row"><div class="g"><b>' + esc(a.title) + '</b><div class="meta">' + esc(a.desc || '') + '</div></div><span class="pill ' + (on ? 'done' : '') + '">' + (on ? 'released' : 'unreleased') + '</span><button class="btn sm ' + (on ? 'ghost' : '') + '" data-rel="' + esc(a.id) + '" data-on="' + (on ? 0 : 1) + '">' + (on ? 'Unrelease' : 'Release') + '</button></div>'; }).join('') : '<div class="empty">Nothing unreleased right now.</div>';
+      var bn = siteVal.banner || {}; if (document.activeElement !== $('sb-text')) $('sb-text').value = bn.text || ''; $('sb-on').checked = !!bn.on;
+    }
+    siteRef.on('value', function (snap) { siteVal = snap.val() || {}; paintSite(); }, function (e) { $('sb-msg').textContent = 'Can’t read site settings: ' + (e && e.code || e); });
+    $('sr-list').onclick = function (e) { var b = e.target.closest('[data-rel]'); if (!b) return; b.disabled = true;
+      db.ref('herb/site/release/' + b.dataset.rel).set(b.dataset.on === '1' ? true : null).catch(function (err) { alert('Couldn’t change it: ' + (err && err.code || err)); b.disabled = false; }); };
+    $('sb-save').onclick = function () { var t = $('sb-text').value.trim(); $('sb-msg').textContent = 'Saving…';
+      db.ref('herb/site/banner').set(t ? { text: t, on: $('sb-on').checked, at: TS(), by: (HerbAuth.state().name || '') } : null)
+        .then(function () { $('sb-msg').textContent = t ? ($('sb-on').checked ? 'Saved. Everyone sees it now.' : 'Saved, but hidden. Tick “Show it now” to show it.') : 'Banner removed.'; })
+        .catch(function (err) { $('sb-msg').textContent = 'Couldn’t save: ' + (err && err.code || err); }); };
     db.ref('.info/serverTimeOffset').on('value', function (s) { offset = s.val() || 0; });
     db.ref('herb/presence').on('value', function (s) { presence = s.val() || {}; paintPresence(); }); setInterval(paintPresence, 15000);
     db.ref('herb/users').on('value', function (s) { $('n-reg').textContent = s.numChildren(); });

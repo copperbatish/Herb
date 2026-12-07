@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Minigames</title>
+<style>
+/* Herb Minigames: quick two-player games on one device (pass and play). Uses the same game code as Messages (cm-games.js). */
+:root{--bg:#0b1411;--card:#121d19;--line:rgba(110,231,183,.14);--t1:#e8f3ee;--t2:#8aa39a;--acc:#34d399;--in:#1a2924;--blue:#34d399}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--t1);font:15px/1.35 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.wrap{max-width:760px;margin:0 auto;padding:22px 18px 40px}
+h1{font-size:26px;font-weight:800;letter-spacing:-.01em}.sub{color:var(--t2);margin:4px 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 10px;border-radius:16px;background:var(--card);border:1px solid var(--line);transition:transform .15s,border-color .15s}
+.tile:hover{border-color:rgba(52,211,153,.45);transform:translateY(-2px)}.tile span{font-size:40px}.tile b{font-weight:600}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}.back{padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.stat{flex:1;text-align:center;font-weight:600}.stat.win{color:var(--acc)}.again{padding:6px 12px;border-radius:99px;background:rgba(52,211,153,.15);color:var(--acc);font-weight:600}
+#board{display:flex;flex-direction:column;align-items:center}
+.cm-board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(520px,92vw);aspect-ratio:1;margin:6px auto;border-radius:10px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.cm-board .sq{position:relative;min-width:0;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:min(7.4vw,44px);line-height:1;padding:0}
+.cm-board .lt{background:#eed9b6}.cm-board .dk{background:#b48863}.cm-board.ck .lt{background:#f1e4c9}.cm-board.ck .dk{background:#5d7f4f}
+.cm-board .pc{display:flex;align-items:center;justify-content:center;width:100%;height:100%}.cm-board .pc.pw{color:#fff;text-shadow:0 0 1px #000,0 0 2px #000,0 1px 2px rgba(0,0,0,.6);--pcs:#111}
+.cm-board .pc.pb{color:#1c1c1c;text-shadow:0 1px 1px rgba(255,255,255,.3);--pcs:#000}.cm-board .pc svg{filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.cm-board .sel{box-shadow:inset 0 0 0 4px var(--acc)}.cm-board .lastmv::before{content:'';position:absolute;inset:0;background:rgba(250,204,21,.35)}.cm-board .chk{background:radial-gradient(#ef4444,transparent 70%)!important}
+.cm-board .dot::after{content:'';position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(16,185,129,.6)}.cm-board .cap::after{content:'';position:absolute;inset:6%;border-radius:50%;border:4px solid rgba(16,185,129,.6)}
+.ckp{width:78%;height:78%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:min(4.4vw,24px);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),0 2px 4px rgba(0,0,0,.3);position:relative;z-index:1}.ckp.cw{background:#dc2626;color:#fde68a}.ckp.cb{background:#1f1f1f;color:#fde68a}
+.cm-grid{display:grid;gap:5px;width:min(420px,88vw);margin:6px auto;padding:5px;border-radius:16px;background:#3a4a44}.cm-grid .cell{aspect-ratio:1;border-radius:11px;background:var(--card);font-size:min(12vw,56px);font-weight:700;display:flex;align-items:center;justify-content:center}
+.cm-grid.c4{background:#1d4ed8;padding:8px;border-radius:14px;gap:6px}.cm-grid.c4 .cell{border-radius:50%;background:#0b1f55}.cm-grid.c4 .cell i{width:86%;height:86%;border-radius:50%}.cm-grid.c4 i.r{background:#ef4444}.cm-grid.c4 i.y{background:#facc15}
+.cm-grid .mx{color:#60a5fa}.cm-grid .mo{color:#fbbf24}.cm-grid .lastmv{box-shadow:0 0 0 3px rgba(52,211,153,.5)}
+.cm-grid .popin{animation:markPop .35s cubic-bezier(.2,1.6,.4,1)}@keyframes markPop{from{transform:scale(.3);opacity:0}}
+.cm-grid.c4 .dropin i{animation:discDrop .45s cubic-bezier(.35,0,.4,1)}@keyframes discDrop{0%{transform:translateY(calc(var(--rows,6) * -110%))}70%{transform:translateY(0)}85%{transform:translateY(-12%)}100%{transform:translateY(0)}}
+.cm-pool{width:min(720px,94vw)}.cm-pool canvas{width:100%;border-radius:12px;touch-action:none;box-shadow:0 10px 30px rgba(0,0,0,.4)}.cm-note{color:var(--t2);font-size:13px;margin-top:8px;text-align:center}
+</style></head>
+<body><div class="wrap" id="app"></div>
+<script src="/apps/cm-games.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, app = $('app');
+  var P = ['p1', 'p2'], NAME = { p1: 'Player 1', p2: 'Player 2' };
+  function home() {
+    var T = window.CMGames ? CMGames.TYPES : {};
+    app.innerHTML = '<h1>Minigames</h1><p class="sub">Two players, one device: take turns passing it back and forth.</p><div class="grid">' +
+      Object.keys(T).map(function (k) { return '<button class="tile" data-t="' + k + '"><span>' + T[k].icon + '</span><b>' + T[k].title + '</b></button>'; }).join('') + '</div>';
+    app.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { play(b.dataset.t); }; });
+  }
+  function play(type) {
+    // the same game object Messages keeps in the database, kept here in memory; whoever's turn it is plays
+    var g = { id: 'local-' + Date.now(), type: type, players: P.slice(), turn: 'p1', state: CMGames.init(type), status: 'play', winner: null, moves: 0 };
+    app.innerHTML = '<div class="top"><button class="back" id="bk">‹ Games</button><div class="stat" id="st"></div><button class="again" id="ag">New game</button></div><div id="board"></div>';
+    $('bk').onclick = home; $('ag').onclick = function () { play(type); };
+    function draw() {
+      var st = $('st'); st.classList.toggle('win', g.status === 'over' && g.winner !== 'draw');
+      st.textContent = g.status === 'over' ? (g.winner === 'draw' ? 'It’s a draw' : NAME[g.winner] + ' wins! 🎉') : NAME[g.turn] + '’s turn';
+      var bd = $('board'); bd.innerHTML = '';
+      CMGames.view(bd, g, g.status === 'over' ? '' : g.turn, {}, function (state, o) {
+        g.state = state; g.moves++; if (o.winner) { g.status = 'over'; g.winner = o.winner; } g.turn = o.next || g.turn;
+        setTimeout(draw, o.drawn ? 360 : 0);   // chess/checkers: let the piece finish sliding first
+      });
+    }
+    draw();
+  }
+  home();
+})();
+</script>
+</body></html>
