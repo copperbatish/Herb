@@ -27,6 +27,7 @@
 })();
 </script>
 <script src="/js/install-only.js"></script>
+<script src="/js/cloak.js"></script>
 <style>
 /* CopperMessage: a chat app in the style of a phone messaging app. Uses CopperChat accounts and CopperChat's conversations. */
 :root{--bg:#fff;--side:#f2f2f7;--line:rgba(60,60,67,.16);--t1:#000;--t2:#8a8a8e;--in:#e9e9eb;--intx:#000;--out:#1a8cff;--out2:#0a7aff;--outtx:#fff;--blue:#0a7aff;--field:#fff;--fieldbd:#d1d1d6;--hdr:rgba(249,249,249,.88);--vh:100dvh}
@@ -856,10 +857,12 @@ function openSettings() {
       <div class="stgrp"><label class="strow">${ICON('#ff3b30', '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>')}<span class="stt">Allow Notifications<small>${hint}</small></span><span class="sw ${notifyOn() ? 'on' : ''}" id="snf"></span></label></div>
       <div class="stlbl">Appearance</div>
       <div class="stgrp stthemes" id="sth">${theme('auto', 'Automatic')}${theme('light', 'Light')}${theme('dark', 'Dark')}</div>
+      <div class="stlbl">TV</div>
+      <div class="stgrp"><button class="strow" id="svc">${ICON('#5856d6', '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>')}<span class="stt">Video Cloak<small>When you cast or mirror, the TV plays a video you choose</small></span></button></div>
       <div class="stlbl">About</div>
       <div class="stgrp">
         <div class="strow">${ICON('#34c759', '<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.7-.8L3 21l1.9-5.2a8.4 8.4 0 1 1 16.1-4.3z"/>')}<span class="stt">Messages<small>Uses your CopperChat account and chats</small></span></div>
-        <div class="strow">${ICON('#8e8e93', '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>')}<span class="stt">Not affiliated with Apple<small>An independent app made for Herb</small></span></div>
+        <div class="strow">${ICON('#8e8e93', '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>')}<span class="stt">Not affiliated with Apple<small>An independent app made for Herb · Part of the Cardboard series</small></span></div>
       </div>
       <div class="stgrp"><button class="strow stout" id="sso">${ICON('#ff3b30', '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>')}<span class="stt">Sign Out</span></button></div>
     </div></div>`;
@@ -869,6 +872,7 @@ function openSettings() {
   $('snf').onclick = async (e) => { e.preventDefault(); const el = $('snf'); if (el.classList.contains('on')) { pref('notify', 'off'); el.classList.remove('on'); pushOff(); } else if (await askNotify()) el.classList.add('on'); };
   $('sth').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; pref('theme', b.dataset.t); applyTheme(); [...$('sth').children].forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.querySelector('.stck').textContent = on ? '✓' : ''; }); };
   $('sso').onclick = () => { if (confirm('Sign out of Messages?')) { close(); signOut(auth); } };
+  $('svc').onclick = () => { close(); if (window.HerbCloak) HerbCloak.openSettings(); else toast('Video Cloak is still loading.'); };
 }
 
 /* ---------- games in a chat (engines in /apps/cm-games.js) ---------- */

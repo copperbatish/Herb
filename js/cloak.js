@@ -1,34 +1,54 @@
-// Video Cloak: while your iPad is screen mirroring, put a chosen video on the TV instead of your screen, and keep using Herb.
-// How: a <video> that lives in Herb's main page with AirPlay allowed. iPadOS can hand an AirPlay-able video to the Apple TV as its
-// own stream; the TV then shows that video full screen instead of the mirror. Safari tells the page when AirPlay screens are nearby
-// (webkitplaybacktargetavailabilitychanged) and when the video is actually on a TV (webkitcurrentplaybacktargetiswirelesschanged).
-// Auto mode uses a muted start of the cloak video as a detector: if it lands on a TV, the cloak is on.
-//   HerbCloak.setSource(url) / setFile(file)   HerbCloak.play() / pause() / stop()   HerbCloak.pickTV()   HerbCloak.fullscreen()
-//   HerbCloak.setAuto(bool)   HerbCloak.state()   HerbCloak.onChange(fn)   HerbCloak.log (recent events, for the test panel)
+// Video Cloak (part of the Cardboard series): while you cast or mirror to a TV, the TV plays a video you choose and you keep using the app.
+// Runs in every app of the Herb suite (Herb, Messages, Copperchat, the App Store, installed apps), always in the app's top page so
+// closing a window never stops the TV. Settings (video link + Auto) are kept per device.
+// Casting, whichever the device and browser support:
+//   AirPlay       Safari (iPad/iPhone/Mac) — <video x-webkit-airplay>, webkitShowPlaybackTargetPicker, webkitcurrentplaybacktargetiswirelesschanged
+//   Remote Playback  Chrome/Edge — video.remote (Chromecast, Cast-enabled TVs, DLNA/Miracast where the browser supports it)
+//   Google Cast   Chrome on a computer — Cast sender framework with the Default Media Receiver (the TV fetches the link itself)
+// Auto: when a TV is CONNECTED, the cloak plays on it. AirPlay: a muted start reveals whether iPadOS routes it to the TV; Cast and
+// Remote Playback: as soon as a connection to a TV comes up, the cloak video is loaded on it.
+//   HerbCloak.setSource(url) / setFile(file)  play() / pause() / stop()  pickTV()  fullscreen()  setAuto(bool)  openSettings()
+//   HerbCloak.state()  onChange(fn)  log
 (function () {
-  if (window !== window.top || window.HerbCloak) return;
+  if (window !== window.top || window.HerbCloak || window.__installOnly) return;
   var KEY = 'herb.cloak', saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
-  var st = { src: saved.src || '', name: saved.name || '', auto: !!saved.auto, airplay: 'unknown', onTV: false, playing: false, fullscreen: false, muted: true, supported: false, probing: false },
-      listeners = [], log = [], v = null, pill = null, blobUrl = null, probeT = 0;
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ src: /^blob:/.test(st.src) ? '' : st.src, name: /^blob:/.test(st.src) ? '' : st.name, auto: st.auto })); } catch (e) {} }
-  function note(m) { log.unshift(new Date().toLocaleTimeString() + '  ' + m); if (log.length > 40) log.pop(); }
+  var st = { src: saved.src || '', name: saved.name || '', auto: !!saved.auto, repeat: saved.repeat !== false, airplay: 'unknown', onTV: false, via: '', device: '', playing: false, fullscreen: false, muted: true,
+             probing: false, can: { airplay: false, remote: false, cast: false } },
+      listeners = [], log = [], v = null, pill = null, blobUrl = null, probeT = 0, cast = null;
+  var IS_BLOB = function () { return /^blob:/.test(st.src); };
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ src: IS_BLOB() ? '' : st.src, name: IS_BLOB() ? '' : st.name, auto: st.auto, repeat: st.repeat })); } catch (e) {} }
+  function note(m) { log.unshift(new Date().toLocaleTimeString() + '  ' + m); if (log.length > 50) log.pop(); }
   function emit() { paintPill(); listeners.forEach(function (f) { try { f(st); } catch (e) {} }); }
+  function mime(u) { return /\.m3u8(\?|$)/i.test(u) ? 'application/x-mpegURL' : /\.webm(\?|$)/i.test(u) ? 'video/webm' : 'video/mp4'; }
+  function onTV(on, via, device) {
+    var was = st.onTV; st.onTV = !!on; st.via = on ? via : ''; st.device = on ? (device || st.device) : '';
+    if (on) { st.probing = false; clearTimeout(probeT); }
+    if (on !== was) note(on ? 'Connected: playing on ' + (st.device || 'the TV') + ' (' + via + ')' : 'TV disconnected');
+    emit();
+  }
+
+  /* ---------- the cloak video (AirPlay + Remote Playback) ---------- */
   function video() {
     if (v) return v;
     v = document.createElement('video');
     v.setAttribute('x-webkit-airplay', 'allow'); v.setAttribute('airplay', 'allow'); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
-    v.disableRemotePlayback = false; v.preload = 'metadata'; v.muted = true; v.loop = true;
-    // kept in the page (not display:none: iPadOS may not route a video it considers hidden), tiny and out of the way
+    v.disableRemotePlayback = false; v.preload = 'metadata'; v.muted = true; v.loop = st.repeat; v.crossOrigin = null;
+    // in the page but out of the way (not display:none: iPadOS may not route a video it considers hidden)
     v.style.cssText = 'position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1';
     (document.body || document.documentElement).appendChild(v);
-    st.supported = typeof v.webkitShowPlaybackTargetPicker === 'function' || !!(v.remote && v.remote.prompt);
-    v.addEventListener('webkitplaybacktargetavailabilitychanged', function (e) { st.airplay = e.availability; note('AirPlay screens nearby: ' + e.availability); emit(); if (st.auto) probe(); });
+    st.can.airplay = typeof v.webkitShowPlaybackTargetPicker === 'function';
+    st.can.remote = !!(v.remote && v.remote.prompt);
+    st.can.cast = !!window.chrome && !st.can.airplay && /Chrome\//.test(navigator.userAgent) && !/Edg\//.test(navigator.userAgent);
+    v.addEventListener('webkitplaybacktargetavailabilitychanged', function (e) { st.airplay = e.availability; note('AirPlay TVs nearby: ' + (e.availability === 'available' ? 'yes' : 'no')); emit(); if (st.auto) probe(); });
     v.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', function () {
-      st.onTV = !!v.webkitCurrentPlaybackTargetIsWireless; note(st.onTV ? 'Video is on the TV' : 'Video left the TV'); if (st.onTV) { st.probing = false; clearTimeout(probeT); }
-      if (st.onTV && v.muted) { v.muted = false; st.muted = v.muted; note(v.muted ? 'Sound still off (tap the pill)' : 'Sound on'); }
-      emit();
+      var w = !!v.webkitCurrentPlaybackTargetIsWireless; if (w && v.muted) v.muted = false; onTV(w, 'AirPlay', 'Apple TV');
     });
-    if (v.remote && v.remote.watchAvailability) v.remote.watchAvailability(function (a) { if (st.airplay === 'unknown') { st.airplay = a ? 'available' : 'not-available'; emit(); } }).catch(function () {});
+    if (v.remote) {
+      v.remote.onconnect = function () { if (v.muted) v.muted = false; onTV(true, 'Cast', 'TV'); if (v.paused && st.src) play(true); };
+      v.remote.onconnecting = function () { note('Connecting to a TV…'); emit(); };
+      v.remote.ondisconnect = function () { if (st.via === 'Cast') onTV(false); };
+      if (v.remote.watchAvailability) v.remote.watchAvailability(function (a) { if (!st.can.airplay) { st.airplay = a ? 'available' : 'not-available'; emit(); } }).catch(function () {});
+    }
     ['play', 'pause', 'ended'].forEach(function (k) { v.addEventListener(k, function () { st.playing = !v.paused; emit(); }); });
     v.addEventListener('webkitbeginfullscreen', function () { st.fullscreen = true; note('Full screen on'); emit(); });
     v.addEventListener('webkitendfullscreen', function () { st.fullscreen = false; note('Full screen off' + (st.onTV ? ' (still on the TV)' : '')); emit(); });
@@ -37,49 +57,142 @@
     if (st.src) v.src = st.src;
     return v;
   }
-  function setSource(url, name) { var el = video(); st.src = url; st.name = name || url.split('/').pop().split('?')[0] || 'Video'; el.src = url; el.load(); note('Video set: ' + st.name); save(); emit(); }
-  function setFile(file) { if (blobUrl) URL.revokeObjectURL(blobUrl); blobUrl = URL.createObjectURL(file); setSource(blobUrl, file.name); }
-  function play(withSound) { var el = video(); if (!st.src) { note('Choose a video first'); emit(); return Promise.resolve(false); }
-    clearTimeout(probeT); st.probing = false;   // you pressed play: this isn't Auto's check any more, nothing will pause it
-    if (withSound) el.muted = false;
-    return el.play().then(function () { note('Playing' + (el.muted ? ' (muted)' : '')); return true; }, function (e) { note('Couldn’t start: ' + (e && e.name || e)); return false; }); }
-  function pause() { if (v) v.pause(); }
-  function stop() { if (!v) return; clearTimeout(probeT); st.probing = false; v.pause(); try { v.currentTime = 0; } catch (e) {} note('Stopped'); emit(); }
-  // the AirPlay menu: must come straight from a tap
-  function pickTV() { var el = video(); if (!st.src) { note('Choose a video first'); emit(); return; }
-    if (el.webkitShowPlaybackTargetPicker) { el.webkitShowPlaybackTargetPicker(); note('AirPlay menu opened'); }
-    else if (el.remote && el.remote.prompt) el.remote.prompt().then(function () { note('Picked a screen'); }, function (e) { note('AirPlay menu: ' + (e && e.name || e)); });
-    else note('This browser has no AirPlay menu (use Safari on iPad/iPhone/Mac)'); }
-  function fullscreen() { var el = video(); if (el.webkitEnterFullscreen) { try { el.webkitEnterFullscreen(); } catch (e) { note('Full screen refused: ' + e.message); } } else if (el.requestFullscreen) el.requestFullscreen().catch(function (e) { note('Full screen refused: ' + e.message); }); }
-  // Auto: when a TV is reachable, start the cloak muted; if iPadOS routes it to the TV, it's on (sound comes on when it lands)
-  function probe() {
-    clearTimeout(probeT); if (!st.auto || !st.src || st.airplay !== 'available' || st.onTV) return;
-    var el = video(); if (!el.paused) return;   // already playing (you started it): leave it alone
-    el.muted = true; st.probing = true;
-    el.play().then(function () { note('Auto: started (muted) to see if it goes to the TV'); emit();
-      probeT = setTimeout(function () { if (st.probing && !st.onTV && st.auto) { st.probing = false; el.pause(); note('Auto: not on the TV yet, will check again'); probeT = setTimeout(probe, 15000); } }, 4000);
-    }, function () { probeT = setTimeout(probe, 15000); });
+
+  /* ---------- Google Cast (Chrome on a computer): the TV loads the link itself ---------- */
+  function castReady() {
+    if (cast) return cast;
+    cast = new Promise(function (ok, no) {
+      if (!st.can.cast) return no(new Error('no cast'));
+      window.__onGCastApiAvailable = function (yes) {
+        if (!yes) return no(new Error('cast unavailable'));
+        var ctx = window.cast.framework.CastContext.getInstance();
+        ctx.setOptions({ receiverApplicationId: window.chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID, autoJoinPolicy: window.chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED });
+        ctx.addEventListener(window.cast.framework.CastContextEventType.SESSION_STATE_CHANGED, function (e) {
+          var S = window.cast.framework.SessionState;
+          if (e.sessionState === S.SESSION_STARTED || e.sessionState === S.SESSION_RESUMED) { var s = ctx.getCurrentSession(); onTV(true, 'Google Cast', s && s.getCastDevice().friendlyName); if (st.auto || st.wantCast) castLoad(); }
+          if (e.sessionState === S.SESSION_ENDED) { if (st.via === 'Google Cast') onTV(false); }
+        });
+        ok(ctx);
+      };
+      var sc = document.createElement('script'); sc.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1'; sc.onerror = function () { no(new Error('cast script blocked')); }; document.head.appendChild(sc);
+    });
+    cast.catch(function () { cast = null; });
+    return cast;
   }
-  function setAuto(on) { st.auto = !!on; save(); note('Auto ' + (on ? 'on' : 'off')); emit(); if (on) probe(); else clearTimeout(probeT); }
-  // floating pill: only while the cloak is playing or on a TV
+  function castLoad() {
+    st.wantCast = false;
+    if (IS_BLOB()) { note('Google Cast can’t play a file from this device: use a video link'); emit(); return; }
+    castReady().then(function (ctx) { var s = ctx.getCurrentSession(); if (!s || !st.src) return;
+      var mi = new window.chrome.cast.media.MediaInfo(st.src, mime(st.src)); mi.metadata = new window.chrome.cast.media.GenericMediaMetadata(); mi.metadata.title = st.name || 'Video';
+      var M = window.chrome.cast.media;
+      if (st.repeat) {   // repeat on the TV itself: a one-item queue that repeats, so it keeps going even if this device sleeps
+        var qi = new M.QueueItem(mi); qi.autoplay = true; var qr = new M.QueueLoadRequest([qi]); qr.repeatMode = M.RepeatMode.SINGLE;
+        return new Promise(function (ok, no) { s.getSessionObj().queueLoad(qr, ok, no); }).then(function () { st.playing = true; note('Playing on ' + s.getCastDevice().friendlyName + ' (repeat)'); emit(); }, function (e) { note('The TV couldn’t play it: ' + (e && e.code || e)); emit(); });
+      }
+      var rq = new M.LoadRequest(mi); rq.autoplay = true;
+      return s.loadMedia(rq).then(function () { st.playing = true; note('Playing on ' + s.getCastDevice().friendlyName); emit(); }, function (e) { note('The TV couldn’t play it: ' + (e && e.code || e)); emit(); });
+    }).catch(function () {});
+  }
+  function castCtl(fn) { try { var s = cast && window.cast.framework.CastContext.getInstance().getCurrentSession(), m = s && s.getMediaSession(); if (m) fn(m); } catch (e) {} }
+
+  /* ---------- controls ---------- */
+  function setSource(url, name) { var el = video(); st.src = url; st.name = name || decodeURIComponent(url.split('/').pop().split('?')[0]) || 'Video'; el.src = url; el.load(); note('Video set: ' + st.name); save(); emit(); if (st.via === 'Google Cast') castLoad(); }
+  function setFile(file) { if (blobUrl) URL.revokeObjectURL(blobUrl); blobUrl = URL.createObjectURL(file); setSource(blobUrl, file.name); }
+  function play(withSound) {
+    var el = video(); if (!st.src) { note('Choose a video first'); emit(); return Promise.resolve(false); }
+    clearTimeout(probeT); st.probing = false;   // you pressed play: this isn't Auto's check, nothing will pause it
+    if (st.via === 'Google Cast') { castCtl(function (m) { m.play(new window.chrome.cast.media.PlayRequest(), function () {}, function () {}); }); st.playing = true; emit(); return Promise.resolve(true); }
+    if (withSound) el.muted = false;
+    return el.play().then(function () { note('Playing' + (el.muted ? ' (muted)' : '')); return true; }, function (e) { note('Couldn’t start: ' + (e && e.name || e)); return false; });
+  }
+  function pause() { if (st.via === 'Google Cast') { castCtl(function (m) { m.pause(new window.chrome.cast.media.PauseRequest(), function () {}, function () {}); }); st.playing = false; emit(); return; } if (v) v.pause(); }
+  function stop() {
+    clearTimeout(probeT); st.probing = false;
+    if (st.via === 'Google Cast') { try { window.cast.framework.CastContext.getInstance().endCurrentSession(true); } catch (e) {} }
+    if (v) { v.pause(); try { v.currentTime = 0; } catch (e) {} } note('Stopped'); emit();
+  }
+  // the TV picker: AirPlay in Safari, the browser's cast menu (Remote Playback) or Google Cast in Chrome. Must come straight from a tap.
+  function pickTV() {
+    var el = video(); if (!st.src) { note('Choose a video first'); emit(); return; }
+    if (st.can.airplay) { el.webkitShowPlaybackTargetPicker(); note('AirPlay menu opened'); return; }
+    if (st.can.remote && !IS_BLOB()) {
+      el.remote.prompt().then(function () { note('Picked a TV'); }, function (e) {
+        if (st.can.cast) { st.wantCast = true; castReady().then(function (ctx) { return ctx.requestSession(); }).catch(function (x) { note('Cast menu: ' + (x && (x.code || x.message) || x)); }); }
+        else note('Cast menu: ' + (e && e.name || e));
+      }); return;
+    }
+    if (st.can.cast) { st.wantCast = true; castReady().then(function (ctx) { return ctx.requestSession(); }).catch(function (x) { note('Cast menu: ' + (x && (x.code || x.message) || x)); }); return; }
+    note('This browser can’t cast. Use Safari (AirPlay) or Chrome/Edge (Chromecast).'); emit();
+  }
+  function fullscreen() { var el = video(); if (el.webkitEnterFullscreen) { try { el.webkitEnterFullscreen(); } catch (e) { note('Full screen refused: ' + e.message); } } else if (el.requestFullscreen) el.requestFullscreen().catch(function (e) { note('Full screen refused: ' + e.message); }); }
+
+  /* ---------- Auto: when a TV is connected, the cloak plays on it ---------- */
+  // AirPlay can't say "mirroring is on", so Auto starts the cloak muted while an AirPlay TV is around: if iPadOS sends it to the TV,
+  // a TV is connected (and the sound comes on). Cast: the moment a cast connection starts, the cloak loads on it (castReady listener).
+  function probe() {
+    clearTimeout(probeT); if (!st.auto || !st.src || st.onTV) return;
+    if (st.can.airplay && st.airplay === 'available') {
+      var el = video(); if (!el.paused) return;
+      el.muted = true; st.probing = true;
+      el.play().then(function () { note('Auto: checking whether a TV is connected'); emit();
+        probeT = setTimeout(function () { if (st.probing && !st.onTV && st.auto) { st.probing = false; el.pause(); note('Auto: no TV connected yet'); emit(); probeT = setTimeout(probe, 15000); } }, 4000);
+      }, function () { probeT = setTimeout(probe, 15000); });
+    }
+    if (st.can.cast) castReady().catch(function () {});   // so a cast connection made from Chrome's own menu is noticed
+  }
+  function setRepeat(on) { st.repeat = !!on; if (v) v.loop = st.repeat; save(); note('Repeat ' + (on ? 'on' : 'off')); emit(); if (st.via === 'Google Cast') castLoad(); }
+  function setAuto(on) { st.auto = !!on; save(); note('Auto ' + (on ? 'on: plays when a TV is connected' : 'off')); emit(); if (on) probe(); else clearTimeout(probeT); }
+
+  /* ---------- floating pill (while the cloak is on a TV or playing with sound) ---------- */
   function paintPill() {
     if (!document.body) return;
-    var show = st.onTV || (st.playing && !v.muted);
+    var show = st.onTV || (st.playing && v && !v.muted && !st.probing);
     if (!show) { if (pill) { pill.remove(); pill = null; } return; }
     if (!pill) {
       pill = document.createElement('div'); pill.id = 'herb-cloak-pill';
-      pill.style.cssText = 'position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482000;display:flex;align-items:center;gap:6px;padding:6px 8px 6px 14px;border-radius:99px;background:rgba(16,24,22,.92);color:#e8f3ee;border:1px solid rgba(52,211,153,.35);box-shadow:0 10px 30px rgba(0,0,0,.45);font:13px -apple-system,system-ui,sans-serif;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)';
-      pill.innerHTML = '<span class="t" style="margin-right:4px"></span><button data-a="snd"></button><button data-a="pp"></button><button data-a="x" title="Stop">✕</button>';
-      [].forEach.call(pill.querySelectorAll('button'), function (b) { b.style.cssText = 'border:0;background:rgba(255,255,255,.08);color:inherit;border-radius:99px;min-width:30px;height:30px;padding:0 10px;font:inherit;cursor:pointer'; });
-      pill.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.a === 'pp') { if (v.paused) play(true); else pause(); } else if (b.dataset.a === 'snd') { v.muted = !v.muted; } else stop(); };
+      pill.style.cssText = 'position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482000;display:flex;align-items:center;gap:6px;max-width:94vw;padding:6px 8px 6px 14px;border-radius:99px;background:rgba(16,24,22,.92);color:#e8f3ee;border:1px solid rgba(52,211,153,.35);box-shadow:0 10px 30px rgba(0,0,0,.45);font:13px -apple-system,system-ui,sans-serif;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)';
+      pill.innerHTML = '<button data-a="set" class="t" style="background:none!important;padding:0 6px 0 0!important;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></button><button data-a="snd"></button><button data-a="pp"></button><button data-a="x" title="Stop">✕</button>';
+      [].forEach.call(pill.querySelectorAll('button'), function (b) { b.style.cssText += ';border:0;background:rgba(255,255,255,.08);color:inherit;border-radius:99px;min-width:30px;height:30px;padding:0 10px;font:inherit;cursor:pointer'; });
+      pill.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var a = b.dataset.a;
+        if (a === 'pp') { if (st.playing) pause(); else play(true); } else if (a === 'snd') { if (v) v.muted = !v.muted; } else if (a === 'set') openSettings(); else stop(); };
       document.body.appendChild(pill);
     }
-    pill.querySelector('.t').textContent = (st.onTV ? '🫥 Cloak on TV · ' : '🫥 Cloak · ') + (st.name || 'video');
+    pill.querySelector('.t').textContent = '🫥 ' + (st.onTV ? 'On ' + (st.device || 'TV') + ' · ' : '') + (st.name || 'Cloak');
     pill.querySelector('[data-a="pp"]').textContent = st.playing ? '❚❚' : '▶';
-    pill.querySelector('[data-a="snd"]').textContent = v && v.muted ? '🔇' : '🔊';
+    var snd = pill.querySelector('[data-a="snd"]'); snd.hidden = st.via === 'Google Cast'; snd.textContent = v && v.muted ? '🔇' : '🔊';
   }
-  window.HerbCloak = { setSource: setSource, setFile: setFile, play: play, pause: pause, stop: stop, pickTV: pickTV, fullscreen: fullscreen, setAuto: setAuto,
-    state: function () { return st; }, onChange: function (f) { listeners.push(f); f(st); return function () { listeners = listeners.filter(function (x) { return x !== f; }); }; }, log: log, video: video };
+
+  /* ---------- Video Cloak settings sheet (any app in the suite can open it) ---------- */
+  function openSettings() {
+    var ov = document.getElementById('herb-cloak-sheet'); if (ov) return;
+    ov = document.createElement('div'); ov.id = 'herb-cloak-sheet';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147482500;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;font:15px/1.4 -apple-system,system-ui,sans-serif';
+    ov.innerHTML = '<div style="width:min(420px,100%);max-height:92vh;overflow:auto;background:#121d19;color:#e8f3ee;border:1px solid rgba(110,231,183,.18);border-radius:18px;padding:18px;box-shadow:0 24px 70px rgba(0,0,0,.5)">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><b style="font-size:18px">🫥 Video Cloak</b><button data-a="done" style="border:0;background:none;color:#34d399;font:inherit;font-weight:600;cursor:pointer">Done</button></div>' +
+      '<p style="color:#8aa39a;font-size:13px;margin:0 0 12px">When you cast or mirror to a TV, it plays this video instead, and you keep using the app.</p>' +
+      '<div data-k="cur" style="font-weight:600;word-break:break-all;margin-bottom:8px"></div>' +
+      '<div style="display:flex;gap:8px"><input data-k="url" type="url" placeholder="Video link (.mp4 or .m3u8)" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1;min-width:0;height:38px;border-radius:10px;border:1px solid rgba(110,231,183,.18);background:rgba(255,255,255,.04);color:inherit;padding:0 10px;font:inherit"><button data-a="use" style="border-radius:10px;border:1px solid rgba(110,231,183,.18);background:rgba(255,255,255,.05);color:inherit;padding:0 12px;font:inherit;cursor:pointer">Use</button></div>' +
+      '<button data-a="file" style="margin-top:8px;border-radius:10px;border:1px solid rgba(110,231,183,.18);background:rgba(255,255,255,.05);color:inherit;padding:8px 12px;font:inherit;cursor:pointer">Choose a video file…</button><input data-k="file" type="file" accept="video/*" hidden>' +
+      '<label style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0;cursor:pointer"><span><b>Auto</b><br><span style="color:#8aa39a;font-size:13px">When a TV is connected, play the cloak on it.</span></span><input data-k="auto" type="checkbox" style="width:22px;height:22px"></label>' +
+      '<label style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;cursor:pointer"><span><b>Repeat</b><br><span style="color:#8aa39a;font-size:13px">Start the video again when it finishes.</span></span><input data-k="repeat" type="checkbox" style="width:22px;height:22px"></label>' +
+      '<button data-a="send" style=""width:100%;height:46px;border:0;border-radius:12px;background:#34d399;color:#03110a;font:inherit;font-weight:700;cursor:pointer">Send to TV</button>' +
+      '<div data-k="stat" style="color:#8aa39a;font-size:13px;margin-top:10px;text-align:center"></div>' +
+      '<div style="color:#5f766d;font-size:11.5px;text-align:center;margin-top:12px">Part of the Cardboard series</div></div>';
+    document.body.appendChild(ov);
+    var q = function (k) { return ov.querySelector('[data-k="' + k + '"]'); };
+    var off = onChange(function (s) { q('cur').textContent = s.src ? 'Cloak video: ' + (s.name || s.src) : 'No cloak video chosen yet';
+      q('auto').checked = s.auto; q('repeat').checked = s.repeat; q('stat').textContent = s.onTV ? 'Connected: playing on ' + (s.device || 'the TV') : (s.can.airplay || s.can.remote || s.can.cast) ? 'No TV connected' : 'This browser can’t cast: use Safari or Chrome'; });
+    ov.onclick = function (e) { var b = e.target.closest('[data-a]'); if (e.target === ov || (b && b.dataset.a === 'done')) { off(); ov.remove(); return; } if (!b) return;
+      if (b.dataset.a === 'use') { var u = q('url').value.trim(); if (/^https?:\/\//i.test(u)) { setSource(u); q('url').value = ''; } else q('url').focus(); }
+      else if (b.dataset.a === 'file') q('file').click(); else if (b.dataset.a === 'send') { play(true); pickTV(); } };
+    q('file').onchange = function () { var f = q('file').files[0]; if (f) setFile(f); q('file').value = ''; };
+    q('auto').onchange = function () { setAuto(q('auto').checked); };
+    q('repeat').onchange = function () { setRepeat(q('repeat').checked); };
+  }
+  function onChange(f) { listeners.push(f); f(st); return function () { listeners = listeners.filter(function (x) { return x !== f; }); }; }
+
+  window.HerbCloak = { setSource: setSource, setFile: setFile, play: play, pause: pause, stop: stop, pickTV: pickTV, fullscreen: fullscreen, setAuto: setAuto, setRepeat: setRepeat, openSettings: openSettings,
+    state: function () { return st; }, onChange: onChange, log: log, video: video };
   function init() { video(); emit(); if (st.auto) setTimeout(probe, 1500); }
   if (document.body) init(); else document.addEventListener('DOMContentLoaded', init);
 })();

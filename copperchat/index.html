@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="CopperChat"/>
 <meta name="theme-color" content="#07090a"/>
 <!-- no inline event handlers, no third-party scripts except Google's Firebase SDK -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https: wss: http://localhost:*; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com; object-src 'none'; base-uri 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net; media-src 'self' https: blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https: wss: http://localhost:*; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com; object-src 'none'; base-uri 'self'"/>
 <link rel="manifest" href="manifest.webmanifest"/>
 <link rel="apple-touch-icon" href="icon-180.png"/>
 <title>CopperChat</title>
@@ -155,6 +155,7 @@ input::placeholder,textarea::placeholder{color:var(--t3)}
   addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT') setTimeout(function () { retry(false); }, 600); }, true);
 })();
 </script>
+<script src="https://cdn.jsdelivr.net/gh/copperbatish/Herb@main/js/cloak.js" defer></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limit, startAt, endAt, serverTimestamp, writeBatch } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
@@ -911,6 +912,7 @@ async function paintProfile(M) {
   M.innerHTML = `<div class="chdr"><button class="ib back" id="bk">${ICON.back}</button><div class="t">You</div></div><div class="pr">
     <div class="card hero"><label style="cursor:pointer;position:relative">${avatar(prof, prof.name, 'lg')}<input type="file" accept="image/*" id="pf" hidden></label><div><b>${esc(prof.name)}</b><small>@${esc(prof.handle)}</small><small>Tap your picture to change it</small><small style="user-select:all;word-break:break-all">ID: ${esc(me.uid)}</small></div></div>
     <div class="card"><div class="slbl" style="margin-top:0">Display name</div><div class="row"><input class="inp" id="pn" value="${esc(prof.name)}" maxlength="32"><button class="btnS" id="ps" style="flex:none;padding:11px 16px">Save</button></div></div>
+    <div class="card"><div class="slbl" style="margin-top:0">Video Cloak</div><p class="sub">When you cast or mirror to a TV, it plays a video you choose and you keep chatting.</p><button class="btnS" id="vcl" style="margin-top:8px">Open Video Cloak</button></div>
     <div class="card"><div class="slbl" style="margin-top:0">Notifications</div>
       ${st === 'unsupported' ? `<p class="sub">${ios && !standalone() ? 'On iPad/iPhone, alerts only work from the Home Screen app: tap Share, choose <b>Add to Home Screen</b>, and open CopperChat from that icon.' : 'This browser does not support notifications.'}</p>`
         : st === 'denied' ? '<p class="sub">Notifications are blocked. Turn them on for CopperChat in your device Settings, then reload.</p>'
@@ -929,6 +931,7 @@ async function paintProfile(M) {
       <input class="inp" id="ue" type="text" placeholder="Username (or email)" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" style="margin-top:10px"><input class="inp" id="up" type="password" placeholder="Password (8+ characters)" autocomplete="new-password" style="margin-top:8px">
       <div class="err" id="ue2"></div><button class="btnP" id="us" style="width:100%;flex:none">Save my account</button></div>` : ''}
     <button class="danger" id="plo">Sign out</button></div>`;
+  { const vb = $('vcl'); if (vb) vb.onclick = () => { if (window.HerbCloak) HerbCloak.openSettings(); else toast('Video Cloak is still loading.'); }; }
   $('bk').onclick = () => go({ tab: 'dms' });
   $('plo').onclick = () => { if (me.isAnonymous && !confirm('You are a guest. Signing out will lose this account for good unless you save it with a username first. Sign out anyway?')) return; signOut(auth); };
   if ($('us')) $('us').onclick = async () => {

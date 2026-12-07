@@ -21,6 +21,7 @@
 })();
 </script>
 <script src="/js/install-only.js"></script>
+<script src="/js/cloak.js"></script>
 
 <style>
 :root{--as-bg:#f2f2f7;--as-card:#fff;--as-t1:#000;--as-t2:#8a8a8e;--as-line:rgba(60,60,67,.14);--as-blue:#0a7aff;--as-pill:#eef0f5;--as-sh:0 8px 28px rgba(0,0,0,.12);--as-tabbg:rgba(249,249,249,.94)}
@@ -309,9 +310,10 @@ body.picking .pickbar{transform:translateX(-50%)}.pickbar span{color:var(--as-t2
     var bg = document.createElement('div'); bg.className = 'sheetbg';
     bg.innerHTML = '<div class="sheet"><div class="sth"><span></span><h3>Settings</h3><button class="done">Done</button></div><div class="sbody"><div class="lbl">Appearance</div><div class="grp themes">' +
       [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(function (o) { return '<button data-t="' + o[0] + '" class="th' + (o[0] === cur ? ' on' : '') + '"><span class="pv ' + o[0] + '"><i></i><i></i><i></i></span><b>' + o[1] + '</b><span class="ck">' + (o[0] === cur ? '✓' : '') + '</span></button>'; }).join('') +
-      '</div><p class="hint">Automatic matches your iPad’s light or dark setting.</p></div></div>';
+      '</div><p class="hint">Automatic matches your iPad’s light or dark setting.</p><div class="lbl">TV</div><div class="grp" style="padding:4px"><button class="th" data-cloak="1" style="flex-direction:row;justify-content:flex-start;gap:12px;width:100%;padding:10px 12px;font-size:16px">🫥 <span style="text-align:left">Video Cloak<br><span style="color:var(--as-t2);font-size:12.5px">When you cast or mirror, the TV plays a video you choose</span></span></button></div><p class="hint" style="text-align:center;margin-top:16px">Part of the Cardboard series</p></div></div>';
     document.body.appendChild(bg);
     bg.onclick = function (e) {
+      if (e.target.closest('[data-cloak]')) { bg.remove(); if (window.HerbCloak) HerbCloak.openSettings(); return; }
       var b = e.target.closest('[data-t]');
       if (b) { setTheme(b.dataset.t); [].forEach.call(bg.querySelectorAll('[data-t]'), function (x) { var on = x === b; x.classList.toggle('on', on); x.querySelector('.ck').textContent = on ? '✓' : ''; }); return; }
       if (e.target === bg || e.target.closest('.done')) { bg.classList.add('out'); setTimeout(function () { bg.remove(); }, 200); }

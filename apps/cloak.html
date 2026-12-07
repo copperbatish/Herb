@@ -22,25 +22,27 @@ details summary{cursor:pointer;color:var(--t2)}#log{margin-top:10px;font:12px ui
 </style></head>
 <body><div class="w">
   <h1><span>🫥</span>Video Cloak</h1>
-  <p class="s">When you mirror your screen to a TV, the TV plays this video instead, and you keep using Herb.</p>
+  <p class="s">When you cast or mirror to a TV (AirPlay, Chromecast and more), the TV plays this video instead, and you keep using Herb.</p>
 
   <div class="card"><div class="lbl">Cloak video</div>
     <div class="cur" id="cur">None chosen</div>
     <div class="row"><input type="url" id="url" placeholder="Paste a video link (.mp4 or .m3u8 work best)" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="btn" id="seturl">Use link</button></div>
     <div class="row"><button class="btn" id="pick">Choose a video file…</button><input type="file" id="file" accept="video/*" hidden></div>
-    <p class="hint">Plain video files and HLS links play best on an Apple TV. YouTube-style players usually can’t be sent.</p></div>
+    <p class="hint">Links (.mp4, .m3u8) work on every TV. A file from this device works with AirPlay only: Chromecast TVs need a link they can load. YouTube-style players usually can’t be sent.</p></div>
 
-  <div class="card"><div class="row" style="justify-content:space-between"><div><b>Auto</b><div class="hint" style="margin:2px 0 0">When a TV is in reach, start the cloak by itself.</div></div><button class="sw" id="auto" aria-label="Auto"></button></div></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><div><b>Auto</b><div class="hint" style="margin:2px 0 0">When a TV is connected, play the cloak on it.</div></div><button class="sw" id="auto" aria-label="Auto"></button></div>
+    <div class="row" style="justify-content:space-between;margin-top:14px"><div><b>Repeat</b><div class="hint" style="margin:2px 0 0">Start the video again when it finishes.</div></div><button class="sw" id="repeat" aria-label="Repeat"></button></div></div>
 
   <button class="btn pri big" id="send">Send to TV</button>
   <div class="row" style="margin-top:10px"><button class="btn" id="pp" style="flex:1">Play</button><button class="btn" id="stop" style="flex:1">Stop</button></div>
 
   <div class="card" style="margin-top:14px"><div class="lbl">What Safari reports</div>
-    <div class="stat"><span>AirPlay supported here</span><b id="s-sup"></b><span>TV in reach</span><b id="s-air"></b><span>Cloak playing on a TV</span><b id="s-tv"></b><span>Playing</span><b id="s-play"></b><span>Full screen</span><b id="s-fs"></b><span>Sound</span><b id="s-snd"></b></div>
+    <div class="stat"><span>Casting this browser can do</span><b id="s-sup"></b><span>AirPlay TV nearby</span><b id="s-air"></b><span>TV connected</span><b id="s-tv"></b><span>Playing</span><b id="s-play"></b><span>Full screen</span><b id="s-fs"></b><span>Sound</span><b id="s-snd"></b></div>
     <details style="margin-top:12px"><summary>Test it on your iPad</summary>
       <p class="hint">Start mirroring to the Apple TV first, then try these and watch the readout above and the TV.</p>
       <div class="tests"><button class="btn" data-t="muted">1. Play (muted)</button><button class="btn" data-t="sound">2. Play with sound</button><button class="btn" data-t="fs">3. Go full screen</button><button class="btn" data-t="exit">4. Leave full screen</button><button class="btn" data-t="pick">5. Open AirPlay menu</button><button class="btn" data-t="stop">Stop</button></div>
       <div id="log"></div></details></div>
+  <p style="text-align:center;color:#5f766d;font-size:12px;margin-top:18px">Part of the Cardboard series</p>
 </div>
 <script>
 (function () {
@@ -53,9 +55,9 @@ details summary{cursor:pointer;color:var(--t2)}#log{margin-top:10px;font:12px ui
     function yn(el, v, unk) { el.textContent = v === null ? unk || 'unknown' : v ? 'yes' : 'no'; el.className = v === null ? 'unk' : v ? 'yes' : 'no'; }
     var off = C.onChange(function (s) {
       $('cur').textContent = s.src ? (s.name || s.src) : 'None chosen';
-      $('auto').classList.toggle('on', s.auto); $('pp').textContent = s.playing && !s.probing ? 'Pause' : 'Play';
+      $('auto').classList.toggle('on', s.auto); $('repeat').classList.toggle('on', s.repeat); $('pp').textContent = s.playing && !s.probing ? 'Pause' : 'Play';
       $('send').disabled = !s.src; $('send').textContent = s.onTV ? 'On the TV ✓ (tap to change screen)' : 'Send to TV';
-      yn($('s-sup'), s.supported); yn($('s-air'), s.airplay === 'unknown' ? null : s.airplay === 'available', 'not reported yet'); yn($('s-tv'), s.onTV); yn($('s-play'), s.playing); if (s.probing) $('s-play').textContent = 'checking (muted)'; yn($('s-fs'), s.fullscreen);
+      var can = [s.can.airplay && 'AirPlay', s.can.remote && 'Cast', s.can.cast && 'Google Cast'].filter(Boolean); $('s-sup').textContent = can.join(', ') || 'none'; $('s-sup').className = can.length ? 'yes' : 'no'; yn($('s-air'), s.airplay === 'unknown' ? null : s.airplay === 'available', 'not reported yet'); yn($('s-tv'), s.onTV); if (s.onTV) $('s-tv').textContent = 'yes: ' + (s.device || 'TV') + ' (' + s.via + ')'; yn($('s-play'), s.playing); if (s.probing) $('s-play').textContent = 'checking (muted)'; yn($('s-fs'), s.fullscreen);
       $('s-snd').textContent = s.muted ? 'off' : 'on'; $('s-snd').className = s.muted ? 'no' : 'yes';
       $('log').textContent = C.log.join('\n');
     });
@@ -64,6 +66,7 @@ details summary{cursor:pointer;color:var(--t2)}#log{margin-top:10px;font:12px ui
     $('pick').onclick = function () { $('file').click(); };
     $('file').onchange = function () { var f = $('file').files[0]; if (f) C.setFile(f); $('file').value = ''; };
     $('auto').onclick = function () { C.setAuto(!C.state().auto); };
+    $('repeat').onclick = function () { C.setRepeat(!C.state().repeat); };
     // these come straight from your tap (iPadOS only opens AirPlay / full screen / sound from a tap)
     $('send').onclick = function () { C.play(true); C.pickTV(); };
     $('pp').onclick = function () { var st = C.state(); if (st.playing && !st.probing) C.pause(); else C.play(true); };

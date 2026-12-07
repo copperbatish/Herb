@@ -17,7 +17,7 @@
     '#io ol{list-style:none;margin:0;padding:0;text-align:left;background:#1c1c1e;border-radius:16px;overflow:hidden}#io li{display:flex;align-items:center;gap:12px;padding:13px 16px;font-size:15.5px}#io li+li{border-top:.5px solid rgba(84,84,88,.6)}' +
     '#io .n{width:26px;height:26px;border-radius:50%;background:#0a84ff;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none}#io b{font-weight:600}' +
     '#io .k{display:inline-flex;vertical-align:-4px;width:22px;height:22px;align-items:center;justify-content:center;border-radius:6px;background:#2c2c2e;margin:0 2px}#io .k svg{width:15px;height:15px}' +
-    '#io .o{margin-top:16px;color:#8e8e93;font-size:13px}';
+    '#io .o{margin-top:16px;color:#8e8e93;font-size:13px}#io .cb{margin-top:22px;color:#5f6368;font-size:12px}';
   document.documentElement.classList.add('io');
   (document.head || document.documentElement).appendChild(css);
   function meta(sel, attr) { var e = document.querySelector(sel); return e ? e.getAttribute(attr) : ''; }
@@ -34,6 +34,7 @@
       (apple
         ? '<ol><li><span class="n">1</span><span>Tap ' + share + ' <b>Share</b> in Safari’s toolbar.</span></li><li><span class="n">2</span><span>Tap <b>More</b> if you don’t see the next step.</span></li><li><span class="n">3</span><span>Tap ' + plus + ' <b>Add to Home Screen</b>, then <b>Add</b>.</span></li><li><span class="n">4</span><span>Open <b>' + esc(name) + '</b> from your Home Screen.</span></li></ol><p class="o">Use Safari for this: other browsers on iPad can’t add apps.</p>'
         : '<ol><li><span class="n">1</span><span>Open this page on your iPad or iPhone in <b>Safari</b>.</span></li><li><span class="n">2</span><span>Tap ' + share + ' <b>Share</b>, then <b>Add to Home Screen</b>.</span></li><li><span class="n">3</span><span>On a computer, Chrome or Edge can install it too: use the <b>Install</b> button in the address bar.</span></li></ol>') +
+      '<p class="cb">Part of the Cardboard series</p>' +
       '</div>';
     document.body.appendChild(d);
   }
