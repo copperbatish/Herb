@@ -9,7 +9,7 @@
     ui: 'desktop', disguise: 'none', autoBlank: false, disguiseTitle: '', disguiseIcon: '',
     // desktop + taskbar
     taskbarPos: 'bottom', taskbarSize: 'medium', taskbarAlign: 'center', tbLayout: 'dock', taskbarAutohide: false, showClock: true, showDate: true, showTray: true,
-    showIcons: true, iconSize: 'medium', iconLabels: true, scene: true, wallMode: 'theme', wallColor: '#0b1c15', wallFit: 'cover', winRadius: 'round', iconStyle: 'glow',
+    showIcons: true, iconSize: 'medium', iconLabels: true, scene: true, wallMode: 'theme', wallPreset: 'dunes', wallColor: '#0b1c15', wallFit: 'cover', winRadius: 'round', iconStyle: 'glow',
   };
   // Each theme is a full palette: base + three layered surfaces, text, muted text and a default accent (borders are tinted with the accent).
   // [id, name, base, surface, surface-2, surface-3, text, muted, accent, light?]

@@ -270,6 +270,7 @@
   function applyWallpaper() {
     var s = S.all(); D.style.background = ''; D.classList.remove('has-wall'); D.classList.toggle('wall-aurora', s.wallMode === 'aurora');
     if (s.wallMode === 'color') D.style.background = s.wallColor;
+    else if (s.wallMode === 'gallery' && window.HerbWalls) { D.classList.add('has-wall'); D.style.background = HerbWalls.get(s.wallPreset).css; D.style.backgroundSize = 'cover'; D.style.backgroundAttachment = 'fixed'; }
     else if (s.wallMode === 'image') {
       var v = null; try { v = localStorage.getItem('herb.wallver'); } catch (e) {}
       if (wallUrl && v === wallVer) return paintImage(wallUrl, s.wallFit);
@@ -592,7 +593,22 @@
   addEventListener('resize', function () { syncMobile(); layoutIcons(); }); syncMobile();
   window.addEventListener('herb:wisp-status', function () { paintIp(); paintStd(); }); setInterval(function () { paintIp(); paintStd(); }, 5000);
   window.addEventListener('herb:wisp-status', paintProxy); window.addEventListener('storage', function (e) { if (e.key === 'herb.wisp.status') paintProxy(); });
-  applyWallpaper(); layoutIcons(); tick(); setInterval(tick, 20000); try { HerbSettings.disguise(); } catch (e) {}
+  applyWallpaper(); layoutIcons(); tick(); setInterval(tick, 20000);
+  // What's new: shown once per device for each release
+  (function () {
+    var REL = '2026-12-07', K = 'herb.seenRelease', seen = null; try { seen = localStorage.getItem(K); } catch (e) {}
+    if (seen === REL) return; try { localStorage.setItem(K, REL); } catch (e) {} if (!seen) return;   // brand-new devices skip it
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:16px;font:14px/1.5 -apple-system,system-ui,sans-serif';
+    d.innerHTML = '<div style="width:min(420px,100%);background:#10201a;color:#e8f3ee;border:1px solid rgba(110,231,183,.2);border-radius:18px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.55)">' +
+      '<div style="font-size:20px;font-weight:800;margin-bottom:12px">What’s new in Herb</div>' +
+      '<div style="display:flex;gap:12px;margin-bottom:12px"><span style="font-size:22px">🫥</span><div><b>Video Cloak</b><br><span style="color:#a9c4b8">Casting or mirroring to a TV? It plays a video you choose while you keep using Herb. Works with AirPlay and Chromecast. Find it in the App Store.</span></div></div>' +
+      '<div style="display:flex;gap:12px;margin-bottom:18px"><span style="font-size:22px">🖼️</span><div><b>12 new backgrounds</b><br><span style="color:#a9c4b8">Settings → Desktop → Wallpaper → Gallery.</span></div></div>' +
+      '<div style="color:#6f8a80;font-size:12px;margin-bottom:14px">Herb is part of the Cardboard series.</div>' +
+      '<div style="display:flex;justify-content:flex-end"><button style="padding:9px 18px;border-radius:10px;border:0;background:#34d399;color:#04130c;font-weight:700;cursor:pointer">Nice</button></div></div>';
+    d.querySelector('button').onclick = function () { d.remove(); }; d.addEventListener('click', function (e) { if (e.target === d) d.remove(); });
+    setTimeout(function () { document.body.appendChild(d); }, 1200);
+  })(); try { HerbSettings.disguise(); } catch (e) {}
   paintProxy(); HerbWisp.check(); setInterval(function () { HerbWisp.check(); }, 60000);
   paintIp(); paintStd();
   setTimeout(function () { var hb = document.getElementById('hboot'); if (hb) hb.style.display = 'none'; }, 3500);   // the loader's version label
