@@ -131,6 +131,7 @@ input,textarea{font:inherit;color:var(--t1)}
 .dying{overflow:hidden;transition:height .3s ease,margin .3s ease,opacity .25s ease,transform .3s ease;opacity:0;transform:scale(.7);pointer-events:none}
 .ln.me.dying{transform-origin:right center}.ln:not(.me).dying{transform-origin:left center}
 /* swipe to reply */
+@media (pointer:coarse){.b{-webkit-user-select:none;user-select:none}}
 .ln{position:relative;transition:transform .28s cubic-bezier(.2,1.3,.4,1)}.ln.swiping{transition:none}
 .ln.swiping::after{content:'';position:absolute;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:50%;opacity:var(--rp,0);transform:scale(calc(.5 + var(--rp,0) * .5));
   background:var(--in) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14 4 9l5-5'/%3E%3Cpath d='M4 9h10.5a5.5 5.5 0 0 1 0 11H11'/%3E%3C/svg%3E") center/16px no-repeat}
@@ -574,28 +575,35 @@ function startReply(m) {
   if (matchMedia('(pointer:fine)').matches) $('tx').focus({ preventScroll: true }); else $('tx').focus();
 }
 function wireBubbles(el) {
-  // swipe a bubble toward the middle to reply: a friend's to the right, yours to the left
+  // swipe a bubble toward the middle to reply: a friend's to the right, yours to the left.
+  // Touch screens use touch events (iPad cancels pointer events for sideways drags on text); a mouse uses pointer events.
   const TRIG = 64; let sw = null;
-  el.addEventListener('pointerdown', (e) => { const b = e.target.closest('.b[data-m]'); if (!b || e.button > 0) return; const ln = b.closest('.ln'); sw = { b, ln, id: e.pointerId, x: e.clientX, y: e.clientY, dir: ln.classList.contains('me') ? -1 : 1, axis: null, d: 0, armed: false }; });
-  el.addEventListener('pointermove', (e) => {
-    if (!sw || e.pointerId !== sw.id) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+  const sStart = (target, x, y) => { const bb = target.closest && target.closest('.b[data-m]'); if (!bb) return; const ln = bb.closest('.ln'); sw = { b: bb, ln, x, y, dir: ln.classList.contains('me') ? -1 : 1, axis: null, d: 0, armed: false }; };
+  const sMove = (x, y, ev) => {
+    if (!sw) return false; const dx = x - sw.x, dy = y - sw.y;
     if (!sw.axis) {
-      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-      sw.axis = Math.abs(dx) > Math.abs(dy) * 1.3 && dx * sw.dir > 0 ? 'x' : 'y';
-      if (sw.axis === 'x') { clearTimeout(pt); pt = null; try { el.setPointerCapture(e.pointerId); } catch (x) {} sw.ln.classList.add('swiping'); }
+      if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return false;
+      sw.axis = Math.abs(dx) > Math.abs(dy) * 1.2 && dx * sw.dir > 0 ? 'x' : 'y';
+      if (sw.axis === 'x') { clearTimeout(pt); pt = null; sw.ln.classList.add('swiping'); try { window.getSelection().removeAllRanges(); } catch (e) {} }
     }
-    if (sw.axis !== 'x') return;
-    e.preventDefault();
+    if (sw.axis !== 'x') return false;
+    if (ev && ev.cancelable) ev.preventDefault();
     let d = Math.max(0, dx * sw.dir); d = d < TRIG ? d : TRIG + (d - TRIG) * .22;   // resistance past the trigger point
     sw.d = d; sw.ln.style.transform = `translateX(${(d * sw.dir).toFixed(1)}px)`; sw.ln.style.setProperty('--rp', Math.min(1, d / TRIG).toFixed(2));
     const armed = d >= TRIG; if (armed && !sw.armed) { try { navigator.vibrate && navigator.vibrate(8); } catch (x) {} } sw.armed = armed; sw.ln.classList.toggle('armed', armed);
-  });
-  const endSwipe = () => {
+    return true;
+  };
+  const sEnd = () => {
     if (!sw) return; const s = sw; sw = null; if (s.axis !== 'x') return;
     s.ln.classList.remove('swiping', 'armed'); s.ln.style.transform = ''; s.ln.style.removeProperty('--rp');
     if (s.d >= TRIG) { s.ln._swiped = Date.now(); const all = chat.list.concat(chat.early ? [...chat.early.values()] : []); startReply(all.find((m) => m.id === s.b.dataset.m)); }
   };
-  el.addEventListener('pointerup', endSwipe); el.addEventListener('pointercancel', endSwipe);
+  el.addEventListener('touchstart', (e) => { if (e.touches.length !== 1) { sw = null; return; } const t = e.touches[0]; sStart(e.target, t.clientX, t.clientY); }, { passive: true });
+  el.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (t) sMove(t.clientX, t.clientY, e); }, { passive: false });
+  el.addEventListener('touchend', sEnd); el.addEventListener('touchcancel', sEnd);
+  el.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button > 0) return; sStart(e.target, e.clientX, e.clientY); });
+  el.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && sw && sMove(e.clientX, e.clientY, e)) { try { el.setPointerCapture(e.pointerId); } catch (x) {} } });
+  el.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') sEnd(); }); el.addEventListener('pointercancel', (e) => { if (e.pointerType === 'mouse') sEnd(); });
   el.addEventListener('click', (e) => { const ln = e.target.closest('.ln'); if (ln && ln._swiped && Date.now() - ln._swiped < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
   let pt = null;
   const target = (e) => e.target.closest('.b[data-m]');
