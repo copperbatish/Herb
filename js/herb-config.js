@@ -103,6 +103,11 @@
       return fetch(h + '/api/cloud/me', { cache: 'no-store', signal: ac ? ac.signal : undefined }).then(function () { return true; }, function () { return false; }).then(function (ok) { if (t) clearTimeout(t); return ok; });
     })).then(function (oks) { for (var i = 0; i < c.length; i++) if (oks[i]) { ls('herb.apibase', c[i]); return c[i]; } return ''; });
   }
+  function blobFrame(frame, url) {
+      fetch(url).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (h) {
+        frame.src = URL.createObjectURL(new Blob([rootFix(h)], { type: 'text/html' }));
+      }).catch(function () { frame.srcdoc = '<body style="margin:0;background:#0b1c15;color:#fca5a5;font:14px system-ui;display:flex;align-items:center;justify-content:center;height:100vh">Couldn\u2019t load this app from GitHub.</body>'; });
+  }
   var C = window.HerbConfig = {
     checkVersion: checkVersion,
     single: single, DEFAULT_SERVER_URL: DEFAULT_SERVER_URL,
@@ -136,11 +141,14 @@
     },
     // Static files that live on GitHub (served by jsDelivr, raw.githubusercontent.com as the backup) instead of the Firebase server.
     // jsDelivr serves .html as text/plain: fetch the page, point its root-relative links at the CDN, open it from a blob: URL.
+    // A Herb page inside the launcher (herb.svg / herb.html on jsDelivr). Load it from a real Herb server address when one answers
+    // (no blob: pages, so the launcher works when saved to the Home Screen, like the clones'); jsDelivr + blob only as the fallback.
     htmlFrame: function (frame, url) {
-      fetch(url).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (h) {
-        frame.src = URL.createObjectURL(new Blob([rootFix(h)], { type: 'text/html' }));
-      }).catch(function () { frame.srcdoc = '<body style="margin:0;background:#0b1c15;color:#fca5a5;font:14px system-ui;display:flex;align-items:center;justify-content:center;height:100vh">Couldn\u2019t load this app from GitHub.</body>'; });
+      var path = url.indexOf(server()) === 0 ? url.slice(server().length) : url.replace(/^https?:\/\/[^/]+/, '');
+      pickHost().then(function (host) { if (!host || /cdn\.jsdelivr\.net/.test(host)) throw 0; frame.removeAttribute('srcdoc'); frame.src = host + path; openChip(frame, host + path); })
+        .catch(function () { blobFrame(frame, url); });
     },
+    blobFrame: function (frame, url) { blobFrame(frame, url); },
     pageHost: pickHost, pageHosts: pageHostList,
     cdn: cdnOn,
     asset: function (path) { return cdnOn() ? CDN_BASE + path : path; },
