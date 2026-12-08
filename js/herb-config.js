@@ -157,8 +157,12 @@
       if (window.HERB_CLONE) { if (HERB_CLONE.ownGames && /^https?:$/.test(location.protocol)) { frame.removeAttribute('srcdoc'); frame.src = '/games/' + encodeURIComponent(file); return; } return C.gameFromGitHub(frame, file); }   // clones: games from their own address (which fetches them from GitHub), never Herb's
       var enc0 = encodeURIComponent(file);
       probeHost(CF_HOST).then(function (ok) {
-        if (ok) { frame.removeAttribute('srcdoc'); frame.src = CF_HOST + '/games/' + enc0; return; }   // real page, real address
-        C.gameFromGitHub(frame, file);
+        if (!ok) return false;
+        // worker's alive, but does it actually HAVE this game? new ones only land there after a worker rebuild, so check first
+        return fetch(CF_HOST + '/games/' + enc0, { method: 'HEAD', cache: 'no-store' }).then(function (r) { return r.ok; }, function () { return false; });
+      }).then(function (has) {
+        if (has) { frame.removeAttribute('srcdoc'); frame.src = CF_HOST + '/games/' + enc0; return; }   // real page, real address
+        C.gameFromGitHub(frame, file);   // no worker, or no game on it: GitHub's got us
       });
     },
     gameFromGitHub: function (frame, file) {
