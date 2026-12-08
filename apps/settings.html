@@ -60,6 +60,7 @@ nav button{font-weight:500}nav button.on{background:rgba(var(--accent-rgb),.1)!i
 <main>
  <section id="s-interface"><h1>Interface</h1><p class="sub">Choose how Herb looks and works. Changing it reloads Herb.</p>
   <div class="card"><div class="uis" id="uis"></div>
+   <div class="row" id="nlrow"><div><div class="t">New look <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(var(--accent-rgb,52,211,153),.18);color:rgb(var(--accent-rgb,52,211,153));margin-left:4px">TEST</span></div><div class="d">Herb’s redesigned Standard and Desktop interfaces. <a href="#" id="nlask" style="color:rgb(var(--accent-rgb,52,211,153));text-decoration:none;font-weight:600">Tell us what you think</a></div></div><button class="sw" id="newlook" aria-label="New look"></button></div>
    <div class="row"><div><div class="t">iPad tutorial</div><div class="d" id="tutmsg">A quick walkthrough of the iPad-style home screen and how to get back to it.</div></div><button class="btn" id="tutbtn">Replay</button></div>
    <div class="row"><div><div class="d">Taskbar, desktop-icon and window options only apply to the Desktop interface.</div></div></div></div></section>
  <section id="s-appearance"><h1>Appearance</h1><p class="sub">Colors and look of Herb.</p>
@@ -146,6 +147,10 @@ var UIS=[['desktop','Desktop','Windows, taskbar and start menu','<div class="w" 
  ['ipad','iPadOS style','Home screen of icons and a dock','<div class="a" style="left:14%;top:12%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="a" style="left:36%;top:12%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="a" style="left:58%;top:12%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="a" style="left:14%;top:42%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="a" style="left:36%;top:42%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="b" style="left:22%;right:22%;bottom:6px;height:14px;border-radius:8px"></div>']];
 function uis(){var box=$('uis');box.innerHTML='';UIS.forEach(function(u){var b=document.createElement('button');b.className='ui-card'+((S.get('ui')||'desktop')===u[0]?' on':'');b.innerHTML='<div class="mock">'+u[3]+'</div>'+u[1]+'<small>'+u[2]+'</small>';b.onclick=function(){if((S.get('ui')||'desktop')===u[0])return;S.set('ui',u[0]);uis()};box.appendChild(b)})}
 uis();
+(function(){var A=null;try{A=parent.HerbUIAB}catch(e){}if(!A){$('nlrow').style.display='none';return}
+function paint(){$('newlook').classList.toggle('on',A.group()==='b');$('newlook').disabled=A.released()}paint();
+$('newlook').onclick=function(){A.set(A.group()==='b'?'a':'b');paint()};
+$('nlask').onclick=function(e){e.preventDefault();A.ask()}})();
 $('tutbtn').onclick=function(){var ok=false;try{ok=parent.HerbDesktop.replayTutorial()}catch(e){}$('tutmsg').textContent=ok?'Started – look at the home screen.':'Switch to the iPadOS style above to see the tutorial.'};
 // appearance
 function THEMEBG(t){return 'radial-gradient(circle at 82% 8%,'+t[8]+'66,transparent 55%),linear-gradient(180deg,'+t[4]+','+t[2]+')'}
@@ -155,7 +160,7 @@ function accents(){var box=$('accents');box.innerHTML='';S.ACCENTS.forEach(funct
  var cp=document.createElement('input');cp.type='color';cp.value=S.get('accent');cp.title='Custom color';cp.style.cssText='width:28px;height:28px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer';cp.oninput=function(){S.set('accent',cp.value)};box.appendChild(cp)}
 accents();
 seg('radius','winRadius',[['square','Square'],['soft','Soft'],['round','Round']]);
-document.querySelectorAll('.sw').forEach(function(b){var k=b.dataset.k;b.classList.toggle('on',!!S.get(k));b.onclick=function(){var v=!S.get(k);S.set(k,v);b.classList.toggle('on',v)}});
+document.querySelectorAll('.sw[data-k]').forEach(function(b){var k=b.dataset.k;b.classList.toggle('on',!!S.get(k));b.onclick=function(){var v=!S.get(k);S.set(k,v);b.classList.toggle('on',v)}});
 // desktop
 seg('wallmode','wallMode',[['theme','Theme'],['aurora','Aurora'],['gallery','Gallery'],['color','Color'],['image','Image']]);
 function wallRows(){var m=S.get('wallMode');$('r-wallgal').style.display=m==='gallery'?'block':'none';$('r-wallcolor').style.display=m==='color'?'flex':'none';$('r-wallimg').style.display=m==='image'?'flex':'none';$('r-wallfit').style.display=m==='image'?'flex':'none'}

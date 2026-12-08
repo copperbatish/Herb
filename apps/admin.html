@@ -68,6 +68,9 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
       <h2>Releases</h2>
       <div class="card" id="sr-list"></div>
       <div class="meta" style="margin:6px 4px">Unreleased items are only visible to admins. Releasing one shows it to everyone in Herb’s App Store; turning it off hides it again.</div>
+      <h2>New look test</h2>
+      <div class="card" id="ab-card"><div class="empty">Loading answers…</div></div>
+      <div class="meta" style="margin:6px 4px">Half of the people using Standard proxy or Desktop see the new look and get asked if it’s good. Giving it to everyone ends the test.</div>
     </section>
   </main>
 </div>
@@ -162,6 +165,23 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
       db.ref('herb/site/banner').set(t ? { text: t, on: $('sb-on').checked, at: TS(), by: (HerbAuth.state().name || '') } : null)
         .then(function () { $('sb-msg').textContent = t ? ($('sb-on').checked ? 'Saved. Everyone sees it now.' : 'Saved, but hidden. Tick “Show it now” to show it.') : 'Banner removed.'; })
         .catch(function (err) { $('sb-msg').textContent = 'Couldn’t save: ' + (err && err.code || err); }); };
+    // ---- New look A/B test: answers from herb/uivotes ----
+    function paintAB(snap) {
+      var all = []; snap.forEach(function (c) { all.push(c.val()); }); all.sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
+      var rel = !!(siteVal.release && siteVal.release['new-ui']);
+      function cnt(m, v) { return all.filter(function (x) { return (!m || x.mode === m) && x.vote === v; }).length; }
+      function line(label, m) { var u = cnt(m, 'up'), d = cnt(m, 'down'), n = u + d, pct = n ? Math.round(u / n * 100) : 0;
+        return '<div class="row"><div class="g"><b>' + label + '</b><div class="meta">' + n + ' answer' + (n === 1 ? '' : 's') + '</div></div><span class="pill done">👍 ' + u + '</span><span class="pill">👎 ' + d + '</span><b style="width:44px;text-align:right">' + (n ? pct + '%' : '–') + '</b></div>'; }
+      var notes = all.filter(function (x) { return x.note; }).slice(0, 12);
+      $('ab-card').innerHTML = line('Everyone', '') + line('Standard proxy', 'standard') + line('Desktop', 'desktop') +
+        '<div class="row"><div class="g"><b>Switched back to the old look</b></div><b>' + all.filter(function (x) { return x.switched; }).length + '</b></div>' +
+        (notes.length ? '<div class="row" style="display:block"><b>What people said</b>' + notes.map(function (x) { return '<div class="meta" style="margin-top:6px;font-size:12.5px;color:var(--text)">' + (x.vote === 'up' ? '👍' : '👎') + ' ' + esc(x.note) + ' <span class="meta">· ' + esc(x.mode) + '</span></div>'; }).join('') + '</div>' : '') +
+        '<div class="row"><div class="g"><b>' + (rel ? 'Everyone has the new look' : 'Test running') + '</b><div class="meta">' + (rel ? 'Turn it off to go back to the 50/50 test.' : 'Give the new look to everyone and stop asking.') + '</div></div><button class="btn sm ' + (rel ? 'ghost' : '') + '" id="ab-rel">' + (rel ? 'Back to the test' : 'Give everyone the new look') + '</button></div>';
+      $('ab-rel').onclick = function () { this.disabled = true; db.ref('herb/site/release/new-ui').set(rel ? null : true).catch(function (err) { alert('Couldn’t change it: ' + (err && err.code || err)); }); };
+    }
+    var abSnap = null;
+    db.ref('herb/uivotes').on('value', function (s) { abSnap = s; paintAB(s); }, function () { $('ab-card').innerHTML = '<div class="empty">Answers can’t be read yet (the database rules for the new look test aren’t published).</div>'; });
+    siteRef.on('value', function () { if (abSnap) paintAB(abSnap); });
     db.ref('.info/serverTimeOffset').on('value', function (s) { offset = s.val() || 0; });
     db.ref('herb/presence').on('value', function (s) { presence = s.val() || {}; paintPresence(); }); setInterval(paintPresence, 15000);
     db.ref('herb/users').on('value', function (s) { $('n-reg').textContent = s.numChildren(); });

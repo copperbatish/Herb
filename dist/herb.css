@@ -632,3 +632,72 @@ body.ui-ipad.app-open #ipedge:hover~#iphomebar,body.ui-ipad.app-open.hb-awake #i
 #cc-zoom .zrow button{flex:none;width:30px;height:26px;border-radius:9px;border:0;background:rgba(255,255,255,.16);color:inherit;font:inherit;font-size:16px;cursor:pointer}
 #cc-zoom .zrow b{flex:1;text-align:center;font-size:12px;font-variant-numeric:tabular-nums;cursor:pointer}
 #cc-zoom.dis{opacity:.45}
+
+/* /css/ui-v2.css */
+/* ===== The new look (A/B test, js/ui-ab.js adds body.ui-v2 for the people trying it) ===== */
+
+/* --- Standard proxy: the sidebar becomes a floating top bar of pill tabs; the browser is one big rounded panel --- */
+@media (min-width:721px){
+  body.ui-standard.ui-v2{--side:0px;--top:62px}
+  body.ui-standard.ui-v2 #side{top:10px;left:10px;right:10px;bottom:auto;width:auto;height:48px;flex-direction:row;align-items:center;gap:10px;padding:5px 6px 5px 12px;border-radius:16px;
+    background:rgba(12,18,15,.62);border:1px solid rgba(255,255,255,.08);box-shadow:0 14px 40px rgba(0,0,0,.4);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);overflow:visible}
+  body.ui-standard.ui-v2 #side .sd-top{height:auto;margin:0;padding:0}
+  body.ui-standard.ui-v2 #side .sd-logo b{font-size:23px}
+  body.ui-standard.ui-v2 #sd-rail{display:none}
+  body.ui-standard.ui-v2 #sd-apps{flex:1;display:flex;flex-direction:row;justify-content:center;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0}
+  body.ui-standard.ui-v2 #sd-apps::-webkit-scrollbar{display:none}
+  body.ui-standard.ui-v2 .sd-item{width:auto;height:38px;padding:0 14px;gap:8px;border-radius:99px;font-size:13px;flex:none;transition:background .15s,color .15s,box-shadow .15s}
+  body.ui-standard.ui-v2 .sd-item .sd-ic{width:18px}
+  body.ui-standard.ui-v2 .sd-item.on{background:rgba(var(--accent-rgb),.16);color:var(--text);box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.35)}
+  body.ui-standard.ui-v2 .sd-item.on::before{display:none}
+  body.ui-standard.ui-v2 #side .sd-bot{flex-direction:row;align-items:center;gap:4px;border-top:0;padding:0;margin:0}
+  body.ui-standard.ui-v2 #sideacct #acctchip{width:auto;height:38px;border-radius:99px;padding:0 12px}
+  body.ui-standard.ui-v2 #sd-ping{width:auto;padding:0 12px;border-radius:99px}
+  body.ui-standard.ui-v2 #sd-ping .sd-l{font-size:12px}
+  body.ui-standard.ui-v2 #wins{left:10px!important;top:var(--top)!important;right:10px!important;bottom:10px!important}
+  body.ui-standard.ui-v2 .win{border-radius:18px!important}
+  body.ui-standard.ui-v2 .win .body{border-radius:18px}
+  html.th-light body.ui-standard.ui-v2 #side{background:rgba(255,255,255,.7);border-color:rgba(0,0,0,.08)}
+}
+
+/* --- Desktop: floating glass dock, rounder windows with centered titles and round controls, softer icons --- */
+html:not([data-tbpos=top]):not(.tb-autohide) body.ui-desktop.ui-v2 #taskbar{left:50%;right:auto;bottom:12px;transform:translateX(-50%);height:calc(var(--tb) + 16px);max-width:calc(100vw - 24px);
+  padding:0 8px;border-radius:22px;border:1px solid rgba(255,255,255,.1);background:rgba(10,16,13,.5);box-shadow:0 20px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06)}
+html:not([data-tbpos=top]):not(.tb-autohide) body.ui-desktop.ui-v2 #wins,html:not([data-tbpos=top]):not(.tb-autohide) body.ui-desktop.ui-v2 #icons{bottom:calc(var(--tb) + 30px)}
+html:not([data-tbpos=top]):not(.tb-autohide) body.ui-desktop.ui-v2 #start{bottom:calc(var(--tb) + 38px);left:50%;transform:translateX(-50%);border-radius:22px}
+body.ui-desktop.ui-v2 #tbapps{flex:0 1 auto;overflow-x:auto;scrollbar-width:none}
+body.ui-desktop.ui-v2 .tbbtn{width:calc(var(--tb) + 6px);margin:6px 1px;border-radius:14px;background:none}
+body.ui-desktop.ui-v2 .tbbtn:hover,body.ui-desktop.ui-v2 .tbbtn.active{background:rgba(255,255,255,.07)}
+body.ui-desktop.ui-v2 .tbbtn .hicon{width:calc(var(--ti) + 8px)!important;height:calc(var(--ti) + 8px)!important;border-radius:10px!important;transition:transform .18s cubic-bezier(.3,1.5,.5,1)}
+body.ui-desktop.ui-v2 .tbbtn:hover .hicon{transform:translateY(-5px) scale(1.14)}
+body.ui-desktop.ui-v2 .tbbtn .run{left:50%;right:auto;width:5px;height:5px;bottom:2px;border-radius:50%;transform:translateX(-50%)}
+body.ui-desktop.ui-v2 .tbbtn.active .run{left:50%;right:auto;width:14px;border-radius:3px}
+body.ui-desktop.ui-v2 #tbtray{border-left:1px solid rgba(255,255,255,.08);margin:10px 0 10px 6px;padding-left:4px}
+body.ui-desktop.ui-v2 .tray,body.ui-desktop.ui-v2 #clock{border-radius:12px}
+body.ui-desktop.ui-v2 #showdesk{display:none}
+body.ui-desktop.ui-v2 .win{border-radius:16px;border-color:rgba(255,255,255,.1);box-shadow:0 24px 70px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.3)}
+body.ui-desktop.ui-v2 .win.focus{border-color:rgba(255,255,255,.16);box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.35),0 0 50px rgba(var(--accent-rgb),.12)}
+body.ui-desktop.ui-v2 .win .tb{height:40px;position:relative}
+body.ui-desktop.ui-v2 .win .ttl{position:absolute;left:90px;right:120px;text-align:center;font-weight:600;pointer-events:none}
+body.ui-desktop.ui-v2 .win .wc{margin-left:auto;gap:6px;padding-right:10px;align-items:center}
+body.ui-desktop.ui-v2 .wc button{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.07)}
+body.ui-desktop.ui-v2 .wc button svg{width:11px;height:11px}
+body.ui-desktop.ui-v2 .wc button.c:hover{background:#ef4444}
+body.ui-desktop.ui-v2 .win.max{border-radius:0!important}
+body.ui-desktop.ui-v2 .dicon{border-radius:16px}
+body.ui-desktop.ui-v2 .dicon span.lbl{padding:2px 9px;border-radius:99px;background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);text-shadow:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+html.th-light body.ui-desktop.ui-v2 .dicon span.lbl{background:rgba(255,255,255,.55)}
+html.th-light body.ui-desktop.ui-v2 #taskbar{background:rgba(255,255,255,.6)}
+
+/* --- the "Is the new look good?" card --- */
+#herb-ab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2147482998;width:min(340px,calc(100vw - 32px));padding:16px;border-radius:18px;background:rgba(14,22,18,.95);color:#eaf4ef;
+  border:1px solid rgba(var(--accent-rgb,52,211,153),.35);box-shadow:0 18px 44px rgba(0,0,0,.5);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);font:14px/1.4 -apple-system,system-ui,sans-serif;animation:herbAbIn .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes herbAbIn{from{opacity:0;transform:translateY(16px) scale(.97)}}
+#herb-ab b{display:block;font-size:15.5px}#herb-ab p{color:#8aa39a;font-size:13px;margin:3px 0 0}
+#herb-ab .v{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+#herb-ab button{border:0;border-radius:11px;padding:10px;font:600 14px system-ui;cursor:pointer;color:inherit;background:rgba(255,255,255,.08)}
+#herb-ab button.y{background:rgb(var(--accent-rgb,52,211,153));color:#03110a}
+#herb-ab textarea{width:100%;margin-top:10px;min-height:62px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.25);color:inherit;font:13.5px system-ui;padding:8px 10px;resize:vertical;outline:0;box-sizing:border-box}
+#herb-ab .r{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:10px}
+#herb-ab .l{background:none;padding:4px 0;color:#8aa39a;font-weight:500;font-size:12.5px;text-decoration:underline}
+#herb-ab .x{position:absolute;top:8px;right:8px;width:28px;height:28px;padding:0;border-radius:50%;background:none;color:#8aa39a;font-size:15px}
