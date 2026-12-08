@@ -27,7 +27,7 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000
 <body>
 <script>if(/[?&]debug=1/.test(location.search))document.body.className='dbg'</script>
 <div id="bar"><span class="t" id="title">Cloud Games</span>
- <button id="s-geforcenow" data-site="geforcenow">GeForce NOW</button><button id="s-xbox" data-site="xbox">Xbox</button>
+ <button id="s-geforcenow" data-site="geforcenow">GeForce NOW</button><button id="s-xbox" data-site="xbox">Xbox</button><button id="s-nitro" data-site="nitro">nitro.car</button>
  <span id="pv" style="font-size:11px;opacity:.6">proxy</span>
  <button id="eng" title="Switch the web-proxy engine (Scramjet or Ultraviolet)">Engine</button><button id="reload">Reload</button><button id="full">Fullscreen</button></div>
 <div id="note"></div>
@@ -43,7 +43,8 @@ var $=function(i){return document.getElementById(i)};
 // Cloud gaming sites that can be launched. Add more here.
 var SITES={
   geforcenow:{name:'GeForce NOW',url:'https://play.geforcenow.com/'},
-  xbox:{name:'Xbox Cloud Gaming',url:'https://play.xbox.com/'}
+  xbox:{name:'Xbox Cloud Gaming',url:'https://play.xbox.com/'},
+  nitro:{name:'nitro.car',url:'https://nitro.car/'}   // browser car game, no account needed. vroom.
 };
 var key=new URLSearchParams(location.search).get('site')||'geforcenow', site=SITES[key]||SITES.geforcenow, frame=null;
 if(!SITES[key])key='geforcenow';
