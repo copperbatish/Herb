@@ -54,3 +54,8 @@ html.th-light .btn{background:rgba(0,0,0,.03);border-color:rgba(0,0,0,.1)}
 html.th-light .btn.primary{color:var(--on-accent)}
 html.th-light input[type=text],html.th-light input[type=url],html.th-light input[type=password],html.th-light input[type=search],html.th-light select{background:#fff;border-color:rgba(0,0,0,.12)}
 html.th-light ::-webkit-scrollbar-thumb{background:rgba(0,0,0,.15);background-clip:content-box}
+
+/* picture icons (Messages, and the custom ones from icons/desktop/) — no glass, no glow, just the art */
+.hicon.himg,html.icons-color .hicon.himg,html.th-light .hicon.himg{background:none!important;border:0!important;box-shadow:0 4px 12px rgba(0,0,0,.28)!important;overflow:hidden;padding:0}
+.hicon.himg.raw{box-shadow:none!important;overflow:visible;filter:drop-shadow(0 4px 10px rgba(0,0,0,.3))}
+.hicon.himg img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}

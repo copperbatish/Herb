@@ -6,8 +6,7 @@
       desc: 'Chess, checkers, 8 Ball, tic-tac-toe and four in a row for two players on one device.' },
     { id: 'shows', title: 'Shows', icon: 'shows', src: '/apps/shows.html', w: 1100, h: 720, tag: 'Streaming',
       desc: 'A Netflix-style home for series. Starts with Unstable SMP Season 1, with Continue Watching and resume.' },
-    { id: 'coppermessage', title: 'Messages', icon: 'chat', src: '/apps/coppermessage.html', w: 900, h: 640, tag: 'Messaging',
-      desc: 'Text your friends in a clean phone-style chat: bubbles, Tapbacks, photos and typing dots. Signs in with your CopperChat account and shares its chats.' },
+    // Messages used to live here; it's built into Herb now (js/desktop.js), so it's always on the desktop
     // not a Herb app: "installing" it puts a separate App Store on your iPad/phone Home Screen (see apps/homestore.html)
     { id: 'homestore', title: 'App Store for iPad', icon: 'store', img: '/images/cloud/appstore-192.png', tag: 'Home Screen', shortcut: true,
       desc: 'Adds an App Store to your iPad Home Screen. From it, install websites as their own Home Screen apps that open through Herb’s proxy.' },

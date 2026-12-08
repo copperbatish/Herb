@@ -54,6 +54,18 @@ nav button{font-weight:500}nav button.on{background:rgba(var(--accent-rgb),.1)!i
 .seg{background:rgba(255,255,255,.03)!important;border:1px solid rgba(255,255,255,.08)!important}.seg button.on{background:rgba(var(--accent-rgb),.16)!important;color:var(--text)!important;box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.45)}
 .sw{background:rgba(255,255,255,.12)}.sw.on{background:rgb(var(--accent-rgb));box-shadow:0 0 14px rgba(var(--accent-rgb),.5)}
 .wall.on{box-shadow:0 0 20px rgba(var(--accent-rgb),.2)}
+/* Mac look: System Settings-style sidebar with colored icon squares */
+html.macset nav{width:216px;padding:10px 10px;gap:1px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+html.macset nav button{padding:6px 8px;border-radius:7px;font-size:13px;font-weight:500;color:var(--text);box-shadow:none!important}
+html.macset nav button svg{flex:none;width:24px;height:24px;padding:4px;border-radius:6px;color:#fff!important;background:#8e8e93;box-sizing:border-box;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.15)}
+html.macset nav button.on{background:rgb(var(--accent-rgb))!important;color:var(--on-accent,#03110a)}
+html.macset nav button[data-s=interface] svg{background:#0a84ff}html.macset nav button[data-s=appearance] svg{background:#1c1c1e;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+html.macset nav button[data-s=desktop] svg{background:#30b0c7}html.macset nav button[data-s=taskbar] svg{background:#1c1c1e;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+html.macset nav button[data-s=proxy] svg{background:#0a84ff}html.macset nav button[data-s=browser] svg{background:#34c759}html.macset nav button[data-s=tv] svg{background:#ff375f}
+html.macset nav button[data-s=privacy] svg{background:#0a84ff}html.macset nav button[data-s=faq] svg{background:#8e8e93}html.macset nav button[data-s=about] svg{background:#8e8e93}
+html.macset nav button[data-s=interface],html.macset nav button[data-s=proxy],html.macset nav button[data-s=privacy]{margin-top:10px}
+html.macset main h1{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;font-size:20px}
+html.macset .card{border-radius:12px}
 </style></head>
 <body>
 <nav id="nav"></nav>
@@ -84,13 +96,17 @@ nav button{font-weight:500}nav button.on{background:rgba(var(--accent-rgb),.1)!i
    <div class="row"><div><div class="t">Icon size</div></div><div class="ctl"><div class="seg" id="iconsize"></div></div></div>
    <div class="row"><div><div class="t">Icon labels</div></div><button class="sw" data-k="iconLabels"></button></div>
    <div class="row"><div><div class="t">Reset icon positions</div><div class="d">Puts icons back in a tidy column.</div></div><button class="btn ghost" id="reseticons">Reset</button></div>
-  </div></section>
+  </div>
+  <details id="adv" style="margin-top:16px"><summary style="cursor:pointer;color:var(--muted);font-size:13px;padding:4px 2px">Advanced</summary>
+   <div class="card" style="margin-top:10px"><div class="row"><div><div class="t">Classic desktop</div><div class="d">The old Herb desktop: a taskbar, a Start menu and Windows-style windows instead of the menu bar and Dock. Changing it reloads Herb.</div></div><button class="sw" id="classicsw"></button></div></div>
+  </details></section>
  <section id="s-taskbar"><h1>Taskbar</h1><p class="sub">The bar with your apps, proxy status and clock.</p>
   <div class="card">
    <div class="row"><div><div class="t">Style</div><div class="d">Taskbar across the bottom, a floating dock, or a dock on the left with a top bar.</div></div><div class="ctl"><div class="seg" id="tblayout"></div></div></div>
    <div class="row"><div><div class="t">Position</div><div class="d">Taskbar and Dock only.</div></div><div class="ctl"><div class="seg" id="tbpos"></div></div></div>
    <div class="row"><div><div class="t">Size</div></div><div class="ctl"><div class="seg" id="tbsize"></div></div></div>
    <div class="row"><div><div class="t">App alignment</div></div><div class="ctl"><div class="seg" id="tbalign"></div></div></div>
+   <div class="row macrow"><div><div class="t">Magnification</div><div class="d">Dock icons grow when you point at them.</div></div><button class="sw" data-k="dockMagnify"></button></div>
    <div class="row"><div><div class="t">Auto-hide</div><div class="d">Hides until you move to the screen edge.</div></div><button class="sw" data-k="taskbarAutohide"></button></div>
    <div class="row"><div><div class="t">Proxy status</div><div class="d">Show ping in the tray.</div></div><button class="sw" data-k="showTray"></button></div>
    <div class="row"><div><div class="t">Show clock</div></div><button class="sw" data-k="showClock"></button></div>
@@ -138,11 +154,13 @@ nav button{font-weight:500}nav button.on{background:rgba(var(--accent-rgb),.1)!i
 var $=function(i){return document.getElementById(i)}, S=HerbSettings, I=HerbIcons.glyph;
 var SECTIONS=[['interface','Interface','ui'],['appearance','Appearance','appearance'],['desktop','Desktop','apps'],['taskbar','Taskbar','settings'],['proxy','Proxy','proxy'],['browser','Browser','browser'],['tv','TV','movies'],['privacy','Privacy','shield'],['faq','Help & FAQ','search'],['about','About','info']];
 if(window.HERB_CLONE)SECTIONS=SECTIONS.filter(function(x){return['interface','desktop','taskbar'].indexOf(x[0])<0});   // clones: no layout/desktop/taskbar pages (left in the page, just not reachable)
+var MAC=(function(){try{return parent!==window&&parent.document.body.classList.contains('ui-mac')}catch(e){return false}})();
+if(MAC){document.documentElement.classList.add('macset');SECTIONS.forEach(function(x){if(x[0]==='taskbar')x[1]='Dock & Menu Bar'})}
 SECTIONS.forEach(function(s){var b=document.createElement('button');b.dataset.s=s[0];b.innerHTML=I(s[2],18)+s[1];b.onclick=function(){show(s[0])};$('nav').appendChild(b)});
 function show(id){document.querySelectorAll('section').forEach(function(e){e.classList.toggle('on',e.id==='s-'+id)});document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.s===id)})}
 function seg(id,key,opts){var box=$(id);function draw(){box.innerHTML='';opts.forEach(function(o){var b=document.createElement('button');b.textContent=o[1];b.className=S.get(key)===o[0]?'on':'';b.onclick=function(){S.set(key,o[0]);draw();if(key==='iconSize'||key==='taskbarSize')try{parent.HerbDesktop.layout()}catch(e){}};box.appendChild(b)})}draw()}
 // interface
-var UIS=[['desktop','Desktop','Windows, taskbar and start menu','<div class="w" style="left:14%;top:14%;width:46%;height:48%"></div><div class="w" style="left:44%;top:30%;width:42%;height:42%"></div><div class="b" style="left:0;right:0;bottom:0;height:10px"></div>'],
+var UIS=[['desktop','Desktop','Menu bar, Dock and windows','<div class="b" style="left:0;right:0;top:0;height:7px;opacity:.7"></div><div class="w" style="left:12%;top:18%;width:46%;height:46%;border-radius:5px"><i style="position:absolute;left:4px;top:4px;width:4px;height:4px;border-radius:50%;background:#ff5f57;box-shadow:6px 0 #febc2e,12px 0 #28c840"></i></div><div class="w" style="left:42%;top:30%;width:44%;height:40%;border-radius:5px"></div><div class="b" style="left:26%;right:26%;bottom:5px;height:11px;border-radius:5px"></div>'],
  ['standard','Standard proxy','Sidebar and tabs; every app opens as a herb:// tab','<div class="b" style="left:0;right:0;top:0;height:14px"></div><div class="a" style="left:8%;top:3px;width:12px;height:8px;background:#34d399"></div><div class="w" style="left:6%;right:6%;top:22px;bottom:8px"></div>'],
  ['ipad','iPadOS style','Home screen of icons and a dock','<div class="a" style="left:14%;top:12%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="a" style="left:36%;top:12%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="a" style="left:58%;top:12%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="a" style="left:14%;top:42%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="a" style="left:36%;top:42%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="b" style="left:22%;right:22%;bottom:6px;height:14px;border-radius:8px"></div>']];
 function uis(){var box=$('uis');box.innerHTML='';UIS.forEach(function(u){var b=document.createElement('button');b.className='ui-card'+((S.get('ui')||'desktop')===u[0]?' on':'');b.innerHTML='<div class="mock">'+u[3]+'</div>'+u[1]+'<small>'+u[2]+'</small>';b.onclick=function(){if((S.get('ui')||'desktop')===u[0])return;S.set('ui',u[0]);uis()};box.appendChild(b)})}
@@ -160,6 +178,12 @@ function accents(){var box=$('accents');box.innerHTML='';S.ACCENTS.forEach(funct
  var cp=document.createElement('input');cp.type='color';cp.value=S.get('accent');cp.title='Custom color';cp.style.cssText='width:28px;height:28px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer';cp.oninput=function(){S.set('accent',cp.value)};box.appendChild(cp)}
 accents();
 seg('radius','winRadius',[['square','Square'],['soft','Soft'],['round','Round']]);
+(function(){var b=$('classicsw');b.classList.toggle('on',S.get('desktopStyle')==='classic');b.onclick=function(){var c=S.get('desktopStyle')!=='classic';b.classList.toggle('on',c);S.set('desktopStyle',c?'classic':'mac')};if(window.HERB_CLONE)$('adv').style.display='none'})();
+if(MAC){var tbs=document.querySelector('#s-taskbar');tbs.querySelector('h1').textContent='Dock & Menu Bar';tbs.querySelector('.sub').textContent='The Dock at the bottom and the menu bar along the top.';
+ ['tblayout','tbpos','tbalign'].forEach(function(i){var r=$(i)&&$(i).closest('.row');if(r)r.style.display='none'});
+ var sz=$('tbsize')&&$('tbsize').closest('.row');if(sz)sz.querySelector('.t').textContent='Dock size';
+ document.querySelectorAll('#s-taskbar .row .t').forEach(function(t){if(t.textContent==='Proxy status'){t.parentNode.querySelector('.d').textContent='Show ping in the menu bar.'}})}
+else document.querySelectorAll('.macrow').forEach(function(r){r.style.display='none'});
 document.querySelectorAll('.sw[data-k]').forEach(function(b){var k=b.dataset.k;b.classList.toggle('on',!!S.get(k));b.onclick=function(){var v=!S.get(k);S.set(k,v);b.classList.toggle('on',v)}});
 // desktop
 seg('wallmode','wallMode',[['theme','Theme'],['aurora','Aurora'],['gallery','Gallery'],['color','Color'],['image','Image']]);

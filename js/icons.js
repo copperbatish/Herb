@@ -51,5 +51,40 @@
       return '<span class="hicon ltr" style="width:' + px + 'px;height:' + px + 'px;border-radius:' + Math.round(px * .27) + 'px;--c1:' + c[0] + ';--c2:' + c[1] + ';font-size:' + Math.round(px * .4) + 'px">' + ch + '</span>';
     },
     colors: COLORS,
+    // A picture icon (Messages' bubble, or one you drew). raw = shown exactly as drawn; otherwise Herb rounds the corners.
+    img: function (src, px, id, raw) {
+      px = px || 56;
+      return '<span class="hicon himg' + (raw ? ' raw' : '') + '"' + (id ? ' data-hi="' + id + '"' : '') + ' style="width:' + px + 'px;height:' + px + 'px;border-radius:' + (raw ? 0 : Math.round(px * .225)) + 'px"><img src="' + src + '" alt="" draggable="false" loading="lazy"></span>';
+    },
+    // THE icon for an app. Pecking order: your custom icon in icons/desktop/<app id>/ > the app's own picture > Herb's drawn one.
+    app: function (a, px) {
+      var c = CUSTOM[a.id];
+      if (c) return HerbIcons.img(ICON_BASE + a.id + '/' + c, px, a.id, /raw/.test(c));
+      var h;
+      if (a.img) h = HerbIcons.img(a.img, px);
+      else if (a.store && (!a.icon || a.icon === 'apps')) h = HerbIcons.letter((a.title || '?').charAt(0).toUpperCase(), px);
+      else h = HerbIcons.tile(a.icon, px, a.colors);
+      return h.replace('<span class="hicon', '<span data-hi="' + a.id + '" data-hpx="' + (px || 56) + '" class="hicon');   // tagged so a custom icon can swap in later
+    },
+    custom: function () { return CUSTOM; },
   };
+
+  // ---- custom icons (icons/desktop/<app id>/icon.png, listed in icons/desktop/icons.json by a GitHub Action) ----
+  // The list is remembered on the device so icons show instantly next time; a fresh copy is fetched on every load.
+  var ICON_BASE = '/icons/desktop/', CUSTOM = {};
+  try { CUSTOM = JSON.parse(localStorage.getItem('herb.icons.custom') || '{}') || {}; } catch (e) {}
+  function swapIn() {
+    document.querySelectorAll('[data-hi]').forEach(function (el) {
+      var id = el.getAttribute('data-hi'), f = CUSTOM[id]; if (!f || el.classList.contains('himg') && el.querySelector('img').getAttribute('src').indexOf(ICON_BASE + id + '/') === 0) return;
+      var px = +el.getAttribute('data-hpx') || el.offsetWidth || 56, t = document.createElement('span');
+      t.innerHTML = HerbIcons.img(ICON_BASE + id + '/' + f, px, id, /raw/.test(f)); el.replaceWith(t.firstChild);
+    });
+  }
+  fetch(ICON_BASE + 'icons.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j || typeof j !== 'object' || !j.icons) return; var m = {};
+    Object.keys(j.icons).forEach(function (id) { if (/^[\w-]+$/.test(id) && /^[\w.-]+\.(png|svg|webp|jpg)$/i.test(j.icons[id])) m[id] = j.icons[id] + (j.v ? '?v=' + j.v : ''); });
+    var changed = JSON.stringify(m) !== JSON.stringify(CUSTOM); CUSTOM = m;
+    try { localStorage.setItem('herb.icons.custom', JSON.stringify(m)); } catch (e) {}
+    if (changed) { if (document.readyState === 'loading') addEventListener('DOMContentLoaded', swapIn); else swapIn(); }   // old icons out, shiny new ones in
+  }).catch(function () {});
 })();

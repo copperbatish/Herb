@@ -1,11 +1,11 @@
 // Herb's app worker: keeps a copy of Herb's own pages so the Home Screen app opens instantly and still opens on bad Wi-Fi.
 // Only Herb's shell is handled. The proxies (/sj/, /uv/) have their own workers, and games, video and server calls pass straight through.
-var V = 'herb-shell-1';
-var SHELL = ['/', '/manifest.json', '/offline.html', '/css/herb.css', '/css/desktop.css', '/images/logo/herb.svg', '/images/logo/icon-180.png', '/images/logo/icon-192.png', '/images/logo/icon-512.png',
+var V = 'herb-shell-2';
+var SHELL = ['/', '/manifest.json', '/offline.html', '/css/herb.css', '/css/desktop.css', '/css/ui-v2.css', '/css/ui-mac.css', '/icons/desktop/icons.json', '/images/coppermessage/icon-512.png', '/images/logo/herb.svg', '/images/logo/icon-180.png', '/images/logo/icon-192.png', '/images/logo/icon-512.png',
   '/js/herb-config.js', '/js/herb-settings.js', '/js/icons.js', '/js/wisp-config.js', '/js/vendor/firebase-app-compat.js', '/js/vendor/firebase-auth-compat.js', '/js/vendor/firebase-database-compat.js',
-  '/js/auth.js', '/js/site.js', '/js/cloak.js', '/js/wallpapers.js', '/js/desktop.js', '/js/update.js', '/js/app-mode.js', '/js/account-ui.js', '/js/sync.js', '/js/store.js'];
+  '/js/auth.js', '/js/site.js', '/js/cloak.js', '/js/wallpapers.js', '/js/desktop.js', '/js/ui-ab.js', '/js/mac.js', '/js/update.js', '/js/app-mode.js', '/js/account-ui.js', '/js/sync.js', '/js/store.js'];
 var SKIP = /^\/(sj|uv|wisp|api|games|epoxy|libcurl|baremux|server|dist\/version\.json|single)(\/|$)/;
-var KEEP = /^\/(index\.html|manifest\.json|offline\.html|css\/|js\/|images\/|apps\/|copperchat\/)|^\/$/;
+var KEEP = /^\/(index\.html|manifest\.json|offline\.html|css\/|js\/|images\/|icons\/|apps\/|copperchat\/)|^\/$/;
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(V).then(function (c) { return Promise.all(SHELL.map(function (u) { return c.add(new Request(u, { cache: 'reload' })).catch(function () {}); })); }).then(function () { return self.skipWaiting(); }));

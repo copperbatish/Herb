@@ -10,6 +10,8 @@
     // desktop + taskbar
     taskbarPos: 'bottom', taskbarSize: 'medium', taskbarAlign: 'center', tbLayout: 'dock', taskbarAutohide: false, showClock: true, showDate: true, showTray: true,
     showIcons: true, iconSize: 'medium', iconLabels: true, scene: true, wallMode: 'theme', wallPreset: 'dunes', wallColor: '#0b1c15', wallFit: 'cover', winRadius: 'round', iconStyle: 'glow',
+    // Desktop look: 'mac' (menu bar + Dock, the default) or 'classic' (the old Windows-style taskbar, hidden away in Settings › Desktop › Advanced)
+    desktopStyle: 'mac', dockMagnify: true,
   };
   // Each theme is a full palette: base + three layered surfaces, text, muted text and a default accent (borders are tinted with the accent).
   // [id, name, base, surface, surface-2, surface-3, text, muted, accent, light?]
@@ -69,7 +71,10 @@
     r.classList.toggle('no-blur', !s.blur); r.classList.toggle('no-anim', !s.anim); r.classList.toggle('no-particles', !s.particles);
     r.setAttribute('data-tbpos', s.taskbarPos); r.setAttribute('data-tbsize', s.taskbarSize); r.setAttribute('data-tbalign', s.taskbarAlign); r.setAttribute('data-tblayout', s.tbLayout || 'dock');
     r.setAttribute('data-iconsize', s.iconSize); r.setAttribute('data-radius', s.winRadius);
-    r.classList.toggle('tb-autohide', !!s.taskbarAutohide && s.ui === 'desktop'); r.classList.toggle('no-icons', !s.showIcons); r.classList.toggle('no-labels', !s.iconLabels);
+    // Mac look: the Dock has its own rules (css/ui-mac.css), so the classic taskbar layouts step aside
+    var mac = (s.ui || 'desktop') === 'desktop' && s.desktopStyle !== 'classic' && !window.HERB_CLONE && !!document.getElementById('taskbar');   // only Herb's own shell has a taskbar
+    r.classList.toggle('mac', mac); if (mac) { r.setAttribute('data-tblayout', 'mac'); r.setAttribute('data-tbpos', 'bottom'); r.setAttribute('data-tbalign', 'mac'); r.classList.toggle('dock-hide', !!s.taskbarAutohide); }
+    r.classList.toggle('tb-autohide', !mac && !!s.taskbarAutohide && s.ui === 'desktop'); r.classList.toggle('no-icons', !s.showIcons); r.classList.toggle('no-labels', !s.iconLabels);
     r.classList.toggle('no-date', !s.showDate); r.classList.toggle('no-clock', !s.showClock); r.classList.toggle('no-tray', !s.showTray);
     r.classList.toggle('icons-color', s.iconStyle === 'color');
     r.classList.toggle('no-scene', !s.scene || s.wallMode !== 'theme');

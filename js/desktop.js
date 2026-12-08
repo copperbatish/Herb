@@ -3,7 +3,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var S = HerbSettings, I = HerbIcons.glyph;
   var APPS = [
-    { id: 'copperchat', title: 'Copperchat', icon: 'chat', src: '/apps/copperchat.html', w: 980, h: 640 },
+    { id: 'coppermessage', title: 'Messages', icon: 'chat', img: '/images/coppermessage/icon-512.png', src: '/apps/coppermessage.html', w: 900, h: 640 },   // took Copperchat's seat. no hard feelings.
     { id: 'browser', title: 'Web Browser', icon: 'browser', src: '/apps/browser.html', w: 1100, h: 700 },
     { id: 'vm', title: 'Virtual Machine', icon: 'vm', src: '/apps/vm.html', w: 900, h: 620 },
     { id: 'movies', title: 'Movies', icon: 'movies', src: '/apps/movies.html', w: 1020, h: 700 },
@@ -19,6 +19,8 @@
   var D = $('desktop'), WINS = $('wins'), mobile = function () { return innerWidth < 720; };
   var UI = S.get('ui') || 'desktop'; if (['desktop', 'standard', 'ipad'].indexOf(UI) < 0) UI = 'desktop';
   document.body.classList.add('ui-' + UI);
+  // Mac look is the Desktop default now; 'classic' keeps the old Windows-ish one for the nostalgic
+  var MAC = UI === 'desktop' && S.get('desktopStyle') !== 'classic' && !window.HERB_CLONE, STYLE = S.get('desktopStyle') || 'mac'; document.body.classList.toggle('ui-mac', MAC);
   function noDrag() { return mobile() || UI !== 'desktop'; }
   function syncMobile() { document.body.classList.toggle('mobile', mobile()); }
 
@@ -32,14 +34,15 @@
     $('tbapps').appendChild(k); tbBtns[a.id] = k;
   }
   // installed apps that have no icon of their own get their first letter, so several of them don't look identical
-  function appIcon(a, px) { return a.store && (!a.icon || a.icon === 'apps') ? HerbIcons.letter((a.title || '?').charAt(0).toUpperCase(), px) : HerbIcons.tile(a.icon, px, a.colors); }
+  function appIcon(a, px) { return HerbIcons.app(a, px); }
   APPS.forEach(addTb);
   var dyn = {};
   function refreshTaskbar() {
+    try { document.dispatchEvent(new CustomEvent('herb:wins')); } catch (e) {}
     document.body.classList.toggle('app-open', Object.keys(wins).some(function (k) { return !wins[k].el.classList.contains('min'); }));
     Object.keys(wins).forEach(function (id) {
       if (byId[id] && APPS.indexOf(byId[id]) >= 0) return;
-      if (!dyn[id]) { var k = document.createElement('button'); k.className = 'tbbtn'; k.title = wins[id].app.title; k.innerHTML = HerbIcons.tile(wins[id].app.icon, 24, wins[id].app.colors) + '<i class="run"></i>'; k.onclick = function () { toggle(id); }; $('tbapps').appendChild(k); dyn[id] = k; }
+      if (!dyn[id]) { var k = document.createElement('button'); k.className = 'tbbtn'; k.title = wins[id].app.title; k.innerHTML = HerbIcons.app(wins[id].app, 24) + '<i class="run"></i>'; k.onclick = function () { toggle(id); }; $('tbapps').appendChild(k); dyn[id] = k; }
       dyn[id].classList.add('running'); dyn[id].classList.toggle('active', focused === id && !wins[id].el.classList.contains('min'));
     });
     Object.keys(dyn).forEach(function (id) { if (!wins[id]) { dyn[id].remove(); delete dyn[id]; } });
@@ -126,6 +129,7 @@
   var POS_KEY = 'herb.iconpos', icons = {};
   function readPos() { try { return JSON.parse(localStorage.getItem(POS_KEY) || '{}'); } catch (e) { return {}; } }
   function writePos(p) { try { localStorage.setItem(POS_KEY, JSON.stringify(p)); } catch (e) {} }
+  (function () { var p = readPos(); if (p.copperchat && !p.coppermessage) { p.coppermessage = p.copperchat; delete p.copperchat; writePos(p); } })();   // Messages moves into Copperchat's old desk spot
   var IC = $('icons');
   function addIc(a) {
     var d = document.createElement('button'); d.className = 'dicon'; d.dataset.app = a.id;
@@ -136,7 +140,7 @@
   function layoutIcons() {
     var c = cell(), h = IC.clientHeight, rows = Math.max(1, Math.floor((h - 8) / c)), saved = readPos();
     APPS.forEach(function (a, i) {
-      var p = saved[a.id]; var x = p ? p[0] : 8 + Math.floor(i / rows) * c, y = p ? p[1] : 8 + (i % rows) * c;
+      var p = saved[a.id]; var x = p ? p[0] : MAC ? IC.clientWidth - c - Math.floor(i / rows) * c : 8 + Math.floor(i / rows) * c, y = p ? p[1] : 8 + (i % rows) * c;
       var d = icons[a.id]; d.style.left = Math.max(0, Math.min(x, IC.clientWidth - c + 8)) + 'px'; d.style.top = Math.max(0, Math.min(y, h - c + 8)) + 'px';
     });
   }
@@ -216,7 +220,7 @@
     focus(id); return w;
   }
   function message(w, opts) { try { w.frame.contentWindow.postMessage({ herb: 'nav', section: opts.section, url: opts.url }, location.origin); } catch (e) {} }
-  function focus(id) { var w = wins[id]; if (!w) return; focused = id; if (UI === 'standard' && id !== 'browser') markSide(id); w.el.style.zIndex = ++z; tutEvent('open'); ipFocused(id); if (UI !== 'desktop') Object.keys(wins).forEach(function (k) { wins[k].el.classList.toggle('bg', k !== id); }); Object.keys(wins).forEach(function (k) { wins[k].el.classList.toggle('focus', k === id); }); refreshTaskbar(); }
+  function focus(id) { var w = wins[id]; if (!w) return; focused = id; try { document.dispatchEvent(new CustomEvent('herb:wins')); } catch (e) {} if (UI === 'standard' && id !== 'browser') markSide(id); w.el.style.zIndex = ++z; tutEvent('open'); ipFocused(id); if (UI !== 'desktop') Object.keys(wins).forEach(function (k) { wins[k].el.classList.toggle('bg', k !== id); }); Object.keys(wins).forEach(function (k) { wins[k].el.classList.toggle('focus', k === id); }); refreshTaskbar(); }
   function close(id) { var w = wins[id]; if (!w) return; if (id === 'browser') bReady = false; w.el.remove(); delete wins[id]; if (focused === id) { focused = null; var t = topWin(); if (t) focus(t); } refreshTaskbar(); }
   function minimize(id) { var w = wins[id]; if (!w) return; w.el.classList.add('min'); if (focused === id) { focused = null; var t = topWin(); if (t) focus(t); } refreshTaskbar(); }
   function maximize(id) { var w = wins[id]; if (!w) return; w.el.classList.toggle('max'); focus(id); }
@@ -326,7 +330,7 @@
   // ---------- iPadOS-style interface ----------
   // Status bar, home screen with widgets, dock (favourites + recents), Search pill, home indicator (tap / swipe up = home,
   // swipe up and hold = app switcher), Control Center (swipe down from the top-right) and Spotlight (swipe down on the home screen).
-  var ipClock = null, ipStat = null, TUT_KEY = 'herb.iptut', ipFrom = null, recents = [], FAV = ['browser', 'copperchat', 'games', 'movies', 'settings'].filter(function (id) { return !window.HERB_CLONE || (HERB_CLONE.apps || []).indexOf(id) >= 0; });
+  var ipClock = null, ipStat = null, TUT_KEY = 'herb.iptut', ipFrom = null, recents = [], FAV = ['browser', 'coppermessage', 'games', 'movies', 'settings'].filter(function (id) { return !window.HERB_CLONE || (HERB_CLONE.apps || []).indexOf(id) >= 0; });
   try { recents = JSON.parse(localStorage.getItem('herb.ip.recents') || '[]'); } catch (e) {}
   function iconRect(id) {
     var el = document.querySelector('#ipdock button[data-app="' + id + '"] .hicon') || (icons[id] && icons[id].querySelector('.hicon'));
@@ -580,11 +584,14 @@
       layoutIcons(); refreshTaskbar(); drawSide(); drawDock();
     },
     recheck: function () { return HerbWisp.check(); },
-    apply: function () { if (((S.get('ui') || 'desktop')) !== UI) { saveSession(); (window.herbReload || function () { location.reload(); })(); return; } HerbSettings.apply(); HerbSettings.disguise(); applyLayout(); applyWallpaper(); layoutIcons(); tick(); },
+    apply: function () { if (((S.get('ui') || 'desktop')) !== UI || (UI === 'desktop' && (S.get('desktopStyle') || 'mac') !== STYLE)) { saveSession(); (window.herbReload || function () { location.reload(); })(); return; } HerbSettings.apply(); HerbSettings.disguise(); applyLayout(); applyWallpaper(); layoutIcons(); tick(); },
     layout: layoutIcons,
     replayTutorial: function () { try { localStorage.removeItem(TUT_KEY); } catch (e) {} return startTutorial(); },
     ui: UI,
     openUrl: function (url) { open('browser', { url: url }); },
+    minimize: minimize, maximize: maximize, focus: focus, toggle: toggle, mac: MAC,
+    windows: function () { return Object.keys(wins).map(function (k) { var w = wins[k]; return { id: k, title: w.app.title, app: w.app, min: w.el.classList.contains('min'), max: w.el.classList.contains('max'), el: w.el }; }); },
+    showDesktop: function () { $('showdesk').click(); },
     zoom: function (id, d) { zoomApp(id || focused, d); }, zoomOf: function (id) { return zooms()[id || focused] || 1; }, focusedApp: function () { return focused; },
     // Open a self-hosted page (e.g. a game) in its own window.
     openLocal: function (id, title, src, size) {
@@ -622,5 +629,5 @@
     document.body.appendChild(ab);
     ab.addEventListener('click', function (e) { if (e.target.tagName === 'BUTTON') { ab.remove(); return; } ab.remove(); cloak(); });
   }
-  var qs = new URLSearchParams(location.search); if (qs.get('app') && byId[qs.get('app')]) open(qs.get('app')); else if (restoreSession()) {} else if (UI === 'standard') open('browser');
+  var qs = new URLSearchParams(location.search), qa = qs.get('app') === 'copperchat' ? 'coppermessage' : qs.get('app'); if (qa && byId[qa]) open(qa); else if (restoreSession()) {} else if (UI === 'standard') open('browser');
 })();
