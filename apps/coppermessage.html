@@ -28,6 +28,7 @@
 </script>
 <script src="/js/install-only.js"></script>
 <script src="/js/cloak.js"></script>
+<script src="/js/proxy-links.js"></script>
 <style>
 /* CopperMessage: a chat app in the style of a phone messaging app. Uses CopperChat accounts and CopperChat's conversations. */
 :root{--bg:#fff;--side:#f2f2f7;--line:rgba(60,60,67,.16);--t1:#000;--t2:#8a8a8e;--in:#e9e9eb;--intx:#000;--out:#1a8cff;--out2:#0a7aff;--outtx:#fff;--blue:#0a7aff;--field:#fff;--fieldbd:#d1d1d6;--hdr:rgba(249,249,249,.88);--vh:100dvh}
@@ -862,6 +863,8 @@ function openSettings() {
       <div class="stgrp"><label class="strow">${ICON('#ff3b30', '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>')}<span class="stt">Allow Notifications<small>${hint}</small></span><span class="sw ${notifyOn() ? 'on' : ''}" id="snf"></span></label></div>
       <div class="stlbl">Appearance</div>
       <div class="stgrp stthemes" id="sth">${theme('auto', 'Automatic')}${theme('light', 'Light')}${theme('dark', 'Dark')}</div>
+      <div class="stlbl">Links</div>
+      <div class="stgrp"><label class="strow">${ICON('#34c759', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>')}<span class="stt">Open Links Through Herb<small>Links open through Herb’s proxy, so they work on blocked Wi-Fi. Off: links open directly.</small></span><span class="sw ${!window.HerbLinks || HerbLinks.mode() === 'proxy' ? 'on' : ''}" id="slk"></span></label></div>
       <div class="stlbl">TV</div>
       <div class="stgrp"><button class="strow" id="svc">${ICON('#5856d6', '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>')}<span class="stt">Video Cloak<small>When you cast or mirror, the TV plays a video you choose</small></span></button></div>
       <div class="stlbl">About</div>
@@ -875,6 +878,7 @@ function openSettings() {
   const close = () => { ov.classList.add('out'); setTimeout(() => ov.remove(), 220); };
   $('sx').onclick = close; ov.onclick = (e) => { if (e.target === ov) close(); };
   $('snf').onclick = async (e) => { e.preventDefault(); const el = $('snf'); if (el.classList.contains('on')) { pref('notify', 'off'); el.classList.remove('on'); pushOff(); } else if (await askNotify()) el.classList.add('on'); };
+  $('slk').onclick = (e) => { e.preventDefault(); if (!window.HerbLinks) return; const on = HerbLinks.mode() !== 'proxy'; HerbLinks.setMode(on ? 'proxy' : 'direct'); $('slk').classList.toggle('on', on); };
   $('sth').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; pref('theme', b.dataset.t); applyTheme(); [...$('sth').children].forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.querySelector('.stck').textContent = on ? '✓' : ''; }); };
   $('sso').onclick = () => { if (confirm('Sign out of Messages?')) { close(); signOut(auth); } };
   $('svc').onclick = () => { close(); if (window.HerbCloak) HerbCloak.openSettings(); else toast('Video Cloak is still loading.'); };

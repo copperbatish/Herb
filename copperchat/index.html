@@ -156,6 +156,7 @@ input::placeholder,textarea::placeholder{color:var(--t3)}
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/gh/copperbatish/Herb@main/js/cloak.js" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/copperbatish/Herb@main/js/proxy-links.js" defer></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limit, startAt, endAt, serverTimestamp, writeBatch } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
@@ -912,6 +913,7 @@ async function paintProfile(M) {
   M.innerHTML = `<div class="chdr"><button class="ib back" id="bk">${ICON.back}</button><div class="t">You</div></div><div class="pr">
     <div class="card hero"><label style="cursor:pointer;position:relative">${avatar(prof, prof.name, 'lg')}<input type="file" accept="image/*" id="pf" hidden></label><div><b>${esc(prof.name)}</b><small>@${esc(prof.handle)}</small><small>Tap your picture to change it</small><small style="user-select:all;word-break:break-all">ID: ${esc(me.uid)}</small></div></div>
     <div class="card"><div class="slbl" style="margin-top:0">Display name</div><div class="row"><input class="inp" id="pn" value="${esc(prof.name)}" maxlength="32"><button class="btnS" id="ps" style="flex:none;padding:11px 16px">Save</button></div></div>
+    <div class="card"><div class="slbl" style="margin-top:0">Links</div><p class="sub">Open links through Herb’s proxy, so they work on blocked Wi-Fi. Turn it off to open links directly.</p><button class="btnS" id="lkm" style="margin-top:8px"></button></div>
     <div class="card"><div class="slbl" style="margin-top:0">Video Cloak</div><p class="sub">When you cast or mirror to a TV, it plays a video you choose and you keep chatting.</p><button class="btnS" id="vcl" style="margin-top:8px">Open Video Cloak</button></div>
     <div class="card"><div class="slbl" style="margin-top:0">Notifications</div>
       ${st === 'unsupported' ? `<p class="sub">${ios && !standalone() ? 'On iPad/iPhone, alerts only work from the Home Screen app: tap Share, choose <b>Add to Home Screen</b>, and open CopperChat from that icon.' : 'This browser does not support notifications.'}</p>`
@@ -931,6 +933,7 @@ async function paintProfile(M) {
       <input class="inp" id="ue" type="text" placeholder="Username (or email)" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" style="margin-top:10px"><input class="inp" id="up" type="password" placeholder="Password (8+ characters)" autocomplete="new-password" style="margin-top:8px">
       <div class="err" id="ue2"></div><button class="btnP" id="us" style="width:100%;flex:none">Save my account</button></div>` : ''}
     <button class="danger" id="plo">Sign out</button></div>`;
+  { const lb = $('lkm'), paint = () => { lb.textContent = !window.HerbLinks ? 'Loading…' : HerbLinks.mode() === 'proxy' ? 'Through Herb: On (tap to open links directly)' : 'Directly (tap to open through Herb)'; }; paint(); lb.onclick = () => { if (!window.HerbLinks) return; HerbLinks.setMode(HerbLinks.mode() === 'proxy' ? 'direct' : 'proxy'); paint(); }; }
   { const vb = $('vcl'); if (vb) vb.onclick = () => { if (window.HerbCloak) HerbCloak.openSettings(); else toast('Video Cloak is still loading.'); }; }
   $('bk').onclick = () => go({ tab: 'dms' });
   $('plo').onclick = () => { if (me.isAnonymous && !confirm('You are a guest. Signing out will lose this account for good unless you save it with a username first. Sign out anyway?')) return; signOut(auth); };
