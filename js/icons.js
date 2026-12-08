@@ -2,6 +2,7 @@
 (function () {
   var G = {
     browser: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+    bubble: '<path d="M12 4.5c4.7 0 8.5 3 8.5 6.8s-3.8 6.8-8.5 6.8c-.9 0-1.8-.1-2.6-.3L5 19.5l1.1-3.3C4.6 15 3.5 13.3 3.5 11.3 3.5 7.5 7.3 4.5 12 4.5z"/>',
     chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
     vm: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
     movies: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/>',
@@ -28,10 +29,26 @@
     shows: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M10.5 8.5v4l3.5-2z" fill="currentColor"/>',
     rail: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9 4.5v15"/>',
     star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+    // extra symbols for App Store apps and custom icons
+    music: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+    book: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/>',
+    pen: '<path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13 7l4 4"/>',
+    camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    puzzle: '<path d="M10 4a2 2 0 0 1 4 0v2h4v4h-2a2 2 0 0 0 0 4h2v4h-4v-2a2 2 0 0 0-4 0v2H6v-4h2a2 2 0 0 0 0-4H6V6h4z"/>',
+    rocket: '<path d="M12 3c3.5 2 5 5.5 5 9l-2 3H9l-2-3c0-3.5 1.5-7 5-9z"/><circle cx="12" cy="10" r="1.6"/><path d="M9 15l-2.5 3.5L9 18M15 15l2.5 3.5L15 18M12 17v4"/>',
+    heart: '<path d="M12 20s-7.5-4.5-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.5-7.5 10-7.5 10z"/>',
+    chart: '<path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="7" rx="1"/><rect x="10.5" y="6" width="3" height="12" rx="1"/><rect x="15.5" y="13" width="3" height="5" rx="1"/>',
+    map: '<path d="M9 4L3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/>',
+    calc: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11.5h.1M12 11.5h.1M15.5 11.5h.1M8.5 15h.1M12 15h.1M15.5 15h.1M8.5 18h.1M12 18h.1M15.5 18h.1"/>',
+    bolt: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12H5M19 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/>',
+    paint: '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1-.8-1.4-.8-2.3 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.8 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.1" fill="currentColor"/><circle cx="10.5" cy="7.2" r="1.1" fill="currentColor"/><circle cx="15" cy="7.5" r="1.1" fill="currentColor"/>',
+    flask: '<path d="M9.5 3h5M10 3v6L4.8 18.2A1.9 1.9 0 0 0 6.5 21h11a1.9 1.9 0 0 0 1.7-2.8L14 9V3"/><path d="M7.5 15h9"/>',
+    trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/>',
     apps: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
   };
   var COLORS = {
-    browser: ['#34d399', '#0d9488'], chat: ['#60a5fa', '#4f46e5'], vm: ['#fb923c', '#e11d48'],
+    browser: ['#34d399', '#0d9488'], bubble: ['#65f08a', '#12b83a'], chat: ['#60a5fa', '#4f46e5'], vm: ['#fb923c', '#e11d48'],
     movies: ['#f472b6', '#9333ea'], cloak: ['#6366f1', '#1e1b4b'], cloud: ['#38bdf8', '#4f46e5'], games: ['#a3e635', '#16a34a'], settings: ['#94a3b8', '#475569'],
     ai: ['#6ee7b7', '#0f766e'], admin: ['#fbbf24', '#dc2626'], mineplacer: ['#a78bfa', '#6d28d9'], store: ['#38bdf8', '#2563eb'], shows: ['#f87171', '#b91c1c'],
   };
@@ -58,7 +75,9 @@
     },
     // THE icon for an app. Pecking order: your custom icon in icons/desktop/<app id>/ > the app's own picture > Herb's drawn one.
     app: function (a, px) {
-      var c = CUSTOM[a.id];
+      var mine = HerbIcons.parse(MY[a.id]); if (mine) a = Object.assign({}, a, mine.img ? { img: mine.img } : { img: null, icon: mine.icon, colors: mine.colors, store: false });
+      else if (a.iconStr) { var own = HerbIcons.parse(a.iconStr); if (own) a = Object.assign({}, a, own.img ? { img: own.img } : { icon: own.icon, colors: own.colors, store: false }); }
+      var c = mine ? null : CUSTOM[a.id];
       if (c) return HerbIcons.img(ICON_BASE + a.id + '/' + c, px, a.id, /raw/.test(c));
       var h;
       if (a.img) h = HerbIcons.img(a.img, px);
@@ -67,11 +86,35 @@
       return h.replace('<span class="hicon', '<span data-hi="' + a.id + '" data-hpx="' + (px || 56) + '" class="hicon');   // tagged so a custom icon can swap in later
     },
     custom: function () { return CUSTOM; },
+    // symbols people can pick for an app (App Store submissions, Change Icon)
+    names: function () { return ['apps', 'games', 'browser', 'bubble', 'chat', 'movies', 'music', 'shows', 'book', 'pen', 'paint', 'camera', 'puzzle', 'rocket', 'trophy', 'star', 'heart',
+      'chart', 'calc', 'map', 'cloud', 'sun', 'bolt', 'flask', 'code', 'ai', 'home', 'user', 'shield', 'store', 'settings', 'vm', 'mineplacer']; },
+    // An icon saved as text: "glyph:<symbol>:#rrggbb:#rrggbb" (symbol on a gradient) or a small data:image picture.
+    parse: function (v) {
+      if (typeof v !== 'string') return null; var m = /^glyph:([a-z]{2,20}):(#[0-9a-f]{6}):(#[0-9a-f]{6})$/i.exec(v);
+      if (m) return G[m[1]] ? { icon: m[1], colors: [m[2], m[3]] } : null;
+      if (/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(v) && v.length <= 60000) return { img: v };
+      return null;
+    },
+    // re-draw one app's icon everywhere it's showing (after a custom icon arrives or someone picks a new one)
+    refresh: function (a) {
+      document.querySelectorAll('[data-hi="' + a.id + '"]').forEach(function (el) {
+        var px = +el.getAttribute('data-hpx') || el.offsetWidth || 56, t = document.createElement('span'); t.innerHTML = HerbIcons.app(a, px);
+        var n = t.firstChild; if (!n.getAttribute('data-hpx')) n.setAttribute('data-hpx', px); el.replaceWith(n);
+      });
+    },
+    // icons someone picked for themselves (right-click › Change Icon…). Only on this device, so pictures stay off the account.
+    mine: function (id, v) {
+      if (v === undefined) return MY[id] || null;
+      if (v) MY[id] = v; else delete MY[id];
+      try { localStorage.setItem('herb.myicons', JSON.stringify(MY)); } catch (e) {}
+    },
   };
 
   // ---- custom icons (icons/desktop/<app id>/icon.png, listed in icons/desktop/icons.json by a GitHub Action) ----
   // The list is remembered on the device so icons show instantly next time; a fresh copy is fetched on every load.
-  var ICON_BASE = '/icons/desktop/', CUSTOM = {};
+  var ICON_BASE = '/icons/desktop/', CUSTOM = {}, MY = {};
+  try { MY = JSON.parse(localStorage.getItem('herb.myicons') || '{}') || {}; } catch (e) {}
   try { CUSTOM = JSON.parse(localStorage.getItem('herb.icons.custom') || '{}') || {}; } catch (e) {}
   function swapIn() {
     document.querySelectorAll('[data-hi]').forEach(function (el) {

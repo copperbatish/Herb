@@ -153,3 +153,4 @@ html.mac.th-light #mcc .tg i{background:rgba(0,0,0,.1)}
 
 #spot input,#spot input:focus,#lpad .q:focus{border-color:rgba(255,255,255,.25);box-shadow:none!important;outline:0!important}
 #spot input,#spot input:focus{border:0!important;background:none!important}
+html.icons-color body.ui-mac #start-btn svg{color:#fff}

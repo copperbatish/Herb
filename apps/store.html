@@ -42,6 +42,7 @@ textarea:focus{border-color:var(--accent)}
   <div id="gate" class="gate" style="display:none"><b>Sign in to submit an app</b><p class="sub" style="margin:8px 0 14px">Only signed-in accounts can upload, so submissions can be traced back to someone.</p><button class="btn primary" id="gate-btn">Sign in or create account</button></div>
   <div id="formwrap" class="form" style="display:none">
     <label>App name <span class="hint">(up to 40 characters)</span></label><input type="text" id="f-title" maxlength="40" placeholder="My game">
+    <label>Icon <span class="hint">(a symbol and colors, or your own picture)</span></label><div id="f-icon" style="margin:4px 0 6px"></div>
     <label>Short description <span class="hint">(up to 200 characters)</span></label><textarea id="f-desc" maxlength="200" placeholder="What is it?"></textarea>
     <label>What are you adding?</label>
     <div class="seg" id="f-kind"><button data-k="link" class="on">A website link</button><button data-k="html">An HTML file</button></div>
@@ -58,7 +59,7 @@ textarea:focus{border-color:var(--accent)}
   <h2 style="margin-top:30px">Your submissions</h2><div id="mine"></div>
 </section>
 
-<script src="/js/herb-config.js"></script><script src="/js/herb-settings.js"></script><script src="/js/icons.js"></script>
+<script src="/js/herb-config.js"></script><script src="/js/herb-settings.js"></script><script src="/js/icons.js"></script><script src="/js/icon-picker.js"></script>
 <script src="/js/vendor/firebase-app-compat.js"></script><script src="/js/vendor/firebase-auth-compat.js"></script><script src="/js/vendor/firebase-database-compat.js"></script>
 <script src="/js/auth.js"></script><script src="/js/store-scan.js"></script><script src="/js/shortcut.js"></script>
 <script>
@@ -70,7 +71,7 @@ document.querySelector('.tabs').onclick=function(e){var b=e.target.closest('butt
 var community=[];
 function card(a,o){
   var id=o.id,on=P.has(id),c=document.createElement('div');c.className='card';
-  c.innerHTML=(o.img?'<img class="cimg" alt="" width="52" height="52" style="width:52px;height:52px;border-radius:12px;flex:none;object-fit:cover" src="'+(window.HerbConfig&&HerbConfig.asset?HerbConfig.asset(o.img):o.img)+'">':HerbIcons.tile(o.icon||'apps',52))+'<div class="tx"><b>'+esc(a.title)+'</b><span class="tag">'+esc(o.tag)+(o.by?'<span class="by">by '+esc(o.by)+'</span>':'')+'</span><p>'+esc(a.desc||'')+'</p><div class="row"></div></div>';
+  c.innerHTML=(o.iconStr&&HerbIcons.parse(o.iconStr)?HerbIcons.app({id:o.id,title:a.title,icon:'apps',iconStr:o.iconStr,store:true},52):o.img?'<img class="cimg" alt="" width="52" height="52" style="width:52px;height:52px;border-radius:12px;flex:none;object-fit:cover" src="'+(window.HerbConfig&&HerbConfig.asset?HerbConfig.asset(o.img):o.img)+'">':HerbIcons.tile(o.icon||'apps',52))+'<div class="tx"><b>'+esc(a.title)+'</b><span class="tag">'+esc(o.tag)+(o.by?'<span class="by">by '+esc(o.by)+'</span>':'')+'</span><p>'+esc(a.desc||'')+'</p><div class="row"></div></div>';
   var r=c.querySelector('.row');
   if(o.shortcut){var hb=document.createElement('button');hb.className='btn primary';hb.textContent='Add to Home Screen';
     hb.onclick=function(){if(window.HerbShortcut)HerbShortcut.open({kind:'direct',path:'/apps/homestore.html',name:'App Store',icon:(window.HerbConfig&&HerbConfig.asset?HerbConfig.asset('/images/cloud/appstore-512.png'):'/images/cloud/appstore-512.png'),sub:'Put Herb\u2019s App Store on your Home Screen. Pick a photo for its icon or keep this one.'})};
@@ -84,12 +85,13 @@ function draw(){
   var go=$('g-off');go.innerHTML='';P.catalog.forEach(function(a){if(P.visible&&!P.visible(a))return;var un=a.unreleased&&!(parent.HerbSite&&parent.HerbSite.released(a.id));go.appendChild(card(a,{id:a.id,icon:a.icon,img:a.img,tag:(un?'Unreleased · ':'')+a.tag,shortcut:a.shortcut}))});
   var gc=$('g-com');gc.innerHTML='';
   if(!community.length){gc.innerHTML='<div class="empty" style="grid-column:1/-1">No community apps yet. Be the first: use “Submit an app”.</div>';return}
-  community.forEach(function(a){gc.appendChild(card(a,{id:'c_'+a.id,icon:'apps',tag:a.kind==='link'?(a.mode==='proxy'?'Website · proxy':'Website'):'Web app',by:a.byName,meta:{title:a.title,kind:a.kind}}))});
+  community.forEach(function(a){gc.appendChild(card(a,{id:'c_'+a.id,icon:'apps',iconStr:a.icon,tag:a.kind==='link'?(a.mode==='proxy'?'Website · proxy':'Website'):'Web app',by:a.byName,meta:{title:a.title,kind:a.kind,icon:a.icon||''}}))});
 }
 function load(){fetch(DB+'apps.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(v){community=Object.keys(v||{}).map(function(k){var a=v[k];a.id=k;return a}).sort(function(a,b){return b.at-a.at});draw()}).catch(function(){draw()})}
 draw();load();
 
 // ---- submit ----
+var iconPick=HerbIconPicker.inline($('f-icon'),'glyph:apps:#34d399:#0d9488');
 var mode='direct',MODEHINT={direct:'Loads inside the app window straight from your browser. Fastest, but sites that refuse to be embedded won\u2019t show up.',proxy:'Loads through Herb\u2019s proxy, which gets past sites that block embedding or are filtered on your network. Needs the proxy to be online.'};
 var kind='link',fileText='',fileName='',scanRes=null,st=HerbAuth.state();
 $('f-kind').onclick=function(e){var b=e.target.closest('button');if(!b)return;kind=b.dataset.k;[].forEach.call($('f-kind').children,function(x){x.classList.toggle('on',x===b)});$('f-linkrow').style.display=kind==='link'?'':'none';$('f-filerow').style.display=kind==='html'?'':'none';rescan()};
@@ -118,9 +120,11 @@ $('f-go').onclick=function(){
   var s=HerbAuth.state();if(!s.user){m.textContent='Sign in first.';m.className='msg err';return}
   var id=s.user.uid+'_'+Date.now(),db=HerbAuth.db(),meta={title:title,desc:desc,kind:kind,by:s.user.uid,byName:s.name,at:firebase.database.ServerValue.TIMESTAMP};
   if(kind==='link'){meta.url=$('f-url').value.trim();meta.mode=mode}
+  meta.icon=iconPick.value();
   $('f-go').disabled=true;m.textContent='Sending…';
-  db.ref('herb/store/pending/'+id).set(meta).then(function(){return kind==='html'?db.ref('herb/store/pendingfiles/'+id).set(fileText).catch(function(e){db.ref('herb/store/pending/'+id).remove();throw e}):0})
-   .then(function(){var a=mineIds();a.push(id);saveMine(a);m.textContent='Sent! An admin will review it. You can see its status below.';m.className='msg ok';$('f-title').value=$('f-desc').value=$('f-url').value='';$('f-file').value='';fileText=fileName='';rescan();mine()})
+  db.ref('herb/store/pending/'+id).set(meta).catch(function(e){if(!meta.icon)throw e;delete meta.icon;return db.ref('herb/store/pending/'+id).set(meta)})   // database not ready for icons yet? send it without one
+   .then(function(){return kind==='html'?db.ref('herb/store/pendingfiles/'+id).set(fileText).catch(function(e){db.ref('herb/store/pending/'+id).remove();throw e}):0})
+   .then(function(){var a=mineIds();a.push(id);saveMine(a);m.textContent='Sent! An admin will review it. You can see its status below.';m.className='msg ok';$('f-title').value=$('f-desc').value=$('f-url').value='';iconPick.set('glyph:apps:#34d399:#0d9488');$('f-file').value='';fileText=fileName='';rescan();mine()})
    .catch(function(){m.textContent='Couldn’t send it. Check you’re signed in and the app isn’t too big.';m.className='msg err'}).then(function(){$('f-go').disabled=false});
 };
 function mine(){

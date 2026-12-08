@@ -112,7 +112,10 @@ html.macset .card{border-radius:12px}
    <div class="row"><div><div class="t">Show clock</div></div><button class="sw" data-k="showClock"></button></div>
    <div class="row"><div><div class="t">Show date</div></div><button class="sw" data-k="showDate"></button></div>
    <div class="row"><div><div class="t">24-hour clock</div></div><button class="sw" data-k="clock24"></button></div>
-  </div></section>
+  </div>
+  <div id="dockapps-wrap"><h2 style="font-size:15px;margin:22px 2px 4px" id="dockapps-h">Apps on the taskbar</h2><p class="sub" style="margin:0 2px 10px">Switch apps on or off and use the arrows to change their order. Apps you turn off still show up while they’re open. You can also right-click an app.</p>
+   <div class="card" id="dockapps"></div><div style="margin-top:8px"><button class="btn ghost" id="dockreset">Show all apps</button></div></div>
+  </section>
  <section id="s-proxy"><h1>Proxy</h1><p class="sub">Herb checks every server when it starts and automatically uses the fastest one that works.</p>
   <div class="card"><div id="servers"></div>
    <div class="row"><div><div class="t" id="using">Checking…</div><div class="d" id="pmsg">Rechecks automatically every minute.</div></div><button class="btn" id="check">Check now</button></div>
@@ -184,6 +187,15 @@ if(MAC){var tbs=document.querySelector('#s-taskbar');tbs.querySelector('h1').tex
  var sz=$('tbsize')&&$('tbsize').closest('.row');if(sz)sz.querySelector('.t').textContent='Dock size';
  document.querySelectorAll('#s-taskbar .row .t').forEach(function(t){if(t.textContent==='Proxy status'){t.parentNode.querySelector('.d').textContent='Show ping in the menu bar.'}})}
 else document.querySelectorAll('.macrow').forEach(function(r){r.style.display='none'});
+// ---- apps on the Dock / taskbar ----
+(function(){var D=null;try{D=parent.HerbDesktop}catch(e){}if(!D||!D.dock||D.ui!=='desktop'){$('dockapps-wrap').style.display='none';return}
+ if(MAC)$('dockapps-h').textContent='Apps in the Dock';
+ function draw(){var box=$('dockapps'),list=D.dock.list(),rest=D.apps.filter(function(a){return list.indexOf(a.id)<0}).map(function(a){return a.id}),all=list.concat(rest);box.innerHTML='';
+  all.forEach(function(id,i){var a=D.apps.filter(function(x){return x.id===id})[0];if(!a)return;var on=D.dock.pinned(id),r=document.createElement('div');r.className='row';
+   r.innerHTML='<div style="display:flex;align-items:center;gap:12px;min-width:0">'+parent.HerbIcons.app(a,30)+'<div class="t"></div></div><div style="display:flex;align-items:center;gap:6px"><button class="btn ghost up" title="Move up" style="padding:4px 9px">↑</button><button class="btn ghost dn" title="Move down" style="padding:4px 9px">↓</button><button class="sw'+(on?' on':'')+'"></button></div>';
+   r.querySelector('.t').textContent=a.title;var up=r.querySelector('.up'),dn=r.querySelector('.dn');up.disabled=!on||i===0;dn.disabled=!on||i>=list.length-1;
+   up.onclick=function(){D.dock.move(id,-1);draw()};dn.onclick=function(){D.dock.move(id,1);draw()};r.querySelector('.sw').onclick=function(){D.dock.set(id,!on);draw()};box.appendChild(r)})}
+ $('dockreset').onclick=function(){D.dock.reset();draw()};draw();addEventListener('storage',function(e){if(e.key==='herb.settings')draw()})})();
 document.querySelectorAll('.sw[data-k]').forEach(function(b){var k=b.dataset.k;b.classList.toggle('on',!!S.get(k));b.onclick=function(){var v=!S.get(k);S.set(k,v);b.classList.toggle('on',v)}});
 // desktop
 seg('wallmode','wallMode',[['theme','Theme'],['aurora','Aurora'],['gallery','Gallery'],['color','Color'],['image','Image']]);

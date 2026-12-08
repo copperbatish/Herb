@@ -74,7 +74,7 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
     </section>
   </main>
 </div>
-<script src="/js/herb-settings.js"></script><script src="/js/herb-config.js"></script>
+<script src="/js/herb-settings.js"></script><script src="/js/icons.js"></script><script src="/js/herb-config.js"></script>
 <script src="/js/vendor/firebase-app-compat.js"></script><script src="/js/vendor/firebase-auth-compat.js"></script><script src="/js/vendor/firebase-database-compat.js"></script>
 <script src="/js/auth.js"></script>
 <script src="/js/store-scan.js"></script>
@@ -116,12 +116,12 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
   function paintQ(snap) {
     queue = snap.val() || {}; var ids = Object.keys(queue).sort(function (a, b) { return (queue[a].at || 0) - (queue[b].at || 0); });
     $('sq-pend').innerHTML = ids.length ? ids.map(function (id) { var v = queue[id];
-      return '<div class="row"><div class="g"><b>' + esc(v.title) + '</b> <span class="pill">' + (v.kind === 'link' ? 'link · ' + (v.mode === 'proxy' ? 'proxy' : 'direct') : 'html app') + '</span><div class="meta">by ' + esc(v.byName) + ' · ' + ago(v.at) + (v.desc ? ' · ' + esc(v.desc) : '') + '</div></div><button class="btn sm" data-rev="' + id + '">Review</button></div>'; }).join('') : '<div class="empty">Nothing waiting.</div>';
+      return '<div class="row">' + (window.HerbIcons && HerbIcons.parse(v.icon) ? '<span style="margin-right:12px;display:inline-flex">' + HerbIcons.app({ id: 'q', icon: 'apps', iconStr: v.icon, title: v.title }, 36) + '</span>' : '') + '<div class="g"><b>' + esc(v.title) + '</b> <span class="pill">' + (v.kind === 'link' ? 'link · ' + (v.mode === 'proxy' ? 'proxy' : 'direct') : 'html app') + '</span><div class="meta">by ' + esc(v.byName) + ' · ' + ago(v.at) + (v.desc ? ' · ' + esc(v.desc) : '') + '</div></div><button class="btn sm" data-rev="' + id + '">Review</button></div>'; }).join('') : '<div class="empty">Nothing waiting.</div>';
   }
   function paintOk(snap) {
     var v = snap.val() || {}, ids = Object.keys(v).sort(function (a, b) { return (v[b].at || 0) - (v[a].at || 0); });
     $('sq-ok').innerHTML = ids.length ? ids.map(function (id) { var a = v[id];
-      return '<div class="row"><div class="g"><b>' + esc(a.title) + '</b> <span class="pill done">' + (a.kind === 'link' ? 'link' : 'html app') + '</span><div class="meta">by ' + esc(a.byName) + (a.approvedBy ? ' · approved by ' + esc(a.approvedBy) : '') + '</div></div><button class="btn sm red" data-rm="' + id + '">Remove</button></div>'; }).join('') : '<div class="empty">No approved apps yet.</div>';
+      return '<div class="row">' + (window.HerbIcons && HerbIcons.parse(a.icon) ? '<span style="margin-right:12px;display:inline-flex">' + HerbIcons.app({ id: 'q', icon: 'apps', iconStr: a.icon, title: a.title }, 36) + '</span>' : '') + '<div class="g"><b>' + esc(a.title) + '</b> <span class="pill done">' + (a.kind === 'link' ? 'link' : 'html app') + '</span><div class="meta">by ' + esc(a.byName) + (a.approvedBy ? ' · approved by ' + esc(a.approvedBy) : '') + '</div></div><button class="btn sm red" data-rm="' + id + '">Remove</button></div>'; }).join('') : '<div class="empty">No approved apps yet.</div>';
   }
   function review(id) {
     var v = queue[id]; if (!v) return; var box = $('sq-rev'); box.style.display = ''; box.innerHTML = '<div class="card"><div class="empty">Loading…</div></div>';

@@ -15,12 +15,23 @@
   function visible(a) { if (!a.unreleased) return true; var st = window.HerbAuth && HerbAuth.state ? HerbAuth.state() : {}; return !!(st && st.admin) || !!(window.HerbSite && HerbSite.released(a.id)); }
   function installed() { var v = HerbSettings.get('installed'); return Array.isArray(v) ? v : []; }
   function metas() { var m = HerbSettings.get('installedMeta'); return m && typeof m === 'object' ? m : {}; }
+  // icons people chose for their community apps, kept on this device (pictures are too big for synced settings)
+  var CI = 'herb.cicons', DBA = 'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/store/apps/';
+  function cicons() { try { return JSON.parse(localStorage.getItem(CI) || '{}') || {}; } catch (e) { return {}; } }
+  function saveIcon(id, v) { var m = cicons(); m[id] = v || ''; try { localStorage.setItem(CI, JSON.stringify(m)); } catch (e) {} }
+  function fetchIcon(id) {
+    fetch(DBA + encodeURIComponent(id.slice(2)) + '/icon.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+      v = HerbIcons.parse(v) ? v : ''; saveIcon(id, v); if (!v) return;
+      var a = HerbDesktop.apps.filter(function (x) { return x.id === id; })[0]; if (a) { a.iconStr = v; HerbIcons.refresh(a); }
+    }).catch(function () {});
+  }
   function reconcile() {
     if (!window.HerbDesktop) return; var on = installed(), mm = metas();
     // community apps: ids look like c_<submissionId>; their title is remembered in installedMeta so the desktop doesn't need the network
     on.forEach(function (id) {
       if (id.indexOf('c_') !== 0 || HerbDesktop.apps.some(function (x) { return x.id === id; })) return;
-      var m = mm[id] || {}; HerbDesktop.addApp({ id: id, title: m.title || 'App', icon: 'apps', src: '/apps/community.html?id=' + id.slice(2), w: 900, h: 640, store: true });
+      var m = mm[id] || {}; HerbDesktop.addApp({ id: id, title: m.title || 'App', icon: 'apps', iconStr: cicons()[id] || null, src: '/apps/community.html?id=' + id.slice(2), w: 900, h: 640, store: true });
+      if (!(id in cicons())) fetchIcon(id);
     });
     HerbDesktop.apps.slice().forEach(function (x) { if (x.id.indexOf('c_') === 0 && on.indexOf(x.id) < 0) HerbDesktop.removeApp(x.id); });
     CATALOG.forEach(function (a) {
@@ -36,7 +47,10 @@
     has: function (id) { return installed().indexOf(id) >= 0; },
     install: function (id, meta) {
       if (id.indexOf('c_') === 0 && meta) { var m = Object.assign({}, metas()); m[id] = { title: String(meta.title || 'App').slice(0, 40) }; HerbSettings.set('installedMeta', m); }
-      var l = installed().filter(function (x) { return x !== id; }); l.push(id); HerbSettings.set('installed', l); reconcile();
+      if (meta && meta.icon !== undefined) saveIcon(id, HerbIcons.parse(meta.icon) ? meta.icon : '');
+      var l = installed().filter(function (x) { return x !== id; }); l.push(id); HerbSettings.set('installed', l);
+      var dk = HerbSettings.get('dockApps'); if (Array.isArray(dk) && dk.indexOf(id) < 0) HerbSettings.set('dockApps', dk.concat(id));   // new apps land on your Dock
+      reconcile();
     },
     uninstall: function (id) { HerbSettings.set('installed', installed().filter(function (x) { return x !== id; })); reconcile(); },
   };

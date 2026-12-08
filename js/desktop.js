@@ -3,7 +3,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var S = HerbSettings, I = HerbIcons.glyph;
   var APPS = [
-    { id: 'coppermessage', title: 'Messages', icon: 'chat', img: '/images/coppermessage/icon-512.png', src: '/apps/coppermessage.html', w: 900, h: 640 },   // took Copperchat's seat. no hard feelings.
+    { id: 'coppermessage', title: 'Messages', icon: 'bubble', src: '/apps/coppermessage.html', w: 900, h: 640 },   // took Copperchat's seat. no hard feelings.
     { id: 'browser', title: 'Web Browser', icon: 'browser', src: '/apps/browser.html', w: 1100, h: 700 },
     { id: 'vm', title: 'Virtual Machine', icon: 'vm', src: '/apps/vm.html', w: 900, h: 620 },
     { id: 'movies', title: 'Movies', icon: 'movies', src: '/apps/movies.html', w: 1020, h: 700 },
@@ -36,6 +36,30 @@
   // installed apps that have no icon of their own get their first letter, so several of them don't look identical
   function appIcon(a, px) { return HerbIcons.app(a, px); }
   APPS.forEach(addTb);
+  // ---------- which apps live on the Dock / taskbar (Settings › Dock, or right-click an app) ----------
+  // dockApps = ordered list of ids, or nothing = every app. Unpinned apps still show up while they're open, like on a Mac.
+  function dockList() { var v = S.get('dockApps'); return Array.isArray(v) ? v : null; }
+  function pinned(id) { var l = dockList(); return !l || l.indexOf(id) >= 0; }
+  function dockApply() {
+    var l = dockList(), box = $('tbapps');
+    APPS.forEach(function (a) { var b = tbBtns[a.id]; if (b) b.classList.toggle('unpinned', !pinned(a.id)); });
+    if (!l) return;
+    l.forEach(function (id) { if (tbBtns[id]) box.appendChild(tbBtns[id]); });
+    APPS.forEach(function (a) { if (tbBtns[a.id] && l.indexOf(a.id) < 0) box.appendChild(tbBtns[a.id]); });
+    if (typeof dyn === 'object' && dyn) Object.keys(dyn).forEach(function (k) { box.appendChild(dyn[k]); });   // dyn doesn't exist yet on the very first run
+  }
+  function setPinned(id, on) { var l = (dockList() || APPS.map(function (a) { return a.id; })).filter(function (x) { return x !== id && byId[x]; }); if (on) l.push(id); S.set('dockApps', l); dockApply(); }
+  function moveDock(id, d) { var l = (dockList() || APPS.map(function (a) { return a.id; })).filter(function (x) { return byId[x]; }), i = l.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= l.length) return; l.splice(i, 1); l.splice(j, 0, id); S.set('dockApps', l); dockApply(); }
+  var DOCK_WORD = function () { return document.body.classList.contains('ui-mac') ? 'Dock' : 'taskbar'; };
+  function dockItems(id) { var p = pinned(id), mac = DOCK_WORD() === 'Dock';
+    return ['star', p ? (mac ? 'Remove from Dock' : 'Unpin from taskbar') : (mac ? 'Keep in Dock' : 'Pin to taskbar'), function () { setPinned(id, !p); }]; }
+  // pick a new icon for an app, just on this device
+  function changeIcon(id) {
+    var a = byId[id]; if (!a || !window.HerbIconPicker) return;
+    HerbIconPicker.open({ title: 'Icon for ' + a.title, value: HerbIcons.mine(id) || a.iconStr || ('glyph:' + (a.icon || 'apps') + ':' + ((a.colors || HerbIcons.colors[a.icon] || ['#34d399', '#0d9488']).join(':'))), reset: true,
+      onPick: function (v) { HerbIcons.mine(id, v); HerbIcons.refresh(a); } });
+  }
+  dockApply();
   var dyn = {};
   function refreshTaskbar() {
     try { document.dispatchEvent(new CustomEvent('herb:wins')); } catch (e) {}
@@ -111,6 +135,8 @@
   D.addEventListener('contextmenu', function (e) {
     if (UI !== 'desktop') return;
     if (e.target.closest('.win') || e.target.closest('#taskbar') || e.target.closest('#start')) return; e.preventDefault();
+    var di = e.target.closest('.dicon'); if (di && byId[di.dataset.app]) { var did = di.dataset.app; return showCtx(e.clientX, e.clientY, [
+      ['max', 'Open', function () { open(did); }], dockItems(did), ['appearance', 'Change Icon…', function () { changeIcon(did); }]]); }
     showCtx(e.clientX, e.clientY, [
       ['appearance', 'Personalize', function () { open('settings', { section: 'desktop' }); }],
       ['apps', 'Taskbar settings', function () { open('settings', { section: 'taskbar' }); }],
@@ -119,7 +145,11 @@
       ['max', 'Toggle fullscreen', function () { $('sm-full').onclick(); }],
     ]);
   });
-  $('taskbar').addEventListener('contextmenu', function (e) { if (UI !== 'desktop') return; e.preventDefault(); showCtx(e.clientX, Math.min(e.clientY, innerHeight - 140), [
+  $('taskbar').addEventListener('contextmenu', function (e) { if (UI !== 'desktop') return; e.preventDefault();
+    var tbb = e.target.closest('.tbbtn[data-app]'); if (tbb && byId[tbb.dataset.app]) { var id = tbb.dataset.app; return showCtx(e.clientX, Math.min(e.clientY, innerHeight - 170), [
+      ['max', wins[id] ? 'Show' : 'Open', function () { open(id); }], dockItems(id), ['appearance', 'Change Icon…', function () { changeIcon(id); }]
+    ].concat(wins[id] ? ['-', ['close', 'Quit', function () { close(id); }]] : [])); }
+    showCtx(e.clientX, Math.min(e.clientY, innerHeight - 140), [
     ['settings', 'Taskbar settings', function () { open('settings', { section: 'taskbar' }); }],
     ['apps', 'Show desktop', function () { $('showdesk').click(); }],
     ['close', 'Close all windows', function () { Object.keys(wins).forEach(close); }],
@@ -576,7 +606,7 @@
     saveSession: function () { try { saveSession(); } catch (e) {} },
     open: open, close: close, apps: APPS, cloak: cloak,
     // apps that only some people may see (e.g. Admin) are added/removed at runtime
-    addApp: function (a) { if (byId[a.id]) return; APPS.push(a); byId[a.id] = a; addTb(a); addSm(a); addIc(a); layoutIcons(); drawSide(); drawDock(); },
+    addApp: function (a) { if (byId[a.id]) return; APPS.push(a); byId[a.id] = a; addTb(a); dockApply(); addSm(a); addIc(a); layoutIcons(); drawSide(); drawDock(); },
     removeApp: function (id) {
       var a = byId[id]; if (!a) return; if (wins[id]) close(id);
       APPS.splice(APPS.indexOf(a), 1); delete byId[id];
@@ -584,12 +614,13 @@
       layoutIcons(); refreshTaskbar(); drawSide(); drawDock();
     },
     recheck: function () { return HerbWisp.check(); },
-    apply: function () { if (((S.get('ui') || 'desktop')) !== UI || (UI === 'desktop' && (S.get('desktopStyle') || 'mac') !== STYLE)) { saveSession(); (window.herbReload || function () { location.reload(); })(); return; } HerbSettings.apply(); HerbSettings.disguise(); applyLayout(); applyWallpaper(); layoutIcons(); tick(); },
+    apply: function () { if (((S.get('ui') || 'desktop')) !== UI || (UI === 'desktop' && (S.get('desktopStyle') || 'mac') !== STYLE)) { saveSession(); (window.herbReload || function () { location.reload(); })(); return; } HerbSettings.apply(); HerbSettings.disguise(); applyLayout(); dockApply(); applyWallpaper(); layoutIcons(); tick(); },
     layout: layoutIcons,
     replayTutorial: function () { try { localStorage.removeItem(TUT_KEY); } catch (e) {} return startTutorial(); },
     ui: UI,
     openUrl: function (url) { open('browser', { url: url }); },
-    minimize: minimize, maximize: maximize, focus: focus, toggle: toggle, mac: MAC,
+    minimize: minimize, maximize: maximize, focus: focus, toggle: toggle, mac: MAC, changeIcon: changeIcon,
+    dock: { list: function () { return (dockList() || APPS.map(function (a) { return a.id; })).filter(function (x) { return byId[x]; }); }, pinned: pinned, set: setPinned, move: moveDock, reset: function () { S.set('dockApps', null); dockApply(); } },
     windows: function () { return Object.keys(wins).map(function (k) { var w = wins[k]; return { id: k, title: w.app.title, app: w.app, min: w.el.classList.contains('min'), max: w.el.classList.contains('max'), el: w.el }; }); },
     showDesktop: function () { $('showdesk').click(); },
     zoom: function (id, d) { zoomApp(id || focused, d); }, zoomOf: function (id) { return zooms()[id || focused] || 1; }, focusedApp: function () { return focused; },

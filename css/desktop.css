@@ -573,3 +573,6 @@ body.ui-ipad.app-open #ipedge:hover~#iphomebar,body.ui-ipad.app-open.hb-awake #i
 #cc-zoom .zrow button{flex:none;width:30px;height:26px;border-radius:9px;border:0;background:rgba(255,255,255,.16);color:inherit;font:inherit;font-size:16px;cursor:pointer}
 #cc-zoom .zrow b{flex:1;text-align:center;font-size:12px;font-variant-numeric:tabular-nums;cursor:pointer}
 #cc-zoom.dis{opacity:.45}
+
+/* apps taken off the Dock/taskbar still show while they're open */
+body.ui-desktop .tbbtn.unpinned:not(.running){display:none!important}
