@@ -1,4 +1,11 @@
-# Herb (jsDelivr bundle)
+# Herb 
+
+This is herb, a web proxy that well, web proxies
+It mainly is just a random project and not anything huge,
+
+
+Anyway the main stuff
+
 
 This repo holds the prebuilt files that the Herb launcher loads through [jsDelivr](https://www.jsdelivr.com/):
 
