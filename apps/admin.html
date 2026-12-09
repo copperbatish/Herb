@@ -77,7 +77,7 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
 <script src="/js/herb-settings.js"></script><script src="/js/icons.js"></script><script src="/js/herb-config.js"></script>
 <script src="/js/vendor/firebase-app-compat.js"></script><script src="/js/vendor/firebase-auth-compat.js"></script><script src="/js/vendor/firebase-database-compat.js"></script>
 <script src="/js/auth.js"></script>
-<script src="/js/store-scan.js"></script>
+<script src="/js/store-scan.js"></script><script src="/js/herb-ext.js"></script>
 <script>
 (function () {
   var $ = function (i) { return document.getElementById(i); }, TS = function () { return firebase.database.ServerValue.TIMESTAMP; };
@@ -121,25 +121,29 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
   function paintOk(snap) {
     var v = snap.val() || {}, ids = Object.keys(v).sort(function (a, b) { return (v[b].at || 0) - (v[a].at || 0); });
     $('sq-ok').innerHTML = ids.length ? ids.map(function (id) { var a = v[id];
-      return '<div class="row">' + (window.HerbIcons && HerbIcons.parse(a.icon) ? '<span style="margin-right:12px;display:inline-flex">' + HerbIcons.app({ id: 'q', icon: 'apps', iconStr: a.icon, title: a.title }, 36) + '</span>' : '') + '<div class="g"><b>' + esc(a.title) + '</b> <span class="pill done">' + (a.kind === 'link' ? 'link' : 'html app') + '</span><div class="meta">by ' + esc(a.byName) + (a.approvedBy ? ' · approved by ' + esc(a.approvedBy) : '') + '</div></div><button class="btn sm red" data-rm="' + id + '">Remove</button></div>'; }).join('') : '<div class="empty">No approved apps yet.</div>';
+      return '<div class="row">' + (window.HerbIcons && HerbIcons.parse(a.icon) ? '<span style="margin-right:12px;display:inline-flex">' + HerbIcons.app({ id: 'q', icon: 'apps', iconStr: a.icon, title: a.title }, 36) + '</span>' : '') + '<div class="g"><b>' + esc(a.title) + '</b> <span class="pill done">' + (a.kind === 'link' ? 'link' : a.kind === 'ext' ? 'extension' : 'html app') + '</span><div class="meta">by ' + esc(a.byName) + (a.approvedBy ? ' · approved by ' + esc(a.approvedBy) : '') + '</div></div><button class="btn sm red" data-rm="' + id + '">Remove</button></div>'; }).join('') : '<div class="empty">No approved apps yet.</div>';
   }
   function review(id) {
     var v = queue[id]; if (!v) return; var box = $('sq-rev'); box.style.display = ''; box.innerHTML = '<div class="card"><div class="empty">Loading…</div></div>';
-    (v.kind === 'html' ? db.ref('herb/store/pendingfiles/' + id).once('value').then(function (s) { return String(s.val() || ''); }) : Promise.resolve('')).then(function (text) {
-      var r = v.kind === 'html' ? HerbStoreScan.scanHtml(text, 'app.html') : HerbStoreScan.scanLink(v.url);
+    (v.kind !== 'link' ? db.ref('herb/store/pendingfiles/' + id).once('value').then(function (s) { return String(s.val() || ''); }) : Promise.resolve('')).then(function (text) {
+      // extensions: unpack it and show what it'd run, where. (The scripts are what matters: read them before approving!)
+      if (v.kind === 'ext') return HerbExt.open(HerbExt.unb64(text).buffer).then(function (e) { var rv = HerbExt.review(e); return { text: text, r: { ok: rv.ok, blocked: rv.blocked, warnings: ['Runs on: ' + (rv.sites.join(', ') || 'nothing')].concat(rv.warnings) }, src: rv.scripts.map(function (p) { return '/* ===== ' + p + ' ===== */\n' + HerbExt.txt(e.files, p); }).join('\n\n') || '(no scripts)' }; }, function (e) { return { text: text, r: { ok: false, blocked: [e.message || 'Couldn\u2019t open the extension.'], warnings: [] }, src: '' }; });
+      return { text: text, r: v.kind === 'html' ? HerbStoreScan.scanHtml(text, 'app.html') : HerbStoreScan.scanLink(v.url), src: text };
+    }).then(function (o) {
+      var text = o.text, r = o.r;
       var h = '<h2>Reviewing: ' + esc(v.title) + '</h2><div class="card"><div class="meta">by ' + esc(v.byName) + ' · ' + esc(v.desc || 'no description') + '</div>';
       h += r.blocked.length ? '<div class="err" style="display:block;margin-top:12px"><b>Failed the scan:</b> ' + r.blocked.map(esc).join(' · ') + '</div>' : '<div class="meta" style="margin-top:12px;color:#6ee7b7">Passed the automatic scan.</div>';
       if (r.warnings.length) h += '<ul class="meta" style="margin:10px 0 0;padding-left:18px">' + r.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>';
       if (v.kind === 'link') h += '<p style="margin:14px 0 6px;word-break:break-all"><b>' + esc(v.url) + '</b></p><button class="btn sm ghost" id="sq-open">Open in Herb browser to look at it</button>';
       else h += '<textarea readonly style="margin-top:14px;min-height:240px;font:12px/1.5 ui-monospace,Menlo,monospace" id="sq-src"></textarea>';
       h += '<div class="addrow" style="margin-top:16px;justify-content:flex-end"><button class="btn red" id="sq-no">Reject</button><button class="btn" id="sq-yes"' + (r.ok ? '' : ' disabled style="opacity:.4;cursor:not-allowed"') + '>Approve</button><button class="btn ghost" id="sq-close">Close</button></div><div class="err" id="sq-err"></div></div>';
-      box.innerHTML = h; if ($('sq-src')) $('sq-src').value = text;
+      box.innerHTML = h; if ($('sq-src')) $('sq-src').value = o.src;
       if ($('sq-open')) $('sq-open').onclick = function () { try { parent.HerbDesktop.openUrl(v.url); } catch (e) { window.open(v.url, '_blank'); } };
       $('sq-close').onclick = function () { box.style.display = 'none'; };
       $('sq-no').onclick = function () { if (!confirm('Reject and delete this submission?')) return; var u = {}; u['pending/' + id] = null; u['pendingfiles/' + id] = null; SQ().update(u).then(function () { box.style.display = 'none'; }, function () { $('sq-err').textContent = 'Could not reject.'; }); };
       $('sq-yes').onclick = function () {
         if (!r.ok) return; var u = {}, m = Object.assign({}, v, { approvedBy: st.name, approvedAt: TS() });
-        u['apps/' + id] = m; if (v.kind === 'html') u['files/' + id] = text; u['pending/' + id] = null; u['pendingfiles/' + id] = null;
+        u['apps/' + id] = m; if (v.kind !== 'link') u['files/' + id] = text; u['pending/' + id] = null; u['pendingfiles/' + id] = null;
         SQ().update(u).then(function () { box.style.display = 'none'; }, function () { $('sq-err').textContent = 'Could not approve. Are you still signed in as an admin?'; });
       };
       box.scrollIntoView({ block: 'nearest' });

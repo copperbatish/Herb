@@ -5,7 +5,7 @@
   var APPS = [
     { id: 'coppermessage', title: 'Messages', icon: 'bubble', src: '/apps/coppermessage.html', w: 900, h: 640 },   // took Copperchat's seat. no hard feelings.
     { id: 'browser', title: 'Web Browser', icon: 'browser', src: '/apps/browser.html', w: 1100, h: 700 },
-    { id: 'vm', title: 'Virtual Machine', icon: 'vm', src: '/apps/vm.html', w: 900, h: 620 },
+    { id: 'vm', title: 'Sprout', icon: 'leaf', src: '/apps/proxied.html', w: 1100, h: 720 },   // the VM retired; Sprout (tabs, Inspect, extensions) moved into its seat, id and all, so Dock pins survive
     { id: 'movies', title: 'Movies', icon: 'movies', src: '/apps/movies.html', w: 1020, h: 700 },
     { id: 'games', title: 'Games', icon: 'games', src: '/apps/launcher.html?type=games', w: 920, h: 640 },
     { id: 'ai', title: 'Herb AI', icon: 'ai', src: '/apps/ai.html', w: 860, h: 660 },

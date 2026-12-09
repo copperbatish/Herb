@@ -9,6 +9,11 @@
     // a racing game, played through Herb's cloud-gaming page (it already knows how to sneak nitro.car past the filter)
     { id: 'nitro', title: 'nitro.car', icon: 'games', iconStr: 'glyph:bolt:#ffb86b:#f76808', src: '/apps/cloud.html?site=nitro', w: 1200, h: 760, tag: 'Games',
       desc: 'Fast browser car racing. Runs through Herb, so it works on blocked Wi-Fi too.' },
+    // Proxied apps: school-game sites in Sprout (Herb's browser) with Inspect and extensions on top. Christmas themes all year, as nature intended
+    { id: 'kahoot', title: 'Kahoot!', icon: 'games', iconStr: 'glyph:trophy:#a46bff:#46178f', src: '/apps/proxied.html?site=kahoot', w: 1150, h: 760, tag: 'Proxied apps',
+      desc: 'Join a Kahoot with a game PIN. Opens in Sprout, so you get Inspect and your extensions too.' },
+    { id: 'blooket', title: 'Blooket', icon: 'games', iconStr: 'glyph:rocket:#3ee0ee:#0b8fa0', src: '/apps/proxied.html?site=blooket', w: 1150, h: 760, tag: 'Proxied apps',
+      desc: 'Join a Blooket game. Opens in Sprout, so you get Inspect and your extensions too.' },
     // Messages used to live here; it's built into Herb now (js/desktop.js), so it's always on the desktop
     // not a Herb app: "installing" it puts a separate App Store on your iPad/phone Home Screen (see apps/homestore.html)
     { id: 'homestore', title: 'App Store for iPad', icon: 'store', img: '/images/cloud/appstore-192.png', tag: 'Home Screen', shortcut: true,

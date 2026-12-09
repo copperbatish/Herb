@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/images/logo/herb.svg" type="image/svg+xml"><title>Sprout</title>
+<link rel="stylesheet" href="/css/herb.css"><link rel="stylesheet" href="/css/app.css">
+<style>
+/* Sprout: Herb's Chrome-style browser. Tabs, address bar, Inspect, and extensions (the content-script kind) running inside proxied pages. */
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:#0c0f14;color:#e8eaed;font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
+button{font:inherit}
+#tabs{flex:none;display:flex;align-items:flex-end;gap:2px;padding:6px 8px 0;background:#1f2228;overflow-x:auto;scrollbar-width:none}
+.tab{display:flex;align-items:center;gap:8px;height:32px;padding:0 6px 0 12px;border-radius:9px 9px 0 0;background:transparent;color:#aab0b8;border:0;cursor:pointer;width:200px;min-width:90px;flex:0 1 200px}
+.tab:hover{background:#2a2e35}.tab.on{background:#30343b;color:#fff}
+.tab .fav{width:16px;height:16px;border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff;background:#5f6368}
+.tab .tt{flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab .x{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#9aa0a6;font-size:15px;line-height:1;flex:none}
+.tab .x:hover{background:#4a4f57;color:#fff}
+#newt{width:28px;height:28px;margin:0 0 2px 4px;border-radius:50%;border:0;background:transparent;color:#c4c7cc;font-size:20px;cursor:pointer;flex:none}#newt:hover{background:#2a2e35}
+#bar{flex:none;display:flex;align-items:center;gap:6px;padding:6px 8px;background:#30343b;border-bottom:1px solid #000}
+#bar button.ib{width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:#d6d9de;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;flex:none}
+#bar button.ib:hover{background:#41454d}#bar button.ib.on{background:#3b4a64;color:#8ab4f8}
+#bar svg{width:18px;height:18px}
+#addr{flex:1;min-width:0;height:32px;border-radius:16px;border:0;background:#1f2228;color:#e8eaed;padding:0 14px;font:inherit;font-size:14px;outline:none}
+#addr:focus{box-shadow:0 0 0 2px #8ab4f8}
+#bar .cnt{position:absolute;top:2px;right:1px;min-width:15px;height:15px;border-radius:8px;background:#8ab4f8;color:#0c0f14;font-size:10px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 3px}
+#stage{flex:1;position:relative;min-height:0;background:#fff}
+#stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+#stage iframe.off,.page.off{display:none}
+.page{position:absolute;inset:0;overflow:auto;background:#202124;color:#e8eaed}
+/* New Tab */
+.ntp{display:flex;flex-direction:column;align-items:center;padding:12vh 20px 40px}
+.ntp h1{font-size:44px;font-weight:600;margin:0 0 24px;letter-spacing:-.02em;display:flex;align-items:center;gap:12px}
+.ntp h1 span{background:linear-gradient(90deg,#7ee787,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ntp input{width:min(560px,100%);height:46px;border-radius:23px;border:1px solid #5f6368;background:#303134;color:#e8eaed;padding:0 20px;font-size:16px;outline:none}
+.ntp input:focus{background:#3c4043;border-color:transparent;box-shadow:0 1px 6px rgba(0,0,0,.4)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,96px);gap:8px;justify-content:center;width:min(640px,100%);margin-top:30px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 4px;border-radius:10px;border:0;background:transparent;color:#e8eaed;cursor:pointer;font-size:12.5px}
+.tile:hover{background:#303134}
+.tile i{width:48px;height:48px;border-radius:50%;background:#303134;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:20px;color:#fff}
+.ytnote{width:min(560px,100%);margin-top:26px;color:#9aa0a6;font-size:12.5px;line-height:1.5;text-align:center}
+/* Extensions page */
+.xp{max-width:760px;margin:0 auto;padding:26px 22px 60px}
+.xp h1{font-size:22px;font-weight:500;margin:0 0 4px}.xp h2{font-size:15px;font-weight:500;margin:30px 0 10px;color:#c4c7cc}
+.xp .sub{color:#9aa0a6;line-height:1.5;margin:0}
+.xbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.xbtns button,.xc .act button{height:34px;border-radius:17px;border:1px solid #5f6368;background:transparent;color:#8ab4f8;padding:0 16px;font-weight:500;cursor:pointer}
+.xbtns button:hover,.xc .act button:hover{background:#35363a}
+.xgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.xc{background:#292a2d;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.xc .hd{display:flex;gap:12px;align-items:flex-start}
+.xc .ei{width:40px;height:40px;border-radius:8px;background:#3c4043;flex:none;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:20px}
+.xc b{display:block;font-size:14px;font-weight:500}.xc small{display:block;color:#9aa0a6;font-size:12px;margin-top:3px;line-height:1.4}
+.xc .act{display:flex;align-items:center;gap:8px}.xc .act .sp{flex:1}
+.xc .act button.rm{color:#f28b82;border-color:transparent}
+.xc .act button.inst{background:#8ab4f8;color:#202124;border-color:#8ab4f8}.xc .act button.inst:disabled{background:transparent;color:#9aa0a6;border-color:#5f6368}
+.none{color:#9aa0a6;padding:6px 0}
+.sw{width:34px;height:20px;border-radius:10px;background:#5f6368;position:relative;cursor:pointer;flex:none;border:0;padding:0}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:#8ab4f8}.sw.on::after{left:17px}
+/* extensions menu (puzzle piece) */
+#ext{position:fixed;top:84px;right:10px;width:min(340px,calc(100vw - 20px));max-height:calc(100vh - 100px);overflow:auto;background:#292b2f;border:1px solid #3c4043;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.5);z-index:30;display:none;padding:6px 0}
+#ext.on{display:block}
+#ext h3{margin:0;padding:10px 16px 6px;font-size:14px;font-weight:600}
+.er{display:flex;align-items:center;gap:10px;padding:8px 16px}
+.er .ei{width:24px;height:24px;border-radius:5px;background:#3c4043;flex:none;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:13px}
+.er .et{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ext .man{display:block;width:100%;text-align:left;padding:10px 16px;border:0;border-top:1px solid #3c4043;margin-top:6px;background:none;color:#e8eaed;cursor:pointer}#ext .man:hover{background:#35363a}
+#ytbar{display:none;flex:none;align-items:center;gap:10px;padding:6px 12px;background:#202124;color:#c4c7cc;font-size:12.5px;border-bottom:1px solid #000}
+#ytbar.on{display:flex}#ytbar span{flex:1}#ytbar button{background:none;border:1px solid #5f6368;color:#8ab4f8;border-radius:14px;padding:4px 12px;cursor:pointer}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#e8eaed;color:#202124;padding:10px 16px;border-radius:8px;font-size:13px;z-index:40;display:none;max-width:90vw}
+</style></head>
+<body>
+<div id="tabs"></div>
+<div id="bar">
+  <button class="ib" id="bk" title="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+  <button class="ib" id="fw" title="Forward"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+  <button class="ib" id="rl" title="Reload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></button>
+  <input id="addr" spellcheck="false" autocomplete="off" autocapitalize="none" placeholder="Search or type a web address">
+  <button class="ib" id="insp" title="Inspect (developer tools)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h10v4M4 4v10h4"/><path d="M11 11l9 3.5-4 1.5-1.5 4z"/></svg></button>
+  <button class="ib" id="exb" title="Extensions"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 0 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 0 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg><span class="cnt" id="exn"></span></button>
+  <button class="ib" id="fs" title="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+</div>
+<div id="ytbar"><span>Playing with YouTube’s no-account player (youtube-nocookie.com).</span><button id="ytfull">Open on YouTube</button></div>
+<div id="ext"><h3>Extensions</h3><div id="exl"></div><button class="man" id="exman">Manage extensions</button></div>
+<div id="stage"></div>
+<div id="toast"></div>
+<input type="file" id="exfi" accept=".zip,.crx,application/zip,application/x-chrome-extension" hidden><input type="file" id="exdi" webkitdirectory hidden>
+<script src="/js/herb-settings.js"></script><script src="/js/herb-config.js"></script><script src="/js/herb-ext.js"></script><script src="/js/herb-yt.js"></script><script src="/js/icons.js"></script>
+<script src="/uv/uv.bundle.js"></script><script src="/uv/uv.config.js"></script><script src="/baremux/index.js"></script>
+<script src="/js/wisp-config.js"></script><script src="/js/proxy-init.js"></script>
+<script>
+var $ = function (i) { return document.getElementById(i); };
+var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+// Sites with their own Herb app (Kahoot, Blooket) open straight to them; tiles on the New Tab page.
+var SITES = {
+  kahoot: { name: 'Kahoot!', url: 'https://kahoot.it/', c: '#46178f', l: 'K' },
+  blooket: { name: 'Blooket', url: 'https://play.blooket.com/play', c: '#0bc2cf', l: 'B' },
+  youtube: { name: 'YouTube', url: 'https://www.youtube.com/', c: '#ff0033', l: '▶' },
+  google: { name: 'Google', url: 'https://www.google.com/', c: '#4285f4', l: 'G' },
+  wikipedia: { name: 'Wikipedia', url: 'https://en.wikipedia.org/', c: '#5f6368', l: 'W' },
+  nitro: { name: 'nitro.car', url: 'https://nitro.car/', c: '#f76808', l: 'N' },
+};
+function toast(t) { var e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { e.style.display = 'none'; }, 3400); }
+
+/* ---------- YouTube: no Google account? Videos play in YouTube's no-cookie player instead (Settings > "I have a Google account for YouTube") ---------- */
+function ytId(url) { return HerbYT.id(url); }
+function ytAllowed(tab) { return HerbYT.allowed() || !!(tab && tab.ytFull); }
+function ytEmbed(y) { return HerbYT.embed(y); }
+function ytShow(y) { return HerbYT.watch(y); }
+
+/* ---------- tabs ---------- */
+var TABS = [], cur = null, nid = 0;
+function tabTitle(t) { return t.page === 'ntp' ? 'New Tab' : t.page === 'ext' ? 'Extensions' : (t.title || t.url || 'Loading…'); }
+function drawTabs() {
+  var T = $('tabs'); T.innerHTML = '';
+  TABS.forEach(function (t) {
+    var b = document.createElement('div'); b.className = 'tab' + (t === cur ? ' on' : ''); b.setAttribute('role', 'tab');
+    var s = siteOf(t.url);
+    b.innerHTML = '<span class="fav"' + (s ? ' style="background:' + s.c + '"' : '') + '>' + (t.page === 'ext' ? '🧩' : s ? s.l : '') + '</span><span class="tt"></span><span class="x" title="Close tab">×</span>';
+    b.querySelector('.tt').textContent = tabTitle(t);
+    b.onclick = function (e) { if (e.target.classList.contains('x')) { closeTab(t); return; } show(t); };
+    T.appendChild(b);
+  });
+  var n = document.createElement('button'); n.id = 'newt'; n.title = 'New tab'; n.textContent = '+'; n.onclick = function () { show(newTab()); $('addr').focus(); }; T.appendChild(n);
+  document.title = cur ? tabTitle(cur) : 'Sprout';
+}
+function siteOf(url) { if (!url) return null; for (var k in SITES) { try { if (new URL(url).hostname.replace(/^www\./, '') === new URL(SITES[k].url).hostname.replace(/^www\./, '')) return SITES[k]; } catch (e) {} } return null; }
+function newTab(url) {
+  var t = { id: ++nid, url: '', title: '', page: url ? null : 'ntp', frame: null, el: null };
+  TABS.push(t); if (url) navigate(t, url); else drawPage(t); return t;
+}
+function show(t) {
+  cur = t; TABS.forEach(function (x) { if (x.frame) x.frame.classList.toggle('off', x !== t || !!x.page); if (x.el) x.el.classList.toggle('off', x !== t || !x.page); });
+  if (t.page && !t.el) drawPage(t);
+  $('addr').value = t.page === 'ext' ? 'herb://extensions' : t.page === 'ntp' ? '' : (t.url || '');
+  $('ytbar').classList.toggle('on', !t.page && !!t.yt); $('insp').classList.toggle('on', !!t.inspect);
+  drawTabs();
+}
+function closeTab(t) {
+  var i = TABS.indexOf(t); if (i < 0) return; if (t.frame) t.frame.remove(); if (t.el) t.el.remove(); TABS.splice(i, 1);
+  if (!TABS.length) newTab(); if (cur === t) show(TABS[Math.min(i, TABS.length - 1)]); else drawTabs();
+}
+function navigate(t, input) {
+  var url = /^herb:\/\/extensions\/?$/i.test(input) ? 'herb://extensions' : HerbProxy.toUrl(input); if (!url) return;
+  if (url === 'herb://extensions') { t.page = 'ext'; drawPage(t); if (t === cur) show(t); return; }
+  var y = ytId(url); t.yt = false; if (y && !ytAllowed(t)) { url = ytEmbed(y); t.yt = ytShow(y); }
+  t.page = null; t.url = url; t.title = '';
+  if (t.el) { t.el.remove(); t.el = null; }
+  if (!t.frame) { t.frame = document.createElement('iframe'); t.frame.setAttribute('allow', 'fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-read; clipboard-write; microphone; camera'); t.frame.allowFullscreen = true; $('stage').appendChild(t.frame); }
+  ready.then(function () { return HerbProxy.open(t.frame, url, { engine: 'sj' }); }).catch(function () { return HerbProxy.open(t.frame, url, { engine: 'uv' }); });
+  if (t === cur) show(t); else drawTabs();
+}
+$('addr').onkeydown = function (e) { if (e.key !== 'Enter') return; navigate(cur, this.value); this.blur(); };
+$('addr').onfocus = function () { this.select(); };
+$('bk').onclick = function () { try { cur.frame.contentWindow.history.back(); } catch (e) {} };
+$('fw').onclick = function () { try { cur.frame.contentWindow.history.forward(); } catch (e) {} };
+$('rl').onclick = function () { if (!cur || cur.page) { if (cur) drawPage(cur, true); return; } try { cur.frame.contentWindow.location.reload(); } catch (e) { navigate(cur, cur.url); } };
+$('fs').onclick = function () { var el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen(); };
+$('ytfull').onclick = function () { if (!cur || !cur.yt) return; cur.ytFull = true; navigate(cur, cur.yt); };
+addEventListener('keydown', function (e) {
+  if ((e.metaKey || e.ctrlKey) && e.key === 't') { e.preventDefault(); show(newTab()); $('addr').focus(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'w' && TABS.length > 1) { e.preventDefault(); closeTab(cur); }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'l') { e.preventDefault(); $('addr').focus(); }
+});
+
+/* ---------- built-in pages: New Tab and Extensions ---------- */
+function drawPage(t, again) {
+  if (t.el && !again) return; if (t.el) t.el.remove();
+  var el = document.createElement('div'); el.className = 'page' + (t === cur ? '' : ' off'); t.el = el; $('stage').appendChild(el);
+  if (t.page === 'ntp') {
+    el.innerHTML = '<div class="ntp"><h1>🌱 <span>Sprout</span></h1><input placeholder="Search the web or type an address" spellcheck="false" autocapitalize="none"><div class="tiles"></div>' +
+      '<div class="ytnote">' + (HerbSettings.get('ytGoogle') ? 'YouTube opens normally (you said you have a Google account).' : 'YouTube videos play in the no-account player. Have a Google account? Turn on “I have a Google account for YouTube” in Herb Settings.') + '</div></div>';
+    var inp = el.querySelector('input'); inp.onkeydown = function (e) { if (e.key === 'Enter' && this.value.trim()) navigate(t, this.value); };
+    Object.keys(SITES).forEach(function (k) { var s = SITES[k], b = document.createElement('button'); b.className = 'tile'; b.innerHTML = '<i style="background:' + s.c + '">' + s.l + '</i><span></span>'; b.lastChild.textContent = s.name; b.onclick = function () { navigate(t, s.url); }; el.querySelector('.tiles').appendChild(b); });
+    if (t === cur) setTimeout(function () { inp.focus(); }, 50);
+  } else if (t.page === 'ext') drawExtPage(t);
+}
+
+/* ---------- Inspect: Eruda (DevTools that live inside the page). Runs un-proxied, so it sees the real page structure ---------- */
+var erudaCode = null;
+function getEruda() {
+  if (erudaCode) return Promise.resolve(erudaCode);
+  var srcs = ['/js/vendor/eruda.js', 'https://cdn.jsdelivr.net/npm/eruda@3/eruda.min.js', 'https://fastly.jsdelivr.net/npm/eruda@3/eruda.min.js', 'https://unpkg.com/eruda@3/eruda.min.js'];
+  return srcs.reduce(function (p, u) { return p.catch(function () { return fetch(u).then(function (r) { if (!r.ok) throw 0; return r.text(); }); }); }, Promise.reject()).then(function (t) { erudaCode = t; return t; });
+}
+function erudaIn(w, show) {
+  if (!w) return;
+  if (w.eruda && w.eruda._isInit) { show ? w.eruda.show() : w.eruda.hide(); return; }
+  if (!show) return;
+  getEruda().then(function (code) { try { w.eval(code); w.eval('eruda.init({tool:["elements","console","network","resources","sources","info"],defaults:{theme:"Dark"}});eruda.show("elements")'); } catch (e) { toast('Inspect couldn’t start on this page.'); } })
+    .catch(function () { toast('Couldn’t download the inspector. Check your connection.'); });
+}
+$('insp').onclick = function () {
+  if (!cur || cur.page) return toast('Open a website first.');
+  cur.inspect = !cur.inspect; this.classList.toggle('on', cur.inspect); var w = null; try { w = cur.frame.contentWindow; } catch (e) {} erudaIn(w, cur.inspect);
+};
+
+/* ---------- Extensions: kept in IndexedDB, managed on herb://extensions, run inside matching pages ---------- */
+var DB = null, EXTS = [];
+function idb() { if (DB) return Promise.resolve(DB); return new Promise(function (ok, no) { var r = indexedDB.open('herb-extensions', 1); r.onupgradeneeded = function () { r.result.createObjectStore('ext', { keyPath: 'id' }); }; r.onsuccess = function () { DB = r.result; ok(DB); }; r.onerror = function () { no(r.error); }; }); }
+function tx(mode, fn) { return idb().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction('ext', mode), s = t.objectStore('ext'), out = fn(s); t.oncomplete = function () { ok(out && out.result); }; t.onerror = function () { no(t.error); }; }); }); }
+function saveExt(x) { return tx('readwrite', function (s) { var c = Object.assign({}, x); delete c.urls; return s.put(c); }); }
+function loadExts() { return tx('readonly', function (s) { return s.getAll(); }).then(function (l) { EXTS = (l || []).map(prep); drawExts(); }); }
+var TD = new TextDecoder();
+function txt(ext, path) { return HerbExt.txt(ext.files, path); }
+function mime(p) { var x = (p.split('.').pop() || '').toLowerCase(); return { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', css: 'text/css', json: 'application/json', html: 'text/html', woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf', mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', mp4: 'video/mp4', webm: 'video/webm' }[x] || 'application/octet-stream'; }
+// chrome.runtime.getURL('snow.png') needs an answer right now: every file (except scripts) becomes a data: URL up front
+function prep(ext) {
+  ext.urls = {}; Object.keys(ext.files).forEach(function (f) { if (/\.(js|map|md|txt)$/i.test(f) || f === 'manifest.json' || /^_metadata\//.test(f) || ext.files[f].length > 4e6) return; ext.urls[f] = 'data:' + mime(f) + ';base64,' + HerbExt.b64(ext.files[f]); });
+  return ext;
+}
+function iconOf(x) { var ic = x.manifest.icons || {}, best = Object.keys(ic).sort(function (a, b) { return b - a; })[0]; return best && x.urls && x.urls[String(ic[best]).replace(/^\.?\//, '')]; }
+function install(e, storeId) {   // e: HerbExt.fromFiles() result
+  var old = storeId && EXTS.filter(function (x) { return x.storeId === storeId; })[0];
+  var ext = { id: old ? old.id : 'x' + Date.now().toString(36), manifest: e.manifest, name: e.name, version: e.version, desc: e.desc, files: e.files, enabled: true, storeId: storeId || null };
+  if (!(e.manifest.content_scripts || []).length) toast('Heads up: “' + e.name + '” has no content scripts, so it may not do anything on pages.');
+  return saveExt(ext).then(function () { EXTS = EXTS.filter(function (x) { return x.id !== ext.id; }); EXTS.push(prep(ext)); drawExts(); reloadMatching(ext); toast('Added “' + ext.name + '”.'); return ext; })
+    .catch(function (er) { toast('Couldn’t save the extension (storage full?).'); throw er; });
+}
+function reloadMatching(ext) { TABS.forEach(function (t) { if (!t.page && t.url && (ext.manifest.content_scripts || []).some(function (c) { return csMatches(c, t.url); })) try { t.frame.contentWindow.location.reload(); } catch (er) {} }); }
+$('exfi').onchange = function () { var f = this.files[0]; this.value = ''; if (!f) return; f.arrayBuffer().then(HerbExt.open).then(function (e) { return install(e); }).catch(function (e) { toast(e.message || 'That file couldn’t be opened.'); }); };
+$('exdi').onchange = function () {
+  var fl = [].slice.call(this.files); this.value = ''; if (!fl.length) return; var out = {};
+  Promise.all(fl.map(function (f) { return f.arrayBuffer().then(function (b) { out[(f.webkitRelativePath || f.name).split('/').slice(1).join('/') || f.name] = new Uint8Array(b); }); }))
+    .then(function () { return install(HerbExt.fromFiles(out)); }).catch(function (e) { toast(e.message || 'That folder couldn’t be read.'); });
+};
+$('exb').onclick = function (e) { e.stopPropagation(); $('ext').classList.toggle('on'); };
+$('exman').onclick = function () { $('ext').classList.remove('on'); openExtPage(); };
+document.addEventListener('click', function (e) { if (!$('ext').contains(e.target) && e.target !== $('exb')) $('ext').classList.remove('on'); });
+function openExtPage() { var t = TABS.filter(function (x) { return x.page === 'ext'; })[0]; if (!t) { t = { id: ++nid, page: 'ext', url: '', title: '' }; TABS.push(t); } drawPage(t, true); show(t); }
+function sitesText(x) { var m = HerbExt.sites(x.manifest); return m.length ? 'Runs on ' + m.slice(0, 3).join(', ') + (m.length > 3 ? '…' : '') : 'Doesn’t run on any sites'; }
+function toggle(x, on) { x.enabled = on; saveExt(x); drawExts(); reloadMatching(x); }
+function remove(x) { if (!confirm('Remove “' + x.name + '”?')) return; tx('readwrite', function (s) { return s.delete(x.id); }).then(function () { EXTS = EXTS.filter(function (y) { return y !== x; }); drawExts(); reloadMatching(x); }); }
+function drawExts() {   // the puzzle-piece menu, and the Extensions page if it's open
+  var L = $('exl'); L.innerHTML = EXTS.length ? '' : '<div class="er" style="color:#9aa0a6">No extensions yet.</div>';
+  EXTS.forEach(function (x) {
+    var r = document.createElement('div'), src = iconOf(x); r.className = 'er';
+    r.innerHTML = (src ? '<img class="ei" alt="">' : '<span class="ei">🧩</span>') + '<span class="et"></span><button class="sw' + (x.enabled ? ' on' : '') + '" title="On / off"></button>';
+    if (src) r.querySelector('img').src = src; r.querySelector('.et').textContent = x.name;
+    r.querySelector('.sw').onclick = function (e) { e.stopPropagation(); toggle(x, !x.enabled); };
+    L.appendChild(r);
+  });
+  var n = EXTS.filter(function (x) { return x.enabled; }).length; $('exn').textContent = n; $('exn').style.display = n ? 'flex' : 'none';
+  TABS.forEach(function (t) { if (t.page === 'ext' && t.el) drawExtPage(t); });
+}
+// approved extensions from the Herb App Store (they don't show in the normal store: they live here)
+var STORE = 'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/store/', storeList = null;
+function loadStore() {
+  return fetch(STORE + 'apps.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (o) {
+    storeList = Object.keys(o || {}).map(function (k) { return Object.assign({ id: k }, o[k]); }).filter(function (a) { return a.kind === 'ext'; }).sort(function (a, b) { return (b.approvedAt || b.at || 0) - (a.approvedAt || a.at || 0); });
+  }).catch(function () { storeList = 'err'; });
+}
+function storeInstall(a, btn) {
+  btn.disabled = true; btn.textContent = 'Installing…';
+  fetch(STORE + 'files/' + encodeURIComponent(a.id) + '.json', { cache: 'no-store' }).then(function (r) { return r.json(); })
+    .then(function (b64) { if (typeof b64 !== 'string') throw new Error('That extension’s file is missing.'); return HerbExt.open(HerbExt.unb64(b64).buffer); })
+    .then(function (e) { return install(e, a.id); })
+    .catch(function (e) { toast(e.message || 'Couldn’t install it.'); btn.disabled = false; btn.textContent = 'Add to Sprout'; });
+}
+function drawExtPage(t) {
+  var el = t.el; if (!el) return;
+  el.innerHTML = '<div class="xp"><h1>Extensions</h1><p class="sub">Chrome extensions that change how sites look and act run here, on Kahoot, Blooket and any other site. Parts that need their own popup window or background page don’t run in Herb.</p>' +
+    '<div class="xbtns"><button id="xzip">Add .zip or .crx</button><button id="xdir">Load unpacked folder</button></div>' +
+    '<h2>Installed</h2><div class="xgrid" id="xmine"></div><h2>From the Herb App Store</h2><p class="sub" id="xsn">Extensions people posted, checked by an admin. Post your own in the Herb App Store (Submit an app → A browser extension).</p><div class="xgrid" id="xstore" style="margin-top:12px"></div></div>';
+  el.querySelector('#xzip').onclick = function () { $('exfi').click(); }; el.querySelector('#xdir').onclick = function () { $('exdi').click(); };
+  var M = el.querySelector('#xmine'); if (!EXTS.length) M.innerHTML = '<div class="none">Nothing yet. Add one above or from the store below.</div>';
+  EXTS.forEach(function (x) {
+    var c = document.createElement('div'), src = iconOf(x); c.className = 'xc';
+    c.innerHTML = '<div class="hd">' + (src ? '<img class="ei" alt="">' : '<span class="ei">🧩</span>') + '<div><b></b><small class="d"></small><small class="s"></small></div></div><div class="act"><button class="rm">Remove</button><span class="sp"></span><button class="sw' + (x.enabled ? ' on' : '') + '" title="On / off"></button></div>';
+    if (src) c.querySelector('img').src = src;
+    c.querySelector('b').textContent = x.name + (x.version ? '  ' + x.version : ''); c.querySelector('.d').textContent = x.desc || (x.storeId ? 'From the Herb App Store' : 'Added from a file');
+    c.querySelector('.s').textContent = sitesText(x);
+    c.querySelector('.rm').onclick = function () { remove(x); }; c.querySelector('.sw').onclick = function () { toggle(x, !x.enabled); };
+    M.appendChild(c);
+  });
+  var S = el.querySelector('#xstore');
+  if (storeList === null) { S.innerHTML = '<div class="none">Loading…</div>'; loadStore().then(function () { if (t.el === el) drawExtPage(t); }); return; }
+  if (storeList === 'err') { S.innerHTML = '<div class="none">Couldn’t reach the store.</div>'; return; }
+  if (!storeList.length) { S.innerHTML = '<div class="none">No extensions in the store yet. Be the first!</div>'; return; }
+  storeList.forEach(function (a) {
+    var c = document.createElement('div'), have = EXTS.some(function (x) { return x.storeId === a.id; }); c.className = 'xc';
+    c.innerHTML = '<div class="hd"><span class="ei"></span><div><b></b><small class="d"></small><small class="s"></small></div></div><div class="act"><span class="sp"></span><button class="inst"></button></div>';
+    var ei = c.querySelector('.ei'); if (a.icon && window.HerbIcons && HerbIcons.parse && HerbIcons.parse(a.icon)) { ei.innerHTML = HerbIcons.app({ id: 'e' + a.id, title: a.title, icon: 'puzzle', iconStr: a.icon }, 40); ei.style.background = 'none'; } else ei.textContent = '🧩';
+    c.querySelector('b').textContent = a.title; c.querySelector('.d').textContent = a.desc || ''; c.querySelector('.s').textContent = 'by ' + (a.byName || 'someone');
+    var b = c.querySelector('.inst'); b.textContent = have ? 'Added' : 'Add to Sprout'; b.disabled = have; b.onclick = function () { storeInstall(a, b); };
+    S.appendChild(c);
+  });
+}
+// Chrome match patterns ("*://*.kahoot.it/*", "<all_urls>") -> does this page count?
+function matchOne(pat, url) {
+  if (pat === '<all_urls>') return /^(https?|file):/.test(url);
+  var m = /^(\*|https?|file):\/\/([^/]*)(\/.*)$/.exec(pat); if (!m) return false;
+  var u; try { u = new URL(url); } catch (e) { return false; }
+  if (m[1] !== '*' && u.protocol !== m[1] + ':') return false; if (m[1] === '*' && !/^https?:$/.test(u.protocol)) return false;
+  var h = m[2]; if (h !== '*') { if (h.indexOf('*.') === 0) { var base = h.slice(2); if (u.hostname !== base && !u.hostname.endsWith('.' + base)) return false; } else if (u.hostname !== h) return false; }
+  var re = new RegExp('^' + m[3].replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$'); return re.test(u.pathname + u.search);
+}
+function globOk(list, url, want) { if (!list || !list.length) return want; return list.some(function (g) { return new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$').test(url); }); }
+function csMatches(c, url) {
+  if (!(c.matches || []).some(function (p) { return matchOne(p, url); })) return false;
+  if ((c.exclude_matches || []).some(function (p) { return matchOne(p, url); })) return false;
+  if (!globOk(c.include_globs, url, true)) return false; if (c.exclude_globs && globOk(c.exclude_globs, url, false)) return false;
+  return true;
+}
+// url(...) inside an extension's CSS points at files in the extension: swap in the data: URLs
+function fixCss(ext, css, base) {
+  return css.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, function (all, q, p) {
+    if (/^(data:|https?:|blob:|#)/.test(p)) return all;
+    var path = p.replace(/^chrome-extension:\/\/[^/]+\//, '').replace(/^\//, ''); if (!/^chrome-extension:/.test(p) && base && p[0] !== '/') path = (base + p).replace(/[^/]+\/\.\.\//g, '').replace(/\.\//g, '');
+    var d = ext.urls[path]; return d ? 'url("' + d + '")' : all;
+  });
+}
+// a pocket-sized chrome.* for content scripts: getURL, storage (kept per site), i18n, and polite no-ops for the rest
+function shimCode(ext) {
+  var m = {}; try { var loc = ext.manifest.default_locale || 'en'; m = JSON.parse(txt(ext, '_locales/' + loc + '/messages.json') || '{}'); } catch (e) {}
+  return '(function(){var U=' + JSON.stringify(ext.urls) + ',M=' + JSON.stringify(m) + ',MAN=' + JSON.stringify(ext.manifest) + ',ID=' + JSON.stringify(ext.id) + ',K="__herbext_"+ID;' +
+    'function rd(){try{return JSON.parse(localStorage.getItem(K)||"{}")}catch(e){return{}}}function wr(o){try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}}' +
+    'var lis=[];function area(){return{get:function(k,cb){var o=rd(),r={};if(k==null)r=o;else if(typeof k==="string")r[k]=o[k];else if(Array.isArray(k))k.forEach(function(x){if(x in o)r[x]=o[x]});else Object.keys(k).forEach(function(x){r[x]=x in o?o[x]:k[x]});cb&&setTimeout(function(){cb(r)});return Promise.resolve(r)},' +
+    'set:function(v,cb){var o=rd(),ch={};Object.keys(v).forEach(function(x){ch[x]={oldValue:o[x],newValue:v[x]};o[x]=v[x]});wr(o);lis.forEach(function(f){try{f(ch,"local")}catch(e){}});cb&&setTimeout(cb);return Promise.resolve()},' +
+    'remove:function(k,cb){var o=rd();[].concat(k).forEach(function(x){delete o[x]});wr(o);cb&&setTimeout(cb);return Promise.resolve()},clear:function(cb){wr({});cb&&setTimeout(cb);return Promise.resolve()}}}' +
+    'var ev=function(){return{addListener:function(){},removeListener:function(){},hasListener:function(){return false}}};' +
+    'var c={runtime:{id:ID,getURL:function(p){p=String(p).replace(/^\\.?\\//,"");return U[p]||p},getManifest:function(){return MAN},sendMessage:function(){var cb=[].slice.call(arguments).pop();if(typeof cb==="function")setTimeout(function(){cb()});return Promise.resolve()},onMessage:ev(),onConnect:ev(),onInstalled:ev(),connect:function(){return{postMessage:function(){},onMessage:ev(),onDisconnect:ev(),disconnect:function(){}}},lastError:undefined},' +
+    'storage:{local:area(),sync:area(),session:area(),onChanged:{addListener:function(f){lis.push(f)},removeListener:function(){}}},' +
+    'i18n:{getMessage:function(k){var x=Object.keys(M).filter(function(y){return y.toLowerCase()===String(k).toLowerCase()})[0];return x?M[x].message:""},getUILanguage:function(){return navigator.language}},extension:{getURL:function(p){return c.runtime.getURL(p)}}};' +
+    '(window.__herbExt=window.__herbExt||{})[ID]=c})();';
+}
+// Scripts go in as <script> elements created by the page itself, so the proxy treats them like the page's own code:
+// to the extension, location.hostname really is kahoot.it. (It has no idea it's in a trench coat.)
+// CSS goes in with this page's own (un-proxied) textContent setter, so the proxy doesn't 'helpfully' rewrite our data: images into broken links
+var NATIVE_TEXT = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent').set;
+function addScript(doc, code) { var s = doc.createElement('script'); s.textContent = code; (doc.head || doc.documentElement).appendChild(s); s.remove(); }
+function runStage(stage, doc, url) {
+  EXTS.forEach(function (ext) {
+    if (!ext.enabled) return;
+    (ext.manifest.content_scripts || []).forEach(function (c, i) {
+      if ((c.run_at || 'document_idle') !== stage || !csMatches(c, url)) return;
+      try {
+        (c.css || []).forEach(function (p) { var st = doc.createElement('style'); st.setAttribute('data-herb-ext', ext.id); NATIVE_TEXT.call(st, fixCss(ext, txt(ext, p), p.replace(/[^/]*$/, ''))); (doc.head || doc.documentElement).appendChild(st); });
+        if ((c.js || []).length) {
+          if (!doc.__herbShim) doc.__herbShim = {};
+          if (!doc.__herbShim[ext.id]) { addScript(doc, shimCode(ext)); doc.__herbShim[ext.id] = 1; }
+          var code = (c.js || []).map(function (p) { return txt(ext, p); }).join('\n;\n');
+          addScript(doc, '(function(chrome,browser){try{\n' + code + '\n}catch(e){console.error("[extension ' + ext.name.replace(/["\\]/g, '') + ']",e)}}).call(window,window.__herbExt[' + JSON.stringify(ext.id) + '],window.__herbExt[' + JSON.stringify(ext.id) + ']);');
+        }
+      } catch (e) { console.warn('extension', ext.name, e); }
+    });
+  });
+}
+
+/* ---------- watch every tab: titles, address bar, YouTube swap, and extension scripts at start / end / idle ---------- */
+var seen = new WeakMap();
+setInterval(function () {
+  TABS.forEach(function (t) {
+    if (t.page || !t.frame) return; var w, d; try { w = t.frame.contentWindow; d = w.document; } catch (e) { return; }
+    if (!d) return; var url = HerbProxy.currentUrl(t.frame); if (!url || !/^https?:/.test(url)) return;
+    // a video clicked inside YouTube (it's an app, the page never reloads): swap to the no-account player
+    var y = ytId(url); if (y && !t.yt && !ytAllowed(t)) { navigate(t, url); return; }
+    if (t.yt && /\/apps\/ytembed\.html/.test(url)) url = t.yt;   // looks like YouTube, because it is (in a holder)
+    var title = d.title || '';
+    if (url !== t.url || title !== t.title) { t.url = url; t.title = title; if (t === cur && document.activeElement !== $('addr')) $('addr').value = url; drawTabs(); }
+    var st = seen.get(d); if (!st) { st = {}; seen.set(d, st); }
+    if (!st.s) { st.s = 1; runStage('document_start', d, url); }
+    if (!st.e && d.readyState !== 'loading') { st.e = 1; runStage('document_end', d, url); }
+    if (!st.i && d.readyState === 'complete') { st.i = 1; runStage('document_idle', d, url); if (t.inspect) erudaIn(w, true); }
+  });
+}, 60);
+
+/* ---------- start: ?site=kahoot (the Kahoot / Blooket apps), ?url=..., or a New Tab ---------- */
+var ready = Promise.race([HerbProxy.init(), new Promise(function (_, no) { setTimeout(function () { no(new Error('timeout')); }, 20000); })]).catch(function () {});
+(function () {
+  var q = new URLSearchParams(location.search), k = q.get('site'), u = q.get('url');
+  show(newTab(SITES[k] ? SITES[k].url : u || undefined));
+  if (q.get('page') === 'extensions') openExtPage();
+})();
+loadExts().catch(function () { drawExts(); });
+// Settings changed in another window (e.g. the YouTube switch): pick it up
+addEventListener('storage', function (e) { if (e.key === 'herb.settings') try { HerbSettings.apply(); } catch (x) {} });
+</script></body></html>

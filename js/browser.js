@@ -207,6 +207,7 @@
     if (/^herb:\/\//i.test(input)) { $('q').value = ''; return goHerb(input); }
     if (!active || active.app) newTab(); banner.classList.remove('on');
     var dest = HerbProxy.toUrl(input);
+    if (window.HerbYT) { var yt = HerbYT.route(dest); if (yt) dest = yt; }   // YouTube without a Google account: the no-account player
     try { await HerbProxy.init(); } catch (e) { warn('Proxy failed to start: ' + e.message, true); return; }
     var st = HerbWisp.status(); if (st && !st.best) { warn('No proxy server is reachable right now.', true); return; }
     var fr = active.frame; active.loaded = true; $('q').value = ''; render();
@@ -221,7 +222,9 @@
   $('back').onclick = function () { try { active.frame.contentWindow.history.back(); } catch (e) {} };
   $('fwd').onclick = function () { try { active.frame.contentWindow.history.forward(); } catch (e) {} };
   function sendState() { try { var u = active && active.loaded ? (currentUrl(active) || active.last || '') : '', k = u + '|' + (active && active.app ? active.app.id : ''); if (k !== lastSent) { lastSent = k; parent.postMessage({ herb: 'bstate', url: u, app: active && active.app ? active.app.id : (active && active.loaded ? '' : 'home') }, '*'); } } catch (e) {} paintStar(); }
-  setInterval(function () { render(); sendState(); }, 1000); var lastSent = null;
+  setInterval(function () { render(); sendState(); ytCheck(); }, 1000);
+  // clicked a video inside YouTube itself (no reload, it's an app): hop to the no-account player too
+  function ytCheck() { try { if (!window.HerbYT || !active || !active.loaded || active.app) return; var u = currentUrl(active); if (u && !HerbYT.isHolder(u) && HerbYT.route(u)) go(u); } catch (e) {} } var lastSent = null;
   window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.herb === 'nav' && e.data.url) go(e.data.url); });
   // ---------- developer tools (Inspect): eruda, injected into the proxied page ----------
   // The page is same-origin (served through /uv/service/), so we can reach into its document. The <script> is created in

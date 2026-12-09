@@ -48,7 +48,7 @@
     apps: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
   };
   var COLORS = {
-    browser: ['#34d399', '#0d9488'], bubble: ['#65f08a', '#12b83a'], chat: ['#60a5fa', '#4f46e5'], vm: ['#fb923c', '#e11d48'],
+    browser: ['#34d399', '#0d9488'], bubble: ['#65f08a', '#12b83a'], chat: ['#60a5fa', '#4f46e5'], vm: ['#fb923c', '#e11d48'], leaf: ['#7ee787', '#16a34a'],
     movies: ['#f472b6', '#9333ea'], cloak: ['#6366f1', '#1e1b4b'], cloud: ['#38bdf8', '#4f46e5'], games: ['#a3e635', '#16a34a'], settings: ['#94a3b8', '#475569'],
     ai: ['#6ee7b7', '#0f766e'], admin: ['#fbbf24', '#dc2626'], mineplacer: ['#a78bfa', '#6d28d9'], store: ['#38bdf8', '#2563eb'], shows: ['#f87171', '#b91c1c'],
   };
