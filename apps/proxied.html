@@ -35,7 +35,6 @@ button{font:inherit}
 .tile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 4px;border-radius:10px;border:0;background:transparent;color:#e8eaed;cursor:pointer;font-size:12.5px}
 .tile:hover{background:#303134}
 .tile i{width:48px;height:48px;border-radius:50%;background:#303134;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:20px;color:#fff}
-.ytnote{width:min(560px,100%);margin-top:26px;color:#9aa0a6;font-size:12.5px;line-height:1.5;text-align:center}
 /* Extensions page */
 .xp{max-width:760px;margin:0 auto;padding:26px 22px 60px}
 .xp h1{font-size:22px;font-weight:500;margin:0 0 4px}.xp h2{font-size:15px;font-weight:500;margin:30px 0 10px;color:#c4c7cc}
@@ -63,8 +62,6 @@ button{font:inherit}
 .er .ei{width:24px;height:24px;border-radius:5px;background:#3c4043;flex:none;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:13px}
 .er .et{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ext .man{display:block;width:100%;text-align:left;padding:10px 16px;border:0;border-top:1px solid #3c4043;margin-top:6px;background:none;color:#e8eaed;cursor:pointer}#ext .man:hover{background:#35363a}
-#ytbar{display:none;flex:none;align-items:center;gap:10px;padding:6px 12px;background:#202124;color:#c4c7cc;font-size:12.5px;border-bottom:1px solid #000}
-#ytbar.on{display:flex}#ytbar span{flex:1}#ytbar button{background:none;border:1px solid #5f6368;color:#8ab4f8;border-radius:14px;padding:4px 12px;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#e8eaed;color:#202124;padding:10px 16px;border-radius:8px;font-size:13px;z-index:40;display:none;max-width:90vw}
 </style></head>
 <body>
@@ -78,12 +75,11 @@ button{font:inherit}
   <button class="ib" id="exb" title="Extensions"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 0 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 0 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg><span class="cnt" id="exn"></span></button>
   <button class="ib" id="fs" title="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
 </div>
-<div id="ytbar"><span>Playing with YouTube’s no-account player (youtube-nocookie.com).</span><button id="ytfull">Open on YouTube</button></div>
 <div id="ext"><h3>Extensions</h3><div id="exl"></div><button class="man" id="exman">Manage extensions</button></div>
 <div id="stage"></div>
 <div id="toast"></div>
 <input type="file" id="exfi" accept=".zip,.crx,application/zip,application/x-chrome-extension" hidden><input type="file" id="exdi" webkitdirectory hidden>
-<script src="/js/herb-settings.js"></script><script src="/js/herb-config.js"></script><script src="/js/herb-ext.js"></script><script src="/js/herb-yt.js"></script><script src="/js/icons.js"></script>
+<script src="/js/herb-settings.js"></script><script src="/js/herb-config.js"></script><script src="/js/herb-ext.js"></script><script src="/js/icons.js"></script>
 <script src="/uv/uv.bundle.js"></script><script src="/uv/uv.config.js"></script><script src="/baremux/index.js"></script>
 <script src="/js/wisp-config.js"></script><script src="/js/proxy-init.js"></script>
 <script>
@@ -99,12 +95,6 @@ var SITES = {
   nitro: { name: 'nitro.car', url: 'https://nitro.car/', c: '#f76808', l: 'N' },
 };
 function toast(t) { var e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { e.style.display = 'none'; }, 3400); }
-
-/* ---------- YouTube: no Google account? Videos play in YouTube's no-cookie player instead (Settings > "I have a Google account for YouTube") ---------- */
-function ytId(url) { return HerbYT.id(url); }
-function ytAllowed(tab) { return HerbYT.allowed() || !!(tab && tab.ytFull); }
-function ytEmbed(y) { return HerbYT.embed(y); }
-function ytShow(y) { return HerbYT.watch(y); }
 
 /* ---------- tabs ---------- */
 var TABS = [], cur = null, nid = 0;
@@ -131,7 +121,7 @@ function show(t) {
   cur = t; TABS.forEach(function (x) { if (x.frame) x.frame.classList.toggle('off', x !== t || !!x.page); if (x.el) x.el.classList.toggle('off', x !== t || !x.page); });
   if (t.page && !t.el) drawPage(t);
   $('addr').value = t.page === 'ext' ? 'herb://extensions' : t.page === 'ntp' ? '' : (t.url || '');
-  $('ytbar').classList.toggle('on', !t.page && !!t.yt); $('insp').classList.toggle('on', !!t.inspect);
+  $('insp').classList.toggle('on', !!t.inspect);
   drawTabs();
 }
 function closeTab(t) {
@@ -141,7 +131,6 @@ function closeTab(t) {
 function navigate(t, input) {
   var url = /^herb:\/\/extensions\/?$/i.test(input) ? 'herb://extensions' : HerbProxy.toUrl(input); if (!url) return;
   if (url === 'herb://extensions') { t.page = 'ext'; drawPage(t); if (t === cur) show(t); return; }
-  var y = ytId(url); t.yt = false; if (y && !ytAllowed(t)) { url = ytEmbed(y); t.yt = ytShow(y); }
   t.page = null; t.url = url; t.title = '';
   if (t.el) { t.el.remove(); t.el = null; }
   if (!t.frame) { t.frame = document.createElement('iframe'); t.frame.setAttribute('allow', 'fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-read; clipboard-write; microphone; camera'); t.frame.allowFullscreen = true; $('stage').appendChild(t.frame); }
@@ -154,7 +143,6 @@ $('bk').onclick = function () { try { cur.frame.contentWindow.history.back(); } 
 $('fw').onclick = function () { try { cur.frame.contentWindow.history.forward(); } catch (e) {} };
 $('rl').onclick = function () { if (!cur || cur.page) { if (cur) drawPage(cur, true); return; } try { cur.frame.contentWindow.location.reload(); } catch (e) { navigate(cur, cur.url); } };
 $('fs').onclick = function () { var el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen(); };
-$('ytfull').onclick = function () { if (!cur || !cur.yt) return; cur.ytFull = true; navigate(cur, cur.yt); };
 addEventListener('keydown', function (e) {
   if ((e.metaKey || e.ctrlKey) && e.key === 't') { e.preventDefault(); show(newTab()); $('addr').focus(); }
   if ((e.metaKey || e.ctrlKey) && e.key === 'w' && TABS.length > 1) { e.preventDefault(); closeTab(cur); }
@@ -166,8 +154,7 @@ function drawPage(t, again) {
   if (t.el && !again) return; if (t.el) t.el.remove();
   var el = document.createElement('div'); el.className = 'page' + (t === cur ? '' : ' off'); t.el = el; $('stage').appendChild(el);
   if (t.page === 'ntp') {
-    el.innerHTML = '<div class="ntp"><h1>🌱 <span>Sprout</span></h1><input placeholder="Search the web or type an address" spellcheck="false" autocapitalize="none"><div class="tiles"></div>' +
-      '<div class="ytnote">' + (HerbSettings.get('ytGoogle') ? 'YouTube opens normally (you said you have a Google account).' : 'YouTube videos play in the no-account player. Have a Google account? Turn on “I have a Google account for YouTube” in Herb Settings.') + '</div></div>';
+    el.innerHTML = '<div class="ntp"><h1>🌱 <span>Sprout</span></h1><input placeholder="Search the web or type an address" spellcheck="false" autocapitalize="none"><div class="tiles"></div>'
     var inp = el.querySelector('input'); inp.onkeydown = function (e) { if (e.key === 'Enter' && this.value.trim()) navigate(t, this.value); };
     Object.keys(SITES).forEach(function (k) { var s = SITES[k], b = document.createElement('button'); b.className = 'tile'; b.innerHTML = '<i style="background:' + s.c + '">' + s.l + '</i><span></span>'; b.lastChild.textContent = s.name; b.onclick = function () { navigate(t, s.url); }; el.querySelector('.tiles').appendChild(b); });
     if (t === cur) setTimeout(function () { inp.focus(); }, 50);
@@ -351,9 +338,6 @@ setInterval(function () {
   TABS.forEach(function (t) {
     if (t.page || !t.frame) return; var w, d; try { w = t.frame.contentWindow; d = w.document; } catch (e) { return; }
     if (!d) return; var url = HerbProxy.currentUrl(t.frame); if (!url || !/^https?:/.test(url)) return;
-    // a video clicked inside YouTube (it's an app, the page never reloads): swap to the no-account player
-    var y = ytId(url); if (y && !t.yt && !ytAllowed(t)) { navigate(t, url); return; }
-    if (t.yt && /\/apps\/ytembed\.html/.test(url)) url = t.yt;   // looks like YouTube, because it is (in a holder)
     var title = d.title || '';
     if (url !== t.url || title !== t.title) { t.url = url; t.title = title; if (t === cur && document.activeElement !== $('addr')) $('addr').value = url; drawTabs(); }
     var st = seen.get(d); if (!st) { st = {}; seen.set(d, st); }

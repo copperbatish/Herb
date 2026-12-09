@@ -1,4 +1,29 @@
 // Herb settings store (localStorage) + theme application. Loaded by the shell and every app page.
+// Storage guard. Proxied sites save their data under Herb's own address ("kahoot.it@splitTool" = 573 KB, thanks Kahoot),
+// and a browser gives one site only ~5 MB. Once that filled up, every Herb save quietly failed: installs vanished, mode
+// switches bounced back. Now: when a save hits "storage full", proxied-site data goes first (biggest first) and we try again.
+// Herb's own stuff (herb.*, settings, messages) is never touched. Sites just forget some cached junk; they'll live.
+(function () {
+  if (window.__herbStorageGuard) return; window.__herbStorageGuard = true;
+  var SITE = /^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?@/i;   // "www.youtube.com@yt-player-..." = a proxied site's own key
+  function ls() { try { return window.localStorage; } catch (e) { return null; } }
+  function siteKeys(st) { var out = []; try { for (var i = 0; i < st.length; i++) { var k = st.key(i); if (k && SITE.test(k)) out.push([k, (st.getItem(k) || '').length + k.length]); } } catch (e) {} return out.sort(function (a, b) { return b[1] - a[1]; }); }
+  function evict(st, need) { var freed = 0; siteKeys(st).some(function (x) { try { st.removeItem(x[0]); freed += x[1]; } catch (e) {} return freed >= need; }); return freed; }
+  function full(e) { return e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014); }
+  try {
+    var P = Storage.prototype, orig = P.setItem;
+    P.setItem = function (k, v) {
+      try { return orig.call(this, k, v); } catch (e) {
+        if (!full(e) || this !== ls()) throw e;
+        if (!evict(this, (String(k).length + String(v).length) * 2 + 300000)) throw e;   // room for this save, plus some breathing room
+        try { window.dispatchEvent(new CustomEvent('herb:storage-freed')); } catch (x) {}
+        return orig.call(this, k, v);
+      }
+    };
+  } catch (e) {}
+  // and keep it from getting that full in the first place: sites get 1.5 MB between them, trimmed biggest-first on load
+  try { var st = ls(); if (st) { var tot = siteKeys(st).reduce(function (a, x) { return a + x[1]; }, 0); if (tot > 1.5e6) evict(st, tot - 0.75e6); } } catch (e) {}
+})();
 (function () {
   var KEY = 'herb.settings';
   var DEFAULTS = {
@@ -83,7 +108,7 @@
     DEFAULTS: DEFAULTS, THEMES: THEMES,  ACCENTS: ACCENTS, ENGINES: ENGINES,
     all: load, get: function (k) { return load()[k]; },
     set: function (k, v) {
-      var s = load(); s[k] = v; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+      var s = load(); s[k] = v; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { try { (window.top.HerbToast || window.HerbToast || alert)('Herb couldn\u2019t save that: this browser\u2019s storage for Herb is full. Clear site data for this address, then try again.'); } catch (x) {} }
       apply(); try { if (parent !== window && parent.HerbDesktop) parent.HerbDesktop.apply(); } catch (e) {}
       window.dispatchEvent(new CustomEvent('herb:settings', { detail: k }));
     },
