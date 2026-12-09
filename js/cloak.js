@@ -10,7 +10,7 @@
 //   HerbCloak.setSource(url) / setFile(file)  play() / pause() / stop()  pickTV()  fullscreen()  setAuto(bool)  openSettings()
 //   HerbCloak.state()  onChange(fn)  log
 (function () {
-  if (window !== window.top || window.HerbCloak || window.__installOnly) return;
+  if (window !== window.top || window.HerbCloak || window.__installOnly || window.HERB_LITE === true) return;   // Herb Lite: no cloak, the bundle just carries it along for the ride
   var KEY = 'herb.cloak', saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
   var st = { src: saved.src || '', name: saved.name || '', auto: !!saved.auto, repeat: saved.repeat !== false, method: saved.method || '', list: Array.isArray(saved.list) ? saved.list : [], idx: 0, startAt: +saved.startAt || 0, volume: saved.volume == null ? 1 : +saved.volume, tip: '', airplay: 'unknown', onTV: false, via: '', device: '', playing: false, fullscreen: false, muted: true,
              probing: false, can: { airplay: false, remote: false, cast: false } },

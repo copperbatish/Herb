@@ -1,6 +1,7 @@
 // Herb App Store (shell side): optional apps stay off the desktop until installed. The installed list lives in
 // Herb settings ("installed"), so it syncs with the account like every other setting.
 (function () {
+  if (window.HERB_LITE === true) return;   // Herb Lite has no App Store. This file hitches a ride in the shared bundle and then naps
   var CATALOG = [
     { id: 'minigames', title: 'Minigames', icon: 'games', src: '/apps/minigames.html', w: 820, h: 760, tag: 'Games', unreleased: true,
       desc: 'Chess, checkers, 8 Ball, tic-tac-toe and four in a row for two players on one device.' },
