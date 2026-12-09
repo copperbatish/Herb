@@ -60,6 +60,13 @@ textarea{flex:1;background:none;border:0;outline:0;color:var(--text);font:inheri
 #gate .in{max-width:380px}#gate .logo{width:60px;height:60px;border-radius:18px;margin:0 auto 16px}#gate h2{margin:0 0 8px}#gate p{color:var(--muted);line-height:1.6;margin:0 0 20px}
 #gate button{border:0;border-radius:12px;padding:12px 22px;background:var(--accent);color:#04130d;font-weight:700;font-size:15px;cursor:pointer}
 body.out .me,body.out #q{display:none}
+/* on-device AI: engine picker + download bar */
+#eng{height:32px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font:inherit;font-size:12.5px;padding:0 8px;max-width:46%;cursor:pointer}
+#lbar{display:none;flex:none;padding:8px 18px;border-bottom:1px solid var(--border);font-size:12.5px;color:var(--muted)}#lbar.on{display:block}
+#lbar .row{max-width:800px;margin:0 auto;display:flex;align-items:center;gap:10px}#lbar .tx{flex:1;min-width:0}
+#lbar .pb{max-width:800px;margin:7px auto 0;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}#lbar .pb i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+#lbar button{border:1px solid var(--border);background:none;color:var(--text);border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer;white-space:nowrap}#lbar button:hover{border-color:var(--accent)}
+body.local #gate{display:none!important}
 @media(max-width:720px){#side{position:fixed;left:0;top:0;bottom:0;z-index:20;transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.5)}#side.open{transform:none}#menu{display:block}}
 </style></head>
 <body>
@@ -71,14 +78,16 @@ body.out .me,body.out #q{display:none}
   <div class="me"><span id="mei"></span><span>Signed in as <b id="mename"></b></span></div>
 </aside>
 <div id="main">
-  <div id="top"><button id="menu" title="Chats">☰</button><div id="ttl">New chat</div></div>
+  <div id="top"><button id="menu" title="Chats">☰</button><div id="ttl">New chat</div><select id="eng" title="Which AI answers"><option value="cloud">Herb AI (online)</option><option value="q05">On this device: Qwen 0.5B (fast)</option><option value="q15">On this device: Qwen 1.5B (smarter)</option></select></div>
+  <div id="lbar"><div class="row"><span class="tx" id="ltx"></span><button id="lgo" style="display:none">Download model</button><button id="lclr">Clear model cache</button></div><div class="pb" id="lpb"><i id="lpi"></i></div></div>
   <div id="log"><div class="wrap" id="wrap"></div></div>
   <div id="foot"><div class="box"><textarea id="in" rows="1" placeholder="Message Herb AI…  (Enter to send, Shift+Enter for a new line)" maxlength="8000"></textarea><button id="send">Send</button></div>
-  <div class="note">Herb AI can make mistakes. Chats are saved to your account and are private to you. Don't share passwords.</div></div>
+  <div class="note" id="note">Herb AI can make mistakes. Chats are saved to your account and are private to you. Don't share passwords.</div></div>
   <div id="gate"><div class="in"><div class="logo" id="glogo"></div><h2>Sign in to use Herb AI</h2><p>Herb AI is for signed-in accounts. Your chats are saved to your account, so you can pick them up on any device.</p><button id="gatebtn">Sign in or create account</button></div></div>
 </div>
 <script src="/js/herb-config.js"></script><script src="/js/herb-settings.js"></script><script src="/js/icons.js"></script>
 <script src="/js/vendor/firebase-app-compat.js"></script><script src="/js/vendor/firebase-auth-compat.js"></script><script src="/js/vendor/firebase-database-compat.js"></script><script src="/js/auth.js"></script>
+<script src="/uv/uv.bundle.js"></script><script src="/uv/uv.config.js"></script><script src="/baremux/index.js"></script><script src="/js/wisp-config.js"></script><script src="/js/proxy-init.js"></script>
 <script>
 (function () {
   var $ = function (i) { return document.getElementById(i); };
@@ -212,7 +221,7 @@ body.out .me,body.out #q{display:none}
   function newChat() { if (busy) stop(); cur = null; hist = []; render(); renderList(); ta.focus(); }
   $('newchat').onclick = newChat;
   function persist() {
-    if (!uid || !cur) return; var title = chats[cur] ? chats[cur].title : mkTitle((hist.filter(function (m) { return m.role === 'user'; })[0] || {}).content);
+    if (!uid || !cur) { if (cur && !chats[cur]) chats[cur] = { title: mkTitle((hist[0] || {}).content), updated: Date.now() }; return; } var title = chats[cur] ? chats[cur].title : mkTitle((hist.filter(function (m) { return m.role === 'user'; })[0] || {}).content);
     var keep = hist.slice(-60), data = JSON.stringify(keep); while (data.length > 190000 && keep.length > 2) { keep = keep.slice(2); data = JSON.stringify(keep); }
     var now = Date.now(); chats[cur] = { title: title, updated: now }; renderList();
     var u = {}; u['herb/aichats/' + uid + '/data/' + cur] = data; u['herb/aichats/' + uid + '/meta/' + cur] = { title: title, updated: now };
@@ -234,6 +243,7 @@ body.out .me,body.out #q{display:none}
   }
   function run() {   // streams a reply to whatever is in hist (which must end with a user message)
     if (busy || !hist.length) return;
+    if (L.on()) return L.run();
     if (!cur) { cur = newId(); }
     var wasEmpty = wrap.querySelector('.hello'); if (wasEmpty) wrap.innerHTML = '';
     wrap.querySelectorAll('.macts').forEach(function (x) { x.remove(); });
@@ -271,7 +281,7 @@ body.out .me,body.out #q{display:none}
     }).then(function () { ctl = null; setBusy(false); actions(); ta.focus(); });
   }
   function send(text) {
-    text = (text || ta.value).trim(); if (!text || busy) return; if (!uid) return gate();
+    text = (text || ta.value).trim(); if (!text || busy) return; if (!uid && !L.on()) return gate();
     ta.value = ''; ta.style.height = 'auto'; if (!cur) cur = newId();
     if (wrap.querySelector('.hello')) wrap.innerHTML = '';
     hist.push({ role: 'user', content: text }); addMsg('user', text);
@@ -291,13 +301,161 @@ body.out .me,body.out #q{display:none}
     else if (a.dataset.a === 'edit') { var l = hist[hist.length - 1]; if (l && l.role === 'assistant') hist.pop(); var u = hist.pop(); render(); ta.value = u ? u.content : ''; ta.dispatchEvent(new Event('input')); ta.focus(); }
   });
 
+  // ---------- on this device: a small Qwen running in the browser (js/herb-ai-local.js does the heavy lifting in a worker) ----------
+  var L = (function () {
+    var MODELS = {
+      // gpu: WebLLM builds (16-bit, need the GPU's shader-f16). cpu: Transformers.js on WASM. mb = download size
+      q05: { name: 'Qwen 0.5B', gpu: { mlc: 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC', lib: 'Qwen2-0.5B-Instruct-q4f16_1_cs1k-webgpu.wasm', mb: 290 }, cpu: { model: 'onnx-community/Qwen2.5-0.5B-Instruct', dtype: 'q8', mb: 512 } },
+      q15: { name: 'Qwen 1.5B', gpu: { mlc: 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC', lib: 'Qwen2-1.5B-Instruct-q4f16_1_cs1k-webgpu.wasm', mb: 880 }, cpu: null },
+    };
+    var SYS = 'You are Herb AI, a friendly, helpful assistant running privately on the user\u2019s own device. Answer clearly and briefly. Use Markdown for lists and code.';
+    var eng = 'cloud', w = null, want = '', ready = '', loading = null, onTok = null, onDone = null, onErr = null, hw = null, dev = '';
+    try { eng = localStorage.getItem('herb.ai.engine') || 'cloud'; } catch (e) {}
+    if (!MODELS[eng]) eng = 'cloud';
+    function on() { return eng !== 'cloud'; }
+    function bar(text, pct, opts) {
+      $('lbar').classList.toggle('on', on()); $('ltx').textContent = text || '';
+      $('lpb').style.display = pct == null ? 'none' : ''; $('lpi').style.width = Math.max(0, Math.min(100, pct || 0)) + '%';
+      $('lgo').style.display = opts && opts.go ? '' : 'none';
+    }
+    // What can this browser do? WebGPU (fast) with or without 16-bit floats, or plain WASM (slower, but works everywhere)
+    function caps() {
+      if (hw) return hw;
+      hw = (navigator.gpu ? navigator.gpu.requestAdapter().catch(function () { return null; }) : Promise.resolve(null)).then(function (a) {
+        return { gpu: !!a, f16: !!(a && a.features && a.features.has('shader-f16')) };
+      });
+      return hw;
+    }
+    function plan(m, c) {   // -> what to load, or {no: reason}
+      if (c.gpu && c.f16) return { device: 'webgpu', mb: m.gpu.mb, msg: { engine: 'webllm', mlc: m.gpu.mlc, lib: m.gpu.lib, ctx: 2048 } };
+      if (m.cpu) return { device: 'wasm', mb: m.cpu.mb, msg: { engine: 'tf', model: m.cpu.model, dtype: m.cpu.dtype } };
+      return { no: m.name + ' needs WebGPU. On iPad: Settings \u203a Apps \u203a Safari \u203a Advanced \u203a Feature Flags \u203a turn on WebGPU, then reload. Or pick Qwen 0.5B.' };
+    }
+    function worker() {
+      if (w) return w;
+      w = new Worker('/js/herb-ai-local.js', { type: 'module' });
+      w.onmessage = function (e) {
+        var m = e.data || {};
+        if (m.type === 'progress') bar(MODELS[want].name + ': ' + String(m.text || '').replace(/ It can take a while.*$/, '').replace(/\.$/, '') + '\u2026', m.pct);
+        else if (m.type === 'route') bar('Hugging Face is blocked here, so the model is coming through Herb\u2019s proxy\u2026', 0);
+        else if (m.type === 'pfetch') pfetch(m.id, m.url);
+        else if (m.type === 'ready') { ready = want; if (loading) { loading.ok(); loading = null; } }
+        else if (m.type === 'token') { if (onTok) onTok(m.text); }
+        else if (m.type === 'done') { var f = onDone; onTok = onDone = onErr = null; if (f) f(m.text); }
+        else if (m.type === 'error') {
+          var msg = m.oom ? 'Your device ran out of memory running ' + MODELS[want].name + '. Close other tabs, or pick Qwen 0.5B.' : 'On-device AI hit a problem: ' + m.message;
+          if (m.oom) { try { w.terminate(); } catch (x) {} w = null; ready = ''; }   // a worker that ran out of memory is toast; start fresh next time
+          if (loading) { loading.no(new Error(msg)); loading = null; } else if (onErr) { var g = onErr; onTok = onDone = onErr = null; g(new Error(msg)); }
+        }
+      };
+      w.onerror = function (e) { var msg = 'On-device AI couldn\u2019t start here' + (e && e.message ? ': ' + e.message : '.') + ' (It needs Herb opened from its web address, not a saved file.)'; w = null; if (loading) { loading.no(new Error(msg)); loading = null; } else if (onErr) { var g = onErr; onTok = onDone = onErr = null; g(new Error(msg)); } };
+      return w;
+    }
+    // the worker can't reach Herb's proxy library, so blocked downloads come through here
+    // Two at a time (the proxy is one connection; eight parallel 30 MB downloads just trip over each other), with retries for the drop-outs
+    var bare = null, q = [], active = 0;
+    function pfetch(id, url) { q.push([id, url]); pump(); }
+    function pump() { while (active < 2 && q.length) { var j = q.shift(); active++; pget(j[0], j[1], 0); } }
+    function pget(id, url, tries) {
+      var file = url.split('/').pop().split('?')[0];
+      (bare ? Promise.resolve(bare) : HerbProxy.init().catch(function () {}).then(function () { bare = new BareMux.BareClient(); return bare; }))
+        .then(function (c) { return c.fetch(url); }).then(function (r) {
+          var tot = +r.headers.get('content-length') || 0, got = 0, parts = [], rd = r.body.getReader();
+          function more() { return rd.read().then(function (x) { if (x.done) return; parts.push(x.value); got += x.value.length; if (tot > 5e6) bar('Downloading ' + file + ' through Herb’s proxy… ' + Math.round(got / 1e6) + ' of ' + Math.round(tot / 1e6) + ' MB', got / tot * 100); return more(); }); }
+          return more().then(function () {
+            if (r.ok && tot && got !== tot) throw new Error('cut off at ' + Math.round(got / 1e6) + ' MB');   // a dropped connection looks like a short file: don't keep it
+            var buf = new Uint8Array(got), o = 0; parts.forEach(function (p) { buf.set(p, o); o += p.length; }); parts = null;
+            var h = {}; r.headers.forEach(function (v, k) { h[k] = v; });
+            if (w) w.postMessage({ type: 'pfetched', id: id, status: r.status, headers: h, body: buf.buffer }, [buf.buffer]);
+          });
+        }).then(function () { active--; pump(); }, function (e) {
+          if (tries < 4) { bar('Download of ' + file + ' dropped, trying again…'); return setTimeout(function () { pget(id, url, tries + 1); }, 1500 * (tries + 1)); }
+          active--; pump(); if (w) w.postMessage({ type: 'pfetched', id: id, error: 'Couldn’t download the model through Herb’s proxy (' + (e && e.message || e) + ').' });
+        });
+    }
+    function ensure() {
+      var m = MODELS[eng];
+      return caps().then(function (c) {
+        var p = plan(m, c); if (p.no) throw new Error(p.no);
+        if (ready === eng) return;
+        if (loading) return loading.p;
+        want = eng; dev = p.device; var o = {}; o.p = new Promise(function (ok, no) { o.ok = ok; o.no = no; }); loading = o;
+        try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}   // please don't evict 500 MB of brain, Safari
+        bar('Starting ' + m.name + ' (' + (p.device === 'webgpu' ? 'WebGPU' : 'WASM, slower') + ')\u2026', 0);
+        worker().postMessage(Object.assign({ type: 'load', key: eng + '|' + p.device }, p.msg));
+        return o.p;
+      });
+    }
+    function status() {
+      if (!on()) { bar(''); return; }
+      var m = MODELS[eng];
+      caps().then(function (c) {
+        var p = plan(m, c); if (p.no) return bar(p.no);
+        if (ready === eng) return bar(m.name + ' is running on this device (' + (p.device === 'webgpu' ? 'WebGPU' : 'WASM') + '). Nothing you type leaves it.');
+        return downloaded(m, p).then(function (have) {
+          bar(have ? m.name + ' is downloaded. It starts when you send a message.' : m.name + ' runs privately on this device. First use downloads about ' + p.mb + ' MB (once), then it works offline.' + (p.device === 'wasm' ? ' No WebGPU here, so it\u2019ll be slowish.' : ''), null, { go: !have });
+        });
+      });
+    }
+    // is this model already saved on the device? (WebLLM keeps it in IndexedDB "webllm/model", Transformers.js in Cache Storage)
+    function downloaded(m, p) {
+      if (p.device === 'webgpu') return new Promise(function (ok) {
+        var r; try { r = indexedDB.open('webllm/model'); } catch (e) { return ok(false); }
+        r.onupgradeneeded = function () { try { r.transaction.abort(); } catch (e) {} ok(false); };
+        r.onerror = function () { ok(false); };
+        r.onsuccess = function () { var db = r.result; try { var st = db.transaction(db.objectStoreNames[0], 'readonly').objectStore(db.objectStoreNames[0]), q = st.getAllKeys(); q.onsuccess = function () { ok((q.result || []).some(function (k) { return String(k).indexOf(m.gpu.mlc) >= 0 && /params_shard_0\.bin/.test(k); })); db.close(); }; q.onerror = function () { ok(false); db.close(); }; } catch (e) { db.close(); ok(false); } };
+      });
+      return window.caches ? caches.open('transformers-cache').then(function (cc) { return cc.keys(); }).then(function (ks) { return ks.some(function (k) { return k.url.indexOf(m.cpu.model) >= 0 && /\.onnx/.test(k.url); }); }, function () { return false; }) : Promise.resolve(false);
+    }
+    function run() {
+      var el = null;
+      if (!cur) cur = newId(); if (wrap.querySelector('.hello')) wrap.innerHTML = '';
+      wrap.querySelectorAll('.macts').forEach(function (x) { x.remove(); });
+      el = addMsg('assistant', ''); var bub = el.querySelector('.bub'), got = '', raf = 0, stopped = false; bub.classList.add('cursor'); el.querySelector('.who').textContent = 'Herb AI \u00b7 ' + MODELS[eng].name;
+      $('ttl').textContent = chats[cur] ? chats[cur].title : mkTitle(hist[0].content); log.scrollTop = log.scrollHeight;
+      function paint() { raf = 0; bub.innerHTML = md(got); bub.classList.add('cursor'); stick(); }
+      var fin = false;
+      function finish() { if (fin) return; fin = true; if (raf) cancelAnimationFrame(raf); bub.classList.remove('cursor'); if (got) { bub.innerHTML = md(got); hist.push({ role: 'assistant', content: got }); persist(); } else el.remove(); ctl = null; setBusy(false); actions(); status(); ta.focus(); }
+      ctl = { abort: function () {
+        stopped = true; if (!w) return finish();
+        // WASM mode computes in one long unbroken stretch, so the worker never even reads a polite "stop". Pull the plug instead;
+        // the next message reloads the model from the device in a few seconds (no download)
+        if (dev === 'wasm' || loading) { try { w.terminate(); } catch (e) {} w = null; ready = ''; loading = null; onTok = onDone = onErr = null; return finish(); }
+        w.postMessage({ type: 'stop' });
+      } }; setBusy(true);
+      ensure().then(function () {
+        if (stopped) return;
+        bar(MODELS[eng].name + ' is thinking on this device\u2026');
+        var msgs = [{ role: 'system', content: SYS }].concat(hist.slice(-8).map(function (m) { return { role: m.role, content: m.content }; }));   // small brain, small memory
+        return new Promise(function (ok, no) {
+          onTok = function (t) { got += t; if (!raf) raf = requestAnimationFrame(paint); };
+          onDone = ok; onErr = no; w.postMessage({ type: 'chat', messages: msgs, opts: { max: 1024 } });
+        });
+      }).then(finish, function (e) { if (fin) return; fin = true; if (raf) cancelAnimationFrame(raf); if (got) bub.classList.remove('cursor'); else el.remove(); addMsg('error', e.message || String(e)); ctl = null; setBusy(false); actions(); status(); });
+    }
+    var NOTE = $('note').textContent;
+    function note() { $('note').textContent = !on() ? NOTE : 'Runs on this device: nothing you type is sent anywhere. Small models make more mistakes. ' + (uid ? 'Chats are saved to your account.' : 'Sign in to save chats.'); }
+    function set(v) { note(); eng = MODELS[v] ? v : 'cloud'; try { localStorage.setItem('herb.ai.engine', eng); } catch (e) {} document.body.classList.toggle('local', on()); $('eng').value = eng; gate(); status(); note(); }
+    $('eng').onchange = function () { if (busy) stop(); set(this.value); };
+    $('lgo').onclick = function () { $('lgo').style.display = 'none'; ensure().then(status, function (e) { bar(e.message); }); };
+    $('lclr').onclick = function () {
+      if (!confirm('Delete the downloaded AI models from this device? You can download them again any time.')) return;
+      if (w) { try { w.terminate(); } catch (e) {} w = null; } ready = ''; loading = null;
+      var gone = ['webllm/model', 'webllm/config', 'webllm/wasm'].map(function (n) { return new Promise(function (ok) { try { var r = indexedDB.deleteDatabase(n); r.onsuccess = r.onerror = r.onblocked = function () { ok(); }; } catch (e) { ok(); } }); });
+      if (window.caches) gone.push(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return /^(transformers-cache|webllm)/.test(k); }).map(function (k) { return caches.delete(k); })); }).catch(function () {}));
+      Promise.all(gone).then(function () { bar('Model cache cleared. Space is freed up.'); setTimeout(status, 1800); });
+    };
+    setTimeout(function () { set(eng); }, 0);
+    return { on: on, run: run, note: note };
+  })();
+
   // ---------- sign-in ----------
-  function gate() { $('gate').style.display = uid ? 'none' : 'flex'; document.body.classList.toggle('out', !uid); }
+  function gate() { $('gate').style.display = uid || L.on() ? 'none' : 'flex'; document.body.classList.toggle('out', !uid); }
   $('gatebtn').onclick = function () { try { parent.document.getElementById('acctchip').click(); } catch (e) {} };
   HerbAuth.onChange(function (s) {
     var nu = s.user ? s.user.uid : null; if (nu === uid && ready) return; uid = nu; ready = true;
     if (metaRef) { try { metaRef.off(); } catch (e) {} metaRef = null; }
-    chats = {}; cur = null; hist = []; $('mename').textContent = s.name || ''; render(); renderList(); gate();
+    chats = {}; cur = null; hist = []; $('mename').textContent = s.name || ''; render(); renderList(); gate(); L.note();
     if (uid) { metaRef = db().ref('herb/aichats/' + uid + '/meta'); metaRef.on('value', function (sn) { chats = sn.val() || {}; renderList(); if (cur && chats[cur]) $('ttl').textContent = chats[cur].title; }, function () {}); }
   });
   if (!HerbAuth.available()) { $('gate').style.display = 'flex'; }
