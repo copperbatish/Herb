@@ -9,6 +9,8 @@
   function place() {
     if (HerbDesktop.ui === 'ipad') { var bar = $('ipbar'); if (bar && bar.lastChild) bar.lastChild.insertBefore(chip, bar.lastChild.firstChild); else document.body.appendChild(chip); }
     else if (HerbDesktop.ui === 'standard') ($('sideacct') || $('taskbar')).appendChild(chip);
+    // Mac look hides the tray AND the start menu, which used to leave Desktop mode with no way to sign in at all. Menu bar it is.
+    else if (HerbDesktop.mac && $('menubar')) { chip.className = 'st acctst'; var sp = $('menubar').querySelector('[data-m=spot]'); $('menubar').insertBefore(chip, sp); }
     else $('tbtray').insertBefore(chip, $('trayinfo'));
   }
   place();
