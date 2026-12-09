@@ -174,7 +174,8 @@
     var tok = ++state.token; if (reset) { state.page = 1; state.items = []; } state.loading = true; state.error = ''; draw();
     var req = state.query ? api('/search/movie', { query: state.query, page: state.page }) : api(TABS.filter(function (t) { return t[0] === state.tab; })[0][2], { page: state.page });
     req.then(function (d) { if (tok !== state.token) return; state.total = Math.min(d.total_pages || 1, 20); state.items = state.items.concat((d.results || []).filter(function (x) { return x.title; })); })
-      .catch(function (e) { if (tok !== state.token) return; state.error = 'Couldn’t reach TMDB (' + (e && e.message || 'error') + '). Try the Network setting above.'; })
+      // human words first, the nerd error stays at the end for whoever debugs it 🤓
+      .catch(function (e) { if (tok !== state.token) return; state.error = 'Movies can’t load right now. Herb couldn’t reach the movie list directly or through its proxy. Check your connection, or switch the Network setting above and try again. (' + (e && e.message || 'error') + ')'; })
       .then(function () { if (tok !== state.token) return; state.loading = false; draw(); });
   }
   var deb; $('q').oninput = function () { clearTimeout(deb); var v = this.value.trim(); deb = setTimeout(function () { state.query = v; load(true); }, 350); };

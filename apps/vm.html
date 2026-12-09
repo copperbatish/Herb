@@ -66,13 +66,15 @@ iframe{position:absolute;left:0;right:0;top:var(--strip);bottom:0;width:100%;hei
   <button class="btn primary big hide" id="waitbrowse">Use the Firefox-style browser while you wait</button>
 </div></div>
 
+<div class="stage hide" id="nofx"><div class="card"><span id="iconofx"></span><h1>Firefox couldn’t load</h1><p id="nofxwhy">Herb couldn’t download Firefox from this address. It needs Herb’s own server, so it won’t work from a saved copy of Herb or a site that doesn’t host it. Check your connection and try again.</p><button class="btn primary big" id="retry">Try again</button></div></div>
+
 <div class="stage hide" id="ended"><div class="card"><span id="icoend"></span><h1>Time’s up</h1><p>Your 20 minutes are over, so the next person can use Firefox. Thanks for sharing the spot!</p><button class="btn primary big" id="again">Get back in line</button></div></div>
 
 <iframe id="f" allow="cross-origin-isolated; fullscreen; clipboard-read; clipboard-write; autoplay; microphone; camera"></iframe>
 <script src="/js/vendor/firebase-app-compat.js"></script><script src="/js/vendor/firebase-database-compat.js"></script>
 <script src="/js/herb-settings.js"></script><script src="/js/icons.js"></script><script src="/js/vm-queue.js"></script>
 <script>
-document.getElementById('ico').innerHTML=HerbIcons.tile('vm',76);document.getElementById('icoend').innerHTML=HerbIcons.tile('vm',64);
+document.getElementById('ico').innerHTML=HerbIcons.tile('vm',76);document.getElementById('icoend').innerHTML=HerbIcons.tile('vm',64);document.getElementById('iconofx').innerHTML=HerbIcons.tile('vm',64);
 var $=function(i){return document.getElementById(i)};
 var FILES=['/firefox/gecko.wasm.zst','/firefox/chrome-assets.tar.zst'];   // swapped for small files in compatibility mode
 var supported=(typeof WebAssembly!=='undefined')&&typeof WebAssembly.Suspending==='function'&&typeof WebAssembly.promising==='function';
@@ -107,17 +109,26 @@ try{var sv=localStorage.getItem('herb.ffLite');if(sv!==null)$('lite').checked=sv
 $('lite').onchange=function(){try{localStorage.setItem('herb.ffLite',this.checked?'1':'0')}catch(e){}};
 
 // ---- "install": warm the browser cache with the files Firefox needs ----
+// resolves with the files that DIDN'T download. it used to swallow every error, "install" a 404 page and frame it.
+// black text on a black window = the void stares back 🕳️
 function install(onProgress){
-  var total=0,loaded=0;
+  var total=0,loaded=0,missing=[];
   return Promise.all(FILES.map(function(u){return fetch(u,{method:'HEAD'}).then(function(r){total+=+r.headers.get('content-length')||0}).catch(function(){})})).then(function(){
     return Promise.all(FILES.map(function(u){return fetch(u).then(function(r){
+      if(!r.ok||!r.body){missing.push(u);return}   // 404 on a static host / saved copy: not our file
       var rd=r.body.getReader();return(function pump(){return rd.read().then(function(x){if(x.done)return;loaded+=x.value.length;onProgress(loaded,total);return pump()})})()
-    }).catch(function(){})}))});
+    }).catch(function(){missing.push(u)})}))}).then(function(){return missing});
+}
+// install failed: leave the line so we don't hog a spot, and say so instead of showing a black box
+var failed=false;
+function installFailed(){
+  failed=true;running=false;if(ctl){ctl.leave();ctl=null}clearInterval(clockT);clockT=null;
+  $('wait').classList.add('hide');$('nofx').classList.remove('hide');var f=$('f');f.style.display='none';f.src='about:blank';hideStrip();
 }
 
 // ---- starting the real thing ----
 function launch(){
-  if(started||!(granted&&installed))return;started=true;
+  if(failed||started||!(granted&&installed))return;started=true;
   startClock();mark('s3','on');$('qlabel').textContent='Starting Firefox…';$('pct').textContent='Almost there…';
   setTimeout(function(){var f=$('f');f.src=compat?'/apps/fox.html':firefoxUrl();f.style.display='block';$('wait').classList.add('hide');hideStrip()},600);
 }
@@ -156,7 +167,7 @@ function start(){
   if(running)return;running=true;$('idle').classList.add('hide');$('wait').classList.remove('hide');
   var mb=function(n){return(n/1048576).toFixed(0)};
   install(function(l,tot){var p=tot?Math.min(100,Math.round(l/tot*100)):0;$('barfill').style.width=p+'%';$('pct').textContent='Installing Firefox… '+p+'% ('+mb(l)+' of '+mb(tot)+' MB)'})
-    .then(function(){$('barfill').style.width='100%';mark('s2','done');$('s2t').textContent='Firefox installed';installed=true;if(inWaitingRoom)paintStrip(lastState);else launchIfReady()});
+    .then(function(missing){if(missing.length)return installFailed();$('barfill').style.width='100%';mark('s2','done');$('s2t').textContent='Firefox installed';installed=true;if(inWaitingRoom)paintStrip(lastState);else launchIfReady()});
   if(compat){ // the Firefox-style browser is not a VM, so no queue
     granted=true;mark('s1','done');$('s1t').textContent='Ready';$('qlabel').textContent='Setting up…';
   }else{
@@ -167,5 +178,6 @@ function start(){
 $('open').onclick=start;
 $('again').onclick=function(){$('ended').classList.add('hide');resetForNewSession();$('idle').classList.remove('hide');start()};
 $('waitbrowse').onclick=toWaitingRoom;
+$('retry').onclick=function(){failed=false;$('nofx').classList.add('hide');resetForNewSession();installed=false;mark('s2','on');$('s2t').textContent='Installing Firefox';$('barfill').style.width='0%';start()};
 addEventListener('pagehide',function(){if(ctl)ctl.leave()});
 </script></body></html>
