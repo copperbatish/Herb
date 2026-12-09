@@ -6,6 +6,9 @@
       desc: 'Chess, checkers, 8 Ball, tic-tac-toe and four in a row for two players on one device.' },
     { id: 'shows', title: 'Shows', icon: 'shows', src: '/apps/shows.html', w: 1100, h: 720, tag: 'Streaming',
       desc: 'A Netflix-style home for series. Starts with Unstable SMP Season 1, with Continue Watching and resume.' },
+    // a racing game, played through Herb's cloud-gaming page (it already knows how to sneak nitro.car past the filter)
+    { id: 'nitro', title: 'nitro.car', icon: 'games', iconStr: 'glyph:bolt:#ffb86b:#f76808', src: '/apps/cloud.html?site=nitro', w: 1200, h: 760, tag: 'Games',
+      desc: 'Fast browser car racing. Runs through Herb, so it works on blocked Wi-Fi too.' },
     // Messages used to live here; it's built into Herb now (js/desktop.js), so it's always on the desktop
     // not a Herb app: "installing" it puts a separate App Store on your iPad/phone Home Screen (see apps/homestore.html)
     { id: 'homestore', title: 'App Store for iPad', icon: 'store', img: '/images/cloud/appstore-192.png', tag: 'Home Screen', shortcut: true,
@@ -38,7 +41,7 @@
       if (a.shortcut) return;
       if (a.unreleased && !visible(a)) { if (HerbDesktop.apps.some(function (x) { return x.id === a.id; })) HerbDesktop.removeApp(a.id); return; }
       var has = HerbDesktop.apps.some(function (x) { return x.id === a.id; });
-      if (on.indexOf(a.id) >= 0 && !has) HerbDesktop.addApp({ id: a.id, title: a.title, icon: a.icon, src: a.src, w: a.w, h: a.h, store: true });
+      if (on.indexOf(a.id) >= 0 && !has) HerbDesktop.addApp({ id: a.id, title: a.title, icon: a.icon, iconStr: a.iconStr || null, src: a.src, w: a.w, h: a.h, store: true });
       if (on.indexOf(a.id) < 0 && has) HerbDesktop.removeApp(a.id);
     });
   }
