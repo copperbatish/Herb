@@ -31,7 +31,9 @@
   }
   // Older loaders (e.g. a copy already pasted into Google Sites) don't define the in-place restart: build it here from the page as the loader
   // left it (minus the Herb bundle it injected), so mode switches work without re-pasting anything.
-  if (shell && odd && !window.__herbSoftReload) {
+  // Only when a loader injected us into an already-built page. In the all-in-one file we run at the very top, before the page exists,
+  // so a copy taken now is an empty page, and "restarting" into it gave a blank white screen. (Mode switches looked broken. They were, in fact, broken.)
+  if (shell && odd && !window.__herbSoftReload && document.readyState !== 'loading' && document.body && document.body.children.length) {
     try {
       var root = document.documentElement.cloneNode(true);
       [].forEach.call(root.querySelectorAll('script'), function (x) { if (/^\/\*HERB_BUNDLE/.test(x.textContent || '')) x.remove(); });
@@ -93,6 +95,8 @@ window.herbReload = function () {
   var framed = false; try { framed = window.top !== window; } catch (e) { framed = true; }
   var odd = framed || !/^https?:$/.test(location.protocol) || location.origin === 'null' || /(^|\.)googleusercontent\.com$/.test(location.hostname);
   var broken = false; try { Object.getOwnPropertyDescriptor(window, 'localStorage') && window.__herbLS && (broken = true); } catch (e) {}
-  if ((odd || broken) && window.__herbSoftReload) return window.__herbSoftReload();
+  // a file opened straight from the device (not inside another page) reloads perfectly well the normal way
+  var topFile = !framed && location.protocol === 'file:' && !broken;
+  if ((odd || broken) && !topFile && window.__herbSoftReload) return window.__herbSoftReload();
   location.reload();
 };
