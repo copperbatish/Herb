@@ -14,12 +14,13 @@
     { id: 'settings', title: 'Settings', icon: 'settings', src: '/apps/settings.html', w: 860, h: 600 },
   ];
   if (window.HERB_CLONE && HERB_CLONE.apps) APPS = APPS.filter(function (a) { return HERB_CLONE.apps.indexOf(a.id) >= 0; });   // clones: proxy basics only
-  // Herb Lite (lite.html): no App Store, no cloaks, no mode switcher. Same Herb, fewer buttons, zero existential dread
-  var LITE = window.HERB_LITE === true; if (LITE) APPS = APPS.filter(function (a) { return a.id !== 'store' && a.id !== 'cloak'; });
+  // Herb Lite (lite.html): no App Store, no cloaks, no AI, no mode switcher. Same Herb, fewer buttons, zero existential dread
+  var LITE = window.HERB_LITE === true; if (LITE) APPS = APPS.filter(function (a) { return ['store', 'cloak', 'ai'].indexOf(a.id) < 0; });
   var byId = {}; APPS.forEach(function (a) { byId[a.id] = a; });
   var wins = {}, z = 10, focused = null, offset = 0;
   var D = $('desktop'), WINS = $('wins'), mobile = function () { return innerWidth < 720; };
-  var UI = S.get('ui') || 'desktop'; if (['desktop', 'standard', 'ipad'].indexOf(UI) < 0 || LITE) UI = 'desktop';   // Lite: Desktop, no debate
+  var UI = S.get('ui') || 'desktop'; if (['desktop', 'standard', 'ipad'].indexOf(UI) < 0 ) UI = 'desktop';
+  if (LITE) UI = 'standard';   // Lite: always the Standard proxy (sidebar + tabs), opening straight into the browser. No debate
   document.body.classList.add('ui-' + UI);
   // Mac look is the Desktop default now; 'classic' keeps the old Windows-ish one for the nostalgic
   var MAC = UI === 'desktop' && S.get('desktopStyle') !== 'classic' && !window.HERB_CLONE, STYLE = S.get('desktopStyle') || 'mac'; document.body.classList.toggle('ui-mac', MAC);

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds lite.html (Herb Lite) from index.html: same Herb, minus the App Store, both cloaks and the Desktop/iPad switcher.
+// Builds lite.html (Herb Lite) from index.html: same Herb in Standard mode, minus the App Store, both cloaks, Herb AI and the mode switcher.
 // The code checks window.HERB_LITE (js/desktop.js, js/mac.js, apps/settings.html, apps/coppermessage.html); this just flips it on
 // and skips the two scripts Lite doesn't need. Run after editing index.html, or Lite slowly becomes Herb Vintage.
 const fs = require('fs'), path = require('path');

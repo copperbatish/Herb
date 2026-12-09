@@ -157,8 +157,8 @@ html.lite .nolite{display:none!important}
 (function(){
 var $=function(i){return document.getElementById(i)}, S=HerbSettings, I=HerbIcons.glyph;
 var SECTIONS=[['interface','Interface','ui'],['appearance','Appearance','appearance'],['desktop','Desktop','apps'],['taskbar','Taskbar','settings'],['proxy','Proxy','proxy'],['browser','Browser','browser'],['tv','TV','movies'],['privacy','Privacy','shield'],['faq','Help & FAQ','search'],['about','About','info']];
-var LITE=(function(){try{return parent!==window&&parent.HERB_LITE===true}catch(e){return false}})();
-if(LITE){SECTIONS=SECTIONS.filter(function(x){return['interface','tv'].indexOf(x[0])<0});document.documentElement.classList.add('lite')}   // Lite: no mode picker, no Video Cloak page
+var LITE=(function(){try{return window.top!==window&&window.top.HERB_LITE===true}catch(e){return false}})();   // top, not parent: in Standard mode Settings lives inside a browser tab
+if(LITE){SECTIONS=SECTIONS.filter(function(x){return['interface','tv','desktop','taskbar'].indexOf(x[0])<0});document.documentElement.classList.add('lite')}   // Lite: no mode picker, no Video Cloak, no Desktop/Taskbar pages (Standard mode has neither)
 if(window.HERB_CLONE)SECTIONS=SECTIONS.filter(function(x){return['interface','desktop','taskbar'].indexOf(x[0])<0});   // clones: no layout/desktop/taskbar pages (left in the page, just not reachable)
 var MAC=(function(){try{return parent!==window&&parent.document.body.classList.contains('ui-mac')}catch(e){return false}})();
 if(MAC){document.documentElement.classList.add('macset');SECTIONS.forEach(function(x){if(x[0]==='taskbar')x[1]='Dock & Menu Bar'})}
