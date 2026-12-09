@@ -237,6 +237,7 @@ input,textarea{font:inherit;color:var(--t1)}
 .pkemo{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:14px;background:var(--strow);border-radius:12px;padding:8px}.pkemo button{aspect-ratio:1;font-size:24px;border-radius:9px}.pkemo button.on{background:rgba(10,122,255,.2)}
 .pkcol{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}.pkcol button{width:32px;height:32px;border-radius:50%}.pkcol button.on{box-shadow:0 0 0 2px var(--stbg),0 0 0 4px var(--blue)}
 .pkhint{text-align:center;color:var(--t2);font-size:13.5px;margin-top:14px}
+.cmstuck .alt{display:inline-block;margin-top:10px;color:var(--blue);font-size:16px;font-weight:600}
 @keyframes stUp{from{transform:translateY(100%)}to{transform:none}}@keyframes stDown{to{transform:translateY(100%)}}
 
 .plus{transition:transform .2s ease,background .2s ease}.plus.on{transform:rotate(45deg);background:rgba(118,118,128,.3);color:var(--t1)}
@@ -487,9 +488,9 @@ async function openChat(id, otherUid) {
   const c = convs().find((x) => x.id === id);
   let other = null, title, members;
   if (id.startsWith('g_')) { const g = c && c.d; if (!g) return; title = g.name; members = g.members; }
-  else { const uid = otherUid || (c && c.other); other = await getUser(uid); title = other.name; members = [me.uid, uid]; }
+  else { const uid = otherUid || (c && c.other); other = await Promise.race([getUser(uid), new Promise((ok) => setTimeout(() => ok(known.get(uid) || { uid, name: '…', handle: '' }), 3000))]); title = other.name; members = [me.uid, uid]; }
   const path = id.startsWith('g_') ? ['cc_groups', id.slice(2), 'messages'] : ['cc_dms', id, 'messages'];
-  chat = { id, kind: id.startsWith('g_') ? 'grp' : 'dm', path, title, other, members, list: [], lim: 60, more: false, typers: [], img: null };
+  chat = { id, kind: id.startsWith('g_') ? 'grp' : 'dm', path, title, other, members, list: [], lim: 40, more: false, typers: [], img: null };
   members.forEach(getUser);
   $('chat').innerHTML = `<div class="ch"><button class="back" id="bk">${SVG.back}<span class="n"></span></button>${chat.kind === 'dm' ? av(other, 'md') : grpAv('md', S.groups.find((x) => 'g_' + x.id === id))}<div class="who">${esc(title)}</div><div class="st" id="cst"></div>${calls && chat.kind === 'dm' ? `<div class="calls"><button data-call="voice" aria-label="Voice call"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></button><button data-call="video" aria-label="Video call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="m16 10 5-3v10l-5-3z"/></svg></button></div>` : ''}</div>
     <div class="msgs" id="msgs"></div><div id="rpl"></div><div id="att"></div>
@@ -503,21 +504,44 @@ async function openChat(id, otherUid) {
   patchMsgs($('msgs'), [{ k: 'loading', h: '<div class="empty">Loading…</div>' }]);   // nothing sent yet: the conversation is made with the first message
   listen();
 }
+// Messages for the open chat. Firestore's live listener sometimes just... never answers (iPad back from the background, flaky Wi-Fi,
+// a stuck offline cache). So: draw as soon as anything arrives (names fill in after), fetch once straight from the server as a backup,
+// re-listen if nothing came in 5 s, and after 15 s show Try Again instead of "Loading…" forever. Patience is a virtue; infinite patience is a bug.
+let chatWd = 0;
 function listen() {
-  const ch = chat; if (subs.chat) subs.chat();
-  subs.chat = onSnapshot(query(collection(db, ...ch.path), orderBy('at', 'desc'), limit(ch.lim)), async (snap) => {
-    const list = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })).reverse();
-    await Promise.all([...new Set(list.map((m) => m.from))].map(getUser));
-    if (chat !== ch) return;
-    const full = snap.docs.length >= ch.lim, ids = new Set(list.map((m) => m.id)), oldest = list.length ? ms(list[0].at) : Infinity;
+  const ch = chat; if (subs.chat) subs.chat(); clearTimeout(chatWd);
+  let got = false, tries = ch.tries || 0;
+  const take = (docs, full) => {
+    if (chat !== ch) return; got = true; clearTimeout(chatWd); ch.tries = 0;
+    const list = docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })).reverse();
+    const ids = new Set(list.map((m) => m.id)), oldest = list.length ? ms(list[0].at) : Infinity;
     const kept = full ? ch.list.filter((m) => !ids.has(m.id) && ms(m.at) < oldest) : [];   // older messages that only slid out of the window
-    ch.list = kept.concat(list); ch.more = full; renderMsgs(); markRead();
-  }, fail);
+    ch.list = kept.concat(list); ch.more = full; ch.loading = false; renderMsgs(); markRead();
+    const unknown = [...new Set(list.map((m) => m.from))].filter((u) => !known.has(u));   // names/photos we haven't met yet: draw again once they're in
+    if (unknown.length) Promise.all(unknown.map(getUser)).then(() => { if (chat === ch) renderMsgs(); });
+  };
+  const q = query(collection(db, ...ch.path), orderBy('at', 'desc'), limit(ch.lim));
+  subs.chat = onSnapshot(q, (snap) => take(snap.docs, snap.docs.length >= ch.lim), (e) => { console.warn(e); if (chat === ch && !got) stuck(ch, e); });
+  // the backup: a one-time fetch. If the listener is wedged this still gets the messages on screen
+  setTimeout(() => { if (chat === ch && !got) getDocs(q).then((snap) => { if (chat === ch && !got) take(snap.docs, snap.docs.length >= ch.lim); }).catch(() => {}); }, 2500);
+  chatWd = setTimeout(() => {
+    if (chat !== ch || got) return;
+    if (tries < 2) { ch.tries = tries + 1; listen(); } else stuck(ch);
+  }, 5000);
   if (!subs.typ) subs.typ = onSnapshot(collection(db, ...ch.path.slice(0, -1), 'typing'), (snap) => {
     if (chat !== ch) return; ch.typers = snap.docs.filter((d) => d.id !== me.uid).map((d) => ({ uid: d.id, at: ms(d.data({ serverTimestamps: 'estimate' }).at) })); paintTyping();
   }, () => {});
   clearInterval(typTimer); typTimer = setInterval(paintTyping, 2000);
 }
+function stuck(ch, e) {
+  const el = $('msgs'); if (!el || chat !== ch || ch.list.length) return;
+  const denied = e && e.code === 'permission-denied';
+  patchMsgs(el, [{ k: 'loading', h: `<div class="empty cmstuck">${denied ? 'You’re not in this conversation anymore.' : 'This conversation didn’t load.'}${denied ? '' : '<br><button class="alt" id="cmtry">Try Again</button>'}</div>` }]);
+  const b = $('cmtry'); if (b) b.onclick = () => { ch.tries = 0; patchMsgs(el, [{ k: 'loading', h: '<div class="empty">Loading…</div>' }]); listen(); };
+}
+// back from the background (iPad loves to quietly kill the connection meanwhile): listen again, from the cache it's instant
+let hidAt = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { hidAt = Date.now(); return; } if (chat && subs.chat && hidAt && Date.now() - hidAt > 10000) { chat.tries = 0; listen(); } });
+addEventListener('online', () => { if (chat && subs.chat) { chat.tries = 0; listen(); } });
 function markRead() {
   const c = convs().find((x) => x.id === chat.id); if (!c || document.hidden) return; const t = ms(c.d.lastAt);
   if (!t || (S.reads[chat.id] || 0) >= t) return; S.reads[chat.id] = t; setDoc(doc(db, 'cc_users', me.uid, 'reads', chat.id), { at: serverTimestamp() }).catch(() => {}); soonList();
@@ -638,7 +662,7 @@ function wireBubbles(el) {
   el.addEventListener('scroll', () => {
     if (!chat) return; if (el._prog !== undefined && Math.abs(el.scrollTop - el._prog) < 2) return; el._prog = undefined;
     chat.atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-    if (chat.more && !chat.loading && el.scrollTop < 80) { chat.loading = true; chat.lim += 60; listen(); }
+    if (chat.more && !chat.loading && el.scrollTop < 80) { chat.loading = true; chat.lim += 40; listen(); }
   }, { passive: true });
   el.addEventListener('load', () => { if (chat && chat.atBottom) toEnd(el); }, true);   // a photo finished loading
   try { new ResizeObserver(() => { if (chat && chat.atBottom) toEnd(el); }).observe(el); } catch (e) {}
