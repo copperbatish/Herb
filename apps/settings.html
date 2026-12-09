@@ -66,6 +66,7 @@ html.macset nav button[data-s=privacy] svg{background:#0a84ff}html.macset nav bu
 html.macset nav button[data-s=interface],html.macset nav button[data-s=proxy],html.macset nav button[data-s=privacy]{margin-top:10px}
 html.macset main h1{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;font-size:20px}
 html.macset .card{border-radius:12px}
+html.lite .nolite{display:none!important}
 </style></head>
 <body>
 <nav id="nav"></nav>
@@ -130,8 +131,8 @@ html.macset .card{border-radius:12px}
   <div class="card"><div class="row"><div><div class="t">🫥 Video Cloak</div><div class="d">When you cast or mirror to a TV (AirPlay, Chromecast and more), the TV plays a video you choose while you keep using Herb.</div></div><button class="btn" id="vcopen">Open</button></div></div>
   <p class="sub" style="margin-top:14px;text-align:center">Part of the Cardboard series</p></section>
  <section id="s-privacy"><h1>Privacy</h1><p class="sub">Cloaking and panic button.</p>
-  <div class="card"><div class="row"><div><div class="t">about:blank cloak</div><div class="d">Opens Herb inside an about:blank tab and sends this tab elsewhere.</div></div><button class="btn" id="cloak">Launch</button></div>
-   <div class="row"><div><div class="t">Launch in about:blank</div><div class="d">Every time Herb opens, the first click moves it into an about:blank tab and sends this tab to the panic URL. Allow popups for Herb.</div></div><button class="sw" data-k="autoBlank"></button></div>
+  <div class="card"><div class="row nolite"><div><div class="t">about:blank cloak</div><div class="d">Opens Herb inside an about:blank tab and sends this tab elsewhere.</div></div><button class="btn" id="cloak">Launch</button></div>
+   <div class="row nolite"><div><div class="t">Launch in about:blank</div><div class="d">Every time Herb opens, the first click moves it into an about:blank tab and sends this tab to the panic URL. Allow popups for Herb.</div></div><button class="sw" data-k="autoBlank"></button></div>
    <div class="row"><div><div class="t">Tab disguise</div><div class="d">Makes Herb’s browser tab show another site’s title and icon.</div></div><div class="ctl"><select id="disg"><option value="none">Off</option><option value="coursera">Coursera</option><option value="classroom">Google Classroom</option><option value="docs">Google Docs</option><option value="drive">Google Drive</option><option value="khan">Khan Academy</option><option value="canvas">Canvas</option><option value="desmos">Desmos</option><option value="quizlet">Quizlet</option><option value="custom">Custom…</option></select></div></div>
    <div class="row" id="r-disgc" style="display:none;gap:8px"><input type="text" id="disgt" placeholder="Tab title"><input type="url" id="disgi" placeholder="Icon address (optional)"></div>
    <div class="row"><div><div class="t">Panic key</div><div class="d">Press it anywhere to jump to the panic URL.</div></div><div class="ctl"><input type="text" id="pk" maxlength="1" style="text-align:center"></div></div>
@@ -156,6 +157,8 @@ html.macset .card{border-radius:12px}
 (function(){
 var $=function(i){return document.getElementById(i)}, S=HerbSettings, I=HerbIcons.glyph;
 var SECTIONS=[['interface','Interface','ui'],['appearance','Appearance','appearance'],['desktop','Desktop','apps'],['taskbar','Taskbar','settings'],['proxy','Proxy','proxy'],['browser','Browser','browser'],['tv','TV','movies'],['privacy','Privacy','shield'],['faq','Help & FAQ','search'],['about','About','info']];
+var LITE=(function(){try{return parent!==window&&parent.HERB_LITE===true}catch(e){return false}})();
+if(LITE){SECTIONS=SECTIONS.filter(function(x){return['interface','tv'].indexOf(x[0])<0});document.documentElement.classList.add('lite')}   // Lite: no mode picker, no Video Cloak page
 if(window.HERB_CLONE)SECTIONS=SECTIONS.filter(function(x){return['interface','desktop','taskbar'].indexOf(x[0])<0});   // clones: no layout/desktop/taskbar pages (left in the page, just not reachable)
 var MAC=(function(){try{return parent!==window&&parent.document.body.classList.contains('ui-mac')}catch(e){return false}})();
 if(MAC){document.documentElement.classList.add('macset');SECTIONS.forEach(function(x){if(x[0]==='taskbar')x[1]='Dock & Menu Bar'})}

@@ -45,11 +45,11 @@
   var MENUS = {
     herb: function () { return [
       ['About Herb', function () { SETTINGS('about'); }], '-',
-      ['System Settings…', function () { SETTINGS(); }], ['App Store…', function () { D.open('store'); }], '-',
+      ['System Settings…', function () { SETTINGS(); }]].concat(window.HERB_LITE ? [] : [['App Store…', function () { D.open('store'); }]], ['-',
       ['Force Quit…', function () { D.windows().forEach(function (w) { D.close(w.id); }); }, { dis: !D.windows().length }], '-',
-      ['Cloak This Tab', function () { D.cloak(); }],
+      ]).concat(window.HERB_LITE ? [] : [['Cloak This Tab', function () { D.cloak(); }]], [
       ['Restart…', function () { D.saveSession(); location.reload(); }],
-    ]; },
+    ]); },
     app: function () { var w = focusedWin(), n = appName(); return w ? [
       ['About ' + n, function () { SETTINGS('about'); }], '-', ['Settings…', function () { SETTINGS(); }], '-',
       ['Hide ' + n, function () { D.minimize(w.id); }],
@@ -214,8 +214,8 @@
   function drawCC() {
     var ok = $('sdot') && $('sdot').classList.contains('ok');
     CC.innerHTML = '<div class="blk"><button class="tg' + (ok ? ' on' : '') + '" data-a="proxy"><i>' + IC.wave + '</i><span><b>Proxy</b><small></small></span></button>' +
-      '<button class="tg" data-a="cloak"><i>' + IC.shield + '</i><span><b>Cloak</b><small>about:blank</small></span></button>' +
-      '<button class="tg" data-a="vcloak"><i>' + IC.tv + '</i><span><b>Video Cloak</b><small>Send to TV</small></span></button></div>' +
+      (window.HERB_LITE ? '' : '<button class="tg" data-a="cloak"><i>' + IC.shield + '</i><span><b>Cloak</b><small>about:blank</small></span></button>' +
+      '<button class="tg" data-a="vcloak"><i>' + IC.tv + '</i><span><b>Video Cloak</b><small>Send to TV</small></span></button>') + '</div>' +
       '<div style="display:grid;gap:9px"><button class="blk big" data-a="full">' + IC.full + (document.fullscreenElement ? 'Exit Full Screen' : 'Full Screen') + '</button>' +
       '<button class="blk big" data-a="desk">' + IC.desk + 'Show Desktop</button></div>' +
       '<div class="blk wide"><div class="t">Appearance</div><div class="sw2"><button data-a="dark"' + (isLight() ? '' : ' class="on"') + '>Dark</button><button data-a="light"' + (isLight() ? ' class="on"' : '') + '>Light</button></div></div>' +

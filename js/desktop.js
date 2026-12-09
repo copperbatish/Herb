@@ -14,10 +14,12 @@
     { id: 'settings', title: 'Settings', icon: 'settings', src: '/apps/settings.html', w: 860, h: 600 },
   ];
   if (window.HERB_CLONE && HERB_CLONE.apps) APPS = APPS.filter(function (a) { return HERB_CLONE.apps.indexOf(a.id) >= 0; });   // clones: proxy basics only
+  // Herb Lite (lite.html): no App Store, no cloaks, no mode switcher. Same Herb, fewer buttons, zero existential dread
+  var LITE = window.HERB_LITE === true; if (LITE) APPS = APPS.filter(function (a) { return a.id !== 'store' && a.id !== 'cloak'; });
   var byId = {}; APPS.forEach(function (a) { byId[a.id] = a; });
   var wins = {}, z = 10, focused = null, offset = 0;
   var D = $('desktop'), WINS = $('wins'), mobile = function () { return innerWidth < 720; };
-  var UI = S.get('ui') || 'desktop'; if (['desktop', 'standard', 'ipad'].indexOf(UI) < 0) UI = 'desktop';
+  var UI = S.get('ui') || 'desktop'; if (['desktop', 'standard', 'ipad'].indexOf(UI) < 0 || LITE) UI = 'desktop';   // Lite: Desktop, no debate
   document.body.classList.add('ui-' + UI);
   // Mac look is the Desktop default now; 'classic' keeps the old Windows-ish one for the nostalgic
   var MAC = UI === 'desktop' && S.get('desktopStyle') !== 'classic' && !window.HERB_CLONE, STYLE = S.get('desktopStyle') || 'mac'; document.body.classList.toggle('ui-mac', MAC);
@@ -99,7 +101,7 @@
   // ---------- start menu ----------
   var sm = $('start');
   sm.innerHTML = '<div class="sm-search">' + I('search', 16) + '<input id="sm-q" type="text" placeholder="Search apps, or type a website" autocomplete="off" spellcheck="false"></div><div class="sm-sec">Apps</div><div class="sm-apps" id="sm-apps"></div>' +
-    '<div class="sm-foot"><button id="sm-settings">' + I('settings', 16) + 'Settings</button><button id="sm-cloak">' + I('shield', 16) + 'Cloak</button><button id="sm-full">' + I('max', 16) + 'Fullscreen</button></div>';
+    '<div class="sm-foot"><button id="sm-settings">' + I('settings', 16) + 'Settings</button>' + (LITE ? '' : '<button id="sm-cloak">' + I('shield', 16) + 'Cloak</button>') + '<button id="sm-full">' + I('max', 16) + 'Fullscreen</button></div>';
   var smItems = {};
   function addSm(a) {
     var b = document.createElement('button'); b.className = 'sm-item'; b.dataset.t = a.title.toLowerCase(); b.innerHTML = appIcon(a, 40) + '<span>' + a.title + '</span>';
@@ -117,7 +119,7 @@
     closeStart(); if (hit) open(hit); else open('browser', { url: q });   // nothing matched: search the web / open the site
   });
   $('sm-settings').onclick = function () { closeStart(); open('settings'); };
-  $('sm-cloak').onclick = function () { closeStart(); cloak(); };
+  if ($('sm-cloak')) $('sm-cloak').onclick = function () { closeStart(); cloak(); };
   $('sm-full').onclick = function () { closeStart(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); };
   document.addEventListener('pointerdown', function (e) { if (!e.target.closest('#start') && !e.target.closest('#start-btn')) closeStart(); if (!e.target.closest('#ctx')) hideCtx(); });
 
@@ -284,6 +286,7 @@
 
   // ---------- cloak / panic ----------
   function cloak() {
+    if (LITE) return;   // Lite has no cloak. Herb stands here, uncloaked and unashamed
     var win; try { win = window.open('about:blank', '_blank'); } catch (e) {}
     if (!win) { alert('Popup blocked – allow popups for this site to use the cloak.'); return; }
     var d = win.document; d.title = document.title || 'Google Classroom'; var ic = document.querySelector('link[rel~="icon"]'); if (ic) { var l = d.createElement('link'); l.rel = 'icon'; l.href = ic.href; d.head.appendChild(l); }
@@ -604,7 +607,7 @@
   // ---------- public API ----------
   window.HerbDesktop = {
     saveSession: function () { try { saveSession(); } catch (e) {} },
-    open: open, close: close, apps: APPS, cloak: cloak,
+    open: open, close: close, apps: APPS, cloak: cloak, lite: LITE,
     // apps that only some people may see (e.g. Admin) are added/removed at runtime
     addApp: function (a) { if (byId[a.id]) return; APPS.push(a); byId[a.id] = a; addTb(a); dockApply(); addSm(a); addIc(a); layoutIcons(); drawSide(); drawDock(); },
     removeApp: function (id) {
@@ -637,7 +640,7 @@
   // What's new: shown once per device for each release
   (function () {
     var REL = '2026-12-07', K = 'herb.seenRelease', seen = null; try { seen = localStorage.getItem(K); } catch (e) {}
-    if (seen === REL) return; try { localStorage.setItem(K, REL); } catch (e) {} if (!seen) return;   // brand-new devices skip it
+    if (seen === REL || LITE) return;   // the card brags about Video Cloak, which Lite doesn't have. Awkward try { localStorage.setItem(K, REL); } catch (e) {} if (!seen) return;   // brand-new devices skip it
     var d = document.createElement('div');
     d.style.cssText = 'position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:16px;font:14px/1.5 -apple-system,system-ui,sans-serif';
     d.innerHTML = '<div style="width:min(420px,100%);background:#10201a;color:#e8f3ee;border:1px solid rgba(110,231,183,.2);border-radius:18px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.55)">' +
@@ -654,7 +657,7 @@
   setTimeout(function () { var hb = document.getElementById('hboot'); if (hb) hb.style.display = 'none'; }, 3500);   // the loader's version label
   if (UI === 'ipad') { var seen = false; try { seen = !!localStorage.getItem(TUT_KEY); } catch (e) {} if (!seen) setTimeout(startTutorial, 800); }
   // Settings > Privacy > Launch in about:blank: browsers only allow the new tab after a click, so the first click anywhere opens it.
-  if (S.get('autoBlank') && window.top === window) {
+  if (S.get('autoBlank') && window.top === window && !LITE) {
     var ab = document.createElement('div'); ab.id = 'abgate';
     ab.innerHTML = '<div><div class="t">Click anywhere to open Herb</div><div class="d">Herb opens in an about:blank tab (Settings → Privacy).</div><button>Open here instead</button></div>';
     document.body.appendChild(ab);

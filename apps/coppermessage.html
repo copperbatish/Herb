@@ -1043,6 +1043,7 @@ function openSettings() {
   $('sth').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; pref('theme', b.dataset.t); applyTheme(); [...$('sth').children].forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.querySelector('.stck').textContent = on ? '✓' : ''; }); };
   $('sso').onclick = () => { if (confirm('Sign out of Messages?')) { close(); signOut(auth); } };
   $('svc').onclick = () => { close(); if (window.HerbCloak) HerbCloak.openSettings(); else toast('Video Cloak is still loading.'); };
+  try { if (parent !== window && parent.HERB_LITE === true) $('svc').style.display = 'none'; } catch (e) {}   // Herb Lite: no cloak, no button, no questions
 }
 
 /* ---------- games in a chat (engines in /apps/cm-games.js) ---------- */
