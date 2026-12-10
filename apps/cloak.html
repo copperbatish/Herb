@@ -125,6 +125,14 @@ details summary .chev{margin-left:auto;color:var(--t3);transition:transform .25s
     <button class="sec" id="pick"><svg class="i"><use href="#i-cast"/></svg>Pick a TV</button>
     <button class="sec" id="stop" aria-label="Stop"><svg class="i"><use href="#i-stop"/></svg>Stop</button>
   </div>
+  <button class="sec" id="tv2" hidden style="width:100%;margin-top:8px"><svg class="i"><use href="#i-tv"/></svg>TV as a second screen (HDMI)</button>
+  <div class="card" style="margin-top:12px"><details id="whole"><summary><div class="ri" style="background:linear-gradient(150deg,#f59e0b,#b45309)"><svg class="i"><use href="#i-info"/></svg></div>TV shows your whole screen?<svg class="i chev"><use href="#i-chev"/></svg></summary>
+    <div style="padding:4px 14px 14px;color:var(--muted,#8aa39a);font-size:13.5px;line-height:1.55">
+      <p style="margin:6px 0"><b style="color:inherit">That’s mirroring:</b> your device copies its whole screen to the TV, and no website can change what a mirrored screen shows. Send <i>just the video</i> instead:</p>
+      <p style="margin:6px 0"><b>iPad (Screen Mirroring):</b> tap <b>Cloak now</b>, or <b>Pick a TV</b> and choose the <i>same</i> TV. The TV should switch from your screen to only the video.</p>
+      <p style="margin:6px 0"><b>Computer + HDMI:</b> set the TV to <b>Extend</b> instead of Mirror (Windows: <b>Windows + P → Extend</b>. Chromebook: Settings → Displays → turn off Mirror. Mac: Displays → Extended), then tap <b>TV as a second screen</b>. Needs Chrome or Edge.</p>
+      <p style="margin:6px 0"><b>Chromecast:</b> casting a <i>tab</i> or your <i>desktop</i> from Chrome’s menu sends everything. Stop that cast, then use <b>Pick a TV</b> here: it casts only the video.</p>
+    </div></details></div>
 
   <h2><span>Playlist</span><span id="count"></span></h2>
   <div class="card">
@@ -209,6 +217,8 @@ details summary .chev{margin-left:auto;color:var(--t3);transition:transform .25s
     $('go').onclick = function () { C.cloakNow(); };
     $('pick').onclick = function () { C.play(true); C.pickTV(); };
     $('stop').onclick = function () { C.stop(); };
+    var top = window; try { top = window.top; } catch (e) {}
+    if ('getScreenDetails' in top && C.secondScreen) { $('tv2').hidden = false; $('tv2').onclick = function () { C.secondScreen(); }; }   // Chrome/Edge on a computer only
     $('addurl').onclick = function () { var u = $('url').value.trim(); if (!/^https?:\/\//i.test(u)) { $('url').focus(); return; } C.addToList(u); $('url').value = ''; };
     $('url').onkeydown = function (e) { if (e.key === 'Enter') $('addurl').click(); };
     $('addfile').onclick = function () { $('file').click(); };

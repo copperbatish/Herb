@@ -119,7 +119,7 @@
   function castCtl(fn) { try { var s = cast && window.cast.framework.CastContext.getInstance().getCurrentSession(), m = s && s.getMediaSession(); if (m) fn(m); } catch (e) {} }
 
   /* ---------- controls ---------- */
-  function setSource(url, name, fromList) { var el = video(); if (!fromList) { var at = st.list.findIndex(function (x) { return x.src === url; }); if (at < 0) { st.list.push({ src: url, name: name || decodeURIComponent(url.split('/').pop().split('?')[0]) || 'Video' }); at = st.list.length - 1; } st.idx = at; el.loop = st.repeat && st.list.length < 2; } st.src = url; st.name = name || decodeURIComponent(url.split('/').pop().split('?')[0]) || 'Video'; el.src = url; el.load(); note('Video set: ' + st.name); save(); emit(); if (st.via === 'Google Cast') castLoad(); }
+  function setSource(url, name, fromList) { var el = video(); if (tvv) { tvv.src = url; tvv.play().catch(function () {}); } if (!fromList) { var at = st.list.findIndex(function (x) { return x.src === url; }); if (at < 0) { st.list.push({ src: url, name: name || decodeURIComponent(url.split('/').pop().split('?')[0]) || 'Video' }); at = st.list.length - 1; } st.idx = at; el.loop = st.repeat && st.list.length < 2; } st.src = url; st.name = name || decodeURIComponent(url.split('/').pop().split('?')[0]) || 'Video'; el.src = url; el.load(); note('Video set: ' + st.name); save(); emit(); if (st.via === 'Google Cast') castLoad(); }
   function setFile(file) {
     var id = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), url = URL.createObjectURL(file);
     st.list.push({ src: url, name: file.name || 'Video', file: id }); setSource(url, file.name);
@@ -129,14 +129,16 @@
   function play(withSound) {
     var el = video(); if (!st.src) { note('Choose a video first'); emit(); return Promise.resolve(false); }
     clearTimeout(probeT); st.probing = false;   // you pressed play: this isn't Auto's check, nothing will pause it
+    if (tvv) { if (withSound) tvv.muted = false; return tvv.play().then(function () { return true; }, function () { return false; }); }   // second screen: that's the one that plays
     if (st.via === 'Google Cast') { castCtl(function (m) { m.play(new window.chrome.cast.media.PlayRequest(), function () {}, function () {}); }); st.playing = true; emit(); return Promise.resolve(true); }
     if (withSound) el.muted = false;
     return el.play().then(function () { note('Playing' + (el.muted ? ' (muted)' : '')); return true; }, function (e) { note('Couldn’t start: ' + (e && e.name || e)); return false; });
   }
-  function pause() { if (st.via === 'Google Cast') { castCtl(function (m) { m.pause(new window.chrome.cast.media.PauseRequest(), function () {}, function () {}); }); st.playing = false; emit(); return; } if (v) v.pause(); }
+  function pause() { if (tvv) { tvv.pause(); return; } if (st.via === 'Google Cast') { castCtl(function (m) { m.pause(new window.chrome.cast.media.PauseRequest(), function () {}, function () {}); }); st.playing = false; emit(); return; } if (v) v.pause(); }
   function stop() {
     clearTimeout(probeT); st.probing = false;
     if (st.via === 'Google Cast') { try { window.cast.framework.CastContext.getInstance().endCurrentSession(true); } catch (e) {} }
+    if (tvw) closeTV();
     if (v) { v.pause(); try { v.currentTime = 0; } catch (e) {} } note('Stopped'); emit();
   }
   // the TV picker: AirPlay in Safari, the browser's cast menu (Remote Playback) or Google Cast in Chrome. Must come straight from a tap.
@@ -180,7 +182,54 @@
   function addToList(url, name) { setSource(url, name); }
   function removeFromList(i) { var gone = st.list.splice(i, 1)[0]; if (gone && gone.file) { fdel(gone.file); var gs = gone.src; setTimeout(function () { if (/^blob:/.test(gs) && gs !== st.src) URL.revokeObjectURL(gs); }, 1000); } if (gone && gone.src === st.src) { if (st.list.length) { st.idx = Math.min(i, st.list.length - 1); setSource(st.list[st.idx].src, st.list[st.idx].name, true); } else { st.src = ''; st.name = ''; if (v) { v.removeAttribute('src'); v.load(); } } } if (v) v.loop = st.repeat && st.list.length < 2; save(); emit(); }
   function setStartAt(sec) { st.startAt = Math.max(0, +sec || 0); save(); emit(); }
-  function setVolume(x) { st.volume = Math.min(1, Math.max(0, +x)); if (v) v.volume = st.volume; save(); emit(); }
+  function setVolume(x) { st.volume = Math.min(1, Math.max(0, +x)); if (v) v.volume = st.volume; if (tvv) tvv.volume = st.volume; save(); emit(); }
+
+  /* ---------- TV as a second screen (HDMI / extended display): the TV gets a window with ONLY the video ---------- */
+  // Mirroring copies your whole screen and no web page can change that. But when the TV is a second screen ("Extend"),
+  // Chrome/Edge can put a window on it: this one is black + the cloak video, nothing else. Your screen keeps Herb.
+  var tvw = null, tvv = null, tvT = 0;
+  function mirrorHelp() {
+    var ua = navigator.userAgent;
+    return /CrOS/.test(ua) ? 'Your TV is mirroring. Settings → Device → Displays → turn off “Mirror Built-in Display”, then try again.'
+      : /Windows/.test(ua) ? 'Your TV is mirroring. Press Windows + P → Extend, then try again.'
+      : /Mac/.test(ua) ? 'Your TV is mirroring. System Settings → Displays → use the TV as an Extended display, then try again.'
+      : 'Your TV is mirroring. Set it to Extend (not Mirror) in your display settings, then try again.';
+  }
+  function secondScreen() {   // must come straight from a tap (popup rules)
+    if (!st.src) return tip('Choose a video first');
+    if (!('getScreenDetails' in window)) return tip('“TV as a second screen” needs Chrome or Edge on a computer. On an iPad, use Cloak now (AirPlay).');
+    if (tvw && !tvw.closed) { tvw.focus(); return tip('The cloak is already on the second screen.'); }
+    var asked = navigator.permissions && navigator.permissions.query ? navigator.permissions.query({ name: 'window-management' }).then(function (r) { return r.state; }, function () { return 'prompt'; }) : Promise.resolve('prompt');
+    asked.then(function (before) {
+      return window.getScreenDetails().then(function (d) {
+        var others = d.screens.filter(function (x) { return x !== d.currentScreen; });
+        if (!others.length) return tip(mirrorHelp());
+        var tv = others.filter(function (x) { return !x.isInternal; })[0] || others[0];
+        var w = window.open('', 'herb-cloak-tv', 'popup,fullscreen,left=' + tv.availLeft + ',top=' + tv.availTop + ',width=' + tv.availWidth + ',height=' + tv.availHeight);
+        if (!w) return tip(before === 'granted' ? 'Popup blocked: allow popups for Herb, then try again.' : 'Allowed! Now tap “TV as a second screen” once more.');
+        openTV(w, tv);
+      }, function () { tip('Herb needs to see your screens to find the TV. Tap again and choose Allow.'); });
+    });
+  }
+  function openTV(w, tv) {
+    var d = w.document; d.open();
+    d.write('<!DOCTYPE html><title>' + (document.title || 'Video') + '</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}video{width:100%;height:100%;object-fit:contain;background:#000}</style><body><video playsinline></video></body>');
+    d.close();
+    try { w.moveTo(tv.availLeft, tv.availTop); w.resizeTo(tv.availWidth, tv.availHeight); } catch (e) {}
+    tvw = w; tvv = d.querySelector('video');
+    tvv.loop = st.repeat && st.list.length < 2; tvv.volume = st.volume; tvv.src = st.src;
+    var at = v && v.currentTime > 0 ? v.currentTime : st.startAt; tvv.addEventListener('loadedmetadata', function () { if (at > 0 && at < (tvv.duration || 1e9) - 1) tvv.currentTime = at; }, { once: true });
+    tvv.addEventListener('ended', function () { if (st.list.length > 1) next(); });
+    ['play', 'pause'].forEach(function (k) { tvv.addEventListener(k, function () { st.playing = !tvv.paused; emit(); }); });
+    tvv.addEventListener('volumechange', function () { st.muted = tvv.muted; emit(); });
+    d.addEventListener('dblclick', function () { try { d.documentElement.requestFullscreen(); } catch (e) {} });   // if the window kept its title bar: double-click the TV picture once
+    if (v) { v.pause(); v.muted = true; }   // the hidden one on your screen sits this one out
+    tvv.play().catch(function () { tvv.muted = true; tvv.play().catch(function () {}); tip('On the second screen, muted (the browser blocked sound). Use the 🔇 button to unmute.'); });
+    onTV(true, 'Second screen', 'the TV');
+    tip('Cloaking! The TV shows only the video. If it has a title bar, double-click the video on the TV.');
+    clearInterval(tvT); tvT = setInterval(function () { if (!tvw || tvw.closed) closeTV(); }, 1000);
+  }
+  function closeTV() { clearInterval(tvT); var w = tvw; tvw = tvv = null; try { if (w && !w.closed) w.close(); } catch (e) {} if (st.via === 'Second screen') { st.playing = false; onTV(false); } }
 
   /* ---------- Auto: when a TV is connected, the cloak plays on it ---------- */
   // AirPlay can't say "mirroring is on", so Auto starts the cloak muted while an AirPlay TV is around: if iPadOS sends it to the TV,
@@ -196,7 +245,7 @@
     }
     if (st.can.cast) castReady().catch(function () {});   // so a cast connection made from Chrome's own menu is noticed
   }
-  function setRepeat(on) { st.repeat = !!on; if (v) v.loop = st.repeat && st.list.length < 2; save(); note('Repeat ' + (on ? 'on' : 'off')); emit(); if (st.via === 'Google Cast') castLoad(); }
+  function setRepeat(on) { st.repeat = !!on; if (v) v.loop = st.repeat && st.list.length < 2; if (tvv) tvv.loop = st.repeat && st.list.length < 2; save(); note('Repeat ' + (on ? 'on' : 'off')); emit(); if (st.via === 'Google Cast') castLoad(); }
   function setAuto(on) { st.auto = !!on; save(); note('Auto ' + (on ? 'on: plays when a TV is connected' : 'off')); emit(); if (on) probe(); else clearTimeout(probeT); }
 
   /* ---------- floating pill (while the cloak is on a TV or playing with sound) ---------- */
@@ -210,12 +259,12 @@
       pill.innerHTML = '<button data-a="set" class="t" style="background:none!important;padding:0 6px 0 0!important;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></button><button data-a="snd"></button><button data-a="pp"></button><button data-a="x" title="Stop">✕</button>';
       [].forEach.call(pill.querySelectorAll('button'), function (b) { b.style.cssText += ';border:0;background:rgba(255,255,255,.08);color:inherit;border-radius:99px;min-width:30px;height:30px;padding:0 10px;font:inherit;cursor:pointer'; });
       pill.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var a = b.dataset.a;
-        if (a === 'pp') { if (st.playing) pause(); else play(true); } else if (a === 'snd') { if (v) v.muted = !v.muted; } else if (a === 'set') openSettings(); else stop(); };
+        if (a === 'pp') { if (st.playing) pause(); else play(true); } else if (a === 'snd') { if (tvv) tvv.muted = !tvv.muted; else if (v) v.muted = !v.muted; } else if (a === 'set') openSettings(); else stop(); };
       document.body.appendChild(pill);
     }
     pill.querySelector('.t').textContent = '🫥 ' + (st.onTV ? 'On ' + (st.device || 'TV') + ' · ' : '') + (st.name || 'Cloak');
     pill.querySelector('[data-a="pp"]').textContent = st.playing ? '❚❚' : '▶';
-    var snd = pill.querySelector('[data-a="snd"]'); snd.hidden = st.via === 'Google Cast'; snd.textContent = v && v.muted ? '🔇' : '🔊';
+    var snd = pill.querySelector('[data-a="snd"]'); snd.hidden = st.via === 'Google Cast'; snd.textContent = (tvv || v) && (tvv || v).muted ? '🔇' : '🔊';
   }
 
   /* ---------- Video Cloak settings sheet (any app in the suite can open it) ---------- */
@@ -232,6 +281,7 @@
       '<label style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0;cursor:pointer"><span><b>Auto</b><br><span style="color:#8aa39a;font-size:13px">When a TV is connected, play the cloak on it.</span></span><input data-k="auto" type="checkbox" style="width:22px;height:22px"></label>' +
       '<label style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;cursor:pointer"><span><b>Repeat</b><br><span style="color:#8aa39a;font-size:13px">Start the video again when it finishes.</span></span><input data-k="repeat" type="checkbox" style="width:22px;height:22px"></label>' +
       '<button data-a="send" style="width:100%;height:46px;border:0;border-radius:12px;background:#34d399;color:#03110a;font:inherit;font-weight:700;cursor:pointer">Cloak now</button>' +
+      ('getScreenDetails' in window ? '<button data-a="tv2" style="width:100%;height:40px;margin-top:8px;border-radius:12px;border:1px solid rgba(110,231,183,.25);background:rgba(255,255,255,.05);color:inherit;font:inherit;font-weight:600;cursor:pointer">TV as a second screen (HDMI)</button>' : '') +
       '<div data-k="stat" style="color:#8aa39a;font-size:13px;margin-top:10px;text-align:center"></div>' +
       '<div style="color:#5f766d;font-size:11.5px;text-align:center;margin-top:12px">Part of the Cardboard series</div></div>';
     document.body.appendChild(ov);
@@ -240,14 +290,14 @@
       q('auto').checked = s.auto; q('repeat').checked = s.repeat; q('stat').textContent = s.onTV ? 'Connected: playing on ' + (s.device || 'the TV') : (s.can.airplay || s.can.remote || s.can.cast) ? 'No TV connected' : 'This browser can’t cast: use Safari or Chrome'; });
     ov.onclick = function (e) { var b = e.target.closest('[data-a]'); if (e.target === ov || (b && b.dataset.a === 'done')) { off(); ov.remove(); return; } if (!b) return;
       if (b.dataset.a === 'use') { var u = q('url').value.trim(); if (/^https?:\/\//i.test(u)) { setSource(u); q('url').value = ''; } else q('url').focus(); }
-      else if (b.dataset.a === 'file') q('file').click(); else if (b.dataset.a === 'send') cloakNow(); };
+      else if (b.dataset.a === 'file') q('file').click(); else if (b.dataset.a === 'send') cloakNow(); else if (b.dataset.a === 'tv2') secondScreen(); };
     q('file').onchange = function () { var f = q('file').files[0]; if (f) setFile(f); q('file').value = ''; };
     q('auto').onchange = function () { setAuto(q('auto').checked); };
     q('repeat').onchange = function () { setRepeat(q('repeat').checked); };
   }
   function onChange(f) { listeners.push(f); f(st); return function () { listeners = listeners.filter(function (x) { return x !== f; }); }; }
 
-  window.HerbCloak = { setSource: setSource, setFile: setFile, play: play, pause: pause, stop: stop, pickTV: pickTV, fullscreen: fullscreen, setAuto: setAuto, setRepeat: setRepeat, openSettings: openSettings, cloakNow: cloakNow, next: next, addToList: addToList, removeFromList: removeFromList, setStartAt: setStartAt, setVolume: setVolume, forgetMethod: function () { st.method = ''; save(); emit(); },
+  window.HerbCloak = { secondScreen: secondScreen, setSource: setSource, setFile: setFile, play: play, pause: pause, stop: stop, pickTV: pickTV, fullscreen: fullscreen, setAuto: setAuto, setRepeat: setRepeat, openSettings: openSettings, cloakNow: cloakNow, next: next, addToList: addToList, removeFromList: removeFromList, setStartAt: setStartAt, setVolume: setVolume, forgetMethod: function () { st.method = ''; save(); emit(); },
     state: function () { return st; }, onChange: onChange, log: log, video: video };
   function init() { restoreFiles(); video(); emit(); if (st.auto) setTimeout(probe, 1500); }
   if (document.body) init(); else document.addEventListener('DOMContentLoaded', init);
