@@ -69,3 +69,4 @@ Auto-update is installed by `server/setup-auto-update.sh` (once, as root: `sudo 
 - **Log:** `journalctl -u herb-site-sync -n 50`
 - **Check now:** `sudo systemctl start herb-site-sync`
 - **Pause it:** `sudo systemctl disable --now herb-site-sync.timer`
+- **Service files:** only `server/*.mjs` files that are in this repo *and* already installed in `/opt/wisp` get auto-updated. Right now that's `chat-relay.mjs`. `herb-ai.mjs`, `herb-cloud.mjs` and `herb-turn.mjs` live only on the VM, so the updater leaves them alone until someone commits them here.
