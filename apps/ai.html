@@ -78,7 +78,7 @@ body.local #gate{display:none!important}
   <div class="me"><span id="mei"></span><span>Signed in as <b id="mename"></b></span></div>
 </aside>
 <div id="main">
-  <div id="top"><button id="menu" title="Chats">☰</button><div id="ttl">New chat</div><select id="eng" title="Which AI answers"><option value="cloud">Herb AI (online)</option><option value="q05">On this device: Qwen 0.5B (fast)</option><option value="q15">On this device: Qwen 1.5B (smarter)</option></select></div>
+  <div id="top"><button id="menu" title="Chats">☰</button><div id="ttl">New chat</div><select id="eng" title="Which AI answers"><option value="q05">On this device: Qwen 0.5B (fast)</option><option value="q15">On this device: Qwen 1.5B (smarter)</option><option value="cloud">Herb AI (online)</option></select></div>
   <div id="lbar"><div class="row"><span class="tx" id="ltx"></span><button id="lgo" style="display:none">Download model</button><button id="lclr">Clear model cache</button></div><div class="pb" id="lpb"><i id="lpi"></i></div></div>
   <div id="log"><div class="wrap" id="wrap"></div></div>
   <div id="foot"><div class="box"><textarea id="in" rows="1" placeholder="Message Herb AI…  (Enter to send, Shift+Enter for a new line)" maxlength="8000"></textarea><button id="send">Send</button></div>
@@ -310,7 +310,9 @@ body.local #gate{display:none!important}
     };
     var SYS = 'You are Herb AI, a friendly, helpful assistant running privately on the user\u2019s own device. Answer clearly and briefly. Use Markdown for lists and code.';
     var eng = 'cloud', w = null, want = '', ready = '', loading = null, onTok = null, onDone = null, onErr = null, hw = null, dev = '';
-    try { eng = localStorage.getItem('herb.ai.engine') || 'cloud'; } catch (e) {}
+    // On-device is the default now (Qwen 0.5B: runs on anything, WebGPU or not). Only a choice someone actually picked is remembered,
+    // under a new key: the old 'herb.ai.engine' got saved on every visit, so it says 'cloud' for people who never chose anything
+    eng = 'q05'; try { eng = localStorage.getItem('herb.ai.pick') || 'q05'; localStorage.removeItem('herb.ai.engine'); } catch (e) {}
     if (!MODELS[eng]) eng = 'cloud';
     function on() { return eng !== 'cloud'; }
     function bar(text, pct, opts) {
@@ -435,8 +437,8 @@ body.local #gate{display:none!important}
     }
     var NOTE = $('note').textContent;
     function note() { $('note').textContent = !on() ? NOTE : 'Runs on this device: nothing you type is sent anywhere. Small models make more mistakes. ' + (uid ? 'Chats are saved to your account.' : 'Sign in to save chats.'); }
-    function set(v) { note(); eng = MODELS[v] ? v : 'cloud'; try { localStorage.setItem('herb.ai.engine', eng); } catch (e) {} document.body.classList.toggle('local', on()); $('eng').value = eng; gate(); status(); note(); }
-    $('eng').onchange = function () { if (busy) stop(); set(this.value); };
+    function set(v, picked) { note(); eng = MODELS[v] ? v : 'cloud'; if (picked) try { localStorage.setItem('herb.ai.pick', eng); } catch (e) {} document.body.classList.toggle('local', on()); $('eng').value = eng; gate(); status(); note(); }
+    $('eng').onchange = function () { if (busy) stop(); set(this.value, true); };
     $('lgo').onclick = function () { $('lgo').style.display = 'none'; ensure().then(status, function (e) { bar(e.message); }); };
     $('lclr').onclick = function () {
       if (!confirm('Delete the downloaded AI models from this device? You can download them again any time.')) return;
