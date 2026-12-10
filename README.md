@@ -18,3 +18,9 @@ jsDelivr serves JS, CSS and JSON but not web pages, so the launcher itself stays
 (the proxy browser, games, Mineplacer) still load from the Herb site.
 
 This webpage also links to herb supported html files, it works anywhere that supports html files.
+
+## Making changes
+
+Commit to `main` and it's on the live site within about a minute: the Herb server checks this repo every minute and pulls new commits by itself.
+Step-by-step instructions (github.com, GitHub Desktop or the command line), how to check it went live, and when to rebuild the bundles:
+**[CONTRIBUTING.md](CONTRIBUTING.md)**.
