@@ -1,9 +1,10 @@
-// Herb's mailbox: an admin can send a signed-in person a banner, or kick them out to their panic URL. This checks for such messages while Herb is open.
+// Herb's mailbox: an admin can send a signed-in person a banner, or kick anybody out to their panic URL. This checks for such messages while Herb is open.
+// People who are not signed in get a random visitor ID (kept on this device) so admins can see them and kick them. Guests are only ever sent a kick.
 // Messages wait on the VM (server/copies.mjs, /api/copies/herb/*). Only people who are signed in get any, and only for 15 minutes after they were sent.
 // Nothing here can run code: a banner is plain text, a kick just goes where the person's own panic key goes.
 (function () {
   if (!window.HerbAuth || !HerbAuth.available()) return;
-  var VMHOST = /(\.trycloudflare\.com|\.nip\.io|\.duckdns\.org|\.twilightparadox\.com)$/i, base = null, timer = 0, since = null, on = false, K = 'herb.inbox.';
+  var VMHOST = /(\.trycloudflare\.com|\.nip\.io|\.duckdns\.org|\.twilightparadox\.com)$/i, base = null, timer = 0, gtimer = 0, since = null, gsince = null, on = false, signedIn = false, K = 'herb.inbox.';
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   function where() {
     if (base) return Promise.resolve(base);
@@ -22,6 +23,24 @@
     x.onclick = function () { d.remove(); }; d.appendChild(t); d.appendChild(x); document.body.appendChild(d);
   }
   function kick() { var S = window.HerbSettings; location.replace((S && S.get('panicUrl')) || 'https://classroom.google.com'); }   // where the person's own panic key goes
+  // a random 12-character visitor ID, made once per device (unguessable, and it carries no personal information)
+  function guestId() {
+    var g = ls('herb.guest'); if (/^g-[a-z0-9]{12}$/.test(g || '')) return g;
+    var a = new Uint8Array(12); if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a); else for (var i = 0; i < 12; i++) a[i] = Math.random() * 256;
+    g = 'g-' + Array.prototype.map.call(a, function (x) { return (x % 36).toString(36); }).join(''); ls('herb.guest', g); return g;
+  }
+  function pollGuest() {
+    if (signedIn || document.hidden) return scheduleG();
+    where().then(function (b) {
+      if (!b) return; var g = guestId();
+      return fetch(b + '/api/copies/herb/inbox', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ guest: g, since: gsince }), cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+          if (!j || typeof j.last !== 'number') return; gsince = j.last; ls(K + 'g', String(gsince));
+          (j.msgs || []).forEach(function (m) { if (m.kind === 'kick') kick(); });   // guests only ever get kicks
+        });
+    }).catch(function () {}).then(scheduleG);
+  }
+  function scheduleG() { clearTimeout(gtimer); if (!signedIn) gtimer = setTimeout(pollGuest, 12000); }
   function poll() {
     if (!on || document.hidden) return schedule();
     Promise.all([where(), HerbAuth.token()]).then(function (a) {
@@ -36,8 +55,10 @@
   }
   function schedule() { clearTimeout(timer); if (on) timer = setTimeout(poll, 12000); }
   HerbAuth.onChange(function (st) {
+    signedIn = !!st.user; clearTimeout(gtimer);
+    if (!signedIn) { var gv = ls(K + 'g'); gsince = gv !== null && gv !== '' ? +gv : null; pollGuest(); }   // signed out: visitor mode
     var was = on; on = !!st.user; clearTimeout(timer);
     if (on && !was) { var v = ls(K + st.user.uid); since = v !== null && v !== '' ? +v : null; poll(); }   // remembered where it left off: a banner sent while the tab was closed still arrives (if under 15 minutes old)
   });
-  document.addEventListener('visibilitychange', function () { if (on && !document.hidden) { clearTimeout(timer); poll(); } });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (on) { clearTimeout(timer); poll(); } else if (!signedIn) { clearTimeout(gtimer); pollGuest(); } });
 })();

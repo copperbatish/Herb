@@ -79,6 +79,8 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
         <p class="meta" style="margin:10px 0 0">Only reaches people who are signed in, and only while Herb is open (or within 15 minutes after). A kick sends them to <b>their own</b> panic URL.</p></div>
       <h2>Accounts <span class="meta" id="pp-n"></span></h2>
       <div class="card"><input id="pp-q" placeholder="Search by username"><div id="pp-list" style="margin-top:8px"></div></div>
+      <h2>Visitors not signed in <span class="meta" id="pp-gn"></span></h2>
+      <div class="card"><div id="pp-glist"></div><p class="meta" style="margin:10px 0 0">Everyone who opens Herb without an account gets a random visitor ID on their device. You can only kick visitors: banners need an account.</p></div>
     </section>
     <section class="tab" id="t-msg">
       <h2>Make a link (Messages or App Store)</h2>
@@ -354,6 +356,15 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
       if (k) { if (!confirm('Kick ' + k.dataset.n + ' to their panic URL?')) return; call({ to: k.dataset.kick, kind: 'kick' }).then(function (r) { note(r.status === 200 ? k.dataset.n + ' kicked.' : (r.error || 'Couldn’t send.')); }); }
     };
   }
+  // visitors without an account: they check in with the VM under a random visitor ID
+  function paintG(list) {
+    $('pp-gn').textContent = '(' + list.length + ' online now)';
+    $('pp-glist').innerHTML = list.map(function (g) { return '<div class="row"><i class="dot"></i><div class="g"><b class="mono">' + esc(g.id) + '</b><div class="meta">first seen ' + ago(g.first) + ' · active ' + ago(g.seen) + '</div></div><button class="btn sm red" data-gkick="' + esc(g.id) + '">Kick to panic URL</button></div>'; }).join('') || '<div class="empty">No visitors right now.</div>';
+  }
+  function loadG() { HerbAuth.token().then(function (t) { return HerbCopies.api('herb/guests', { token: t, body: {} }); }).then(function (r) { if (r.status === 200) paintG(r.guests || []); else $('pp-glist').innerHTML = '<div class="empty">Can’t reach the server.</div>'; }); }
+  function startG() { loadG(); setInterval(function () { if ($('t-ppl').classList.contains('on') && !document.hidden) loadG(); }, 10000);
+    $('pp-glist').onclick = function (e) { var k = e.target.closest('[data-gkick]'); if (!k || !confirm('Kick this visitor to their panic URL?')) return; call({ to: k.dataset.gkick, kind: 'kick' }).then(function (r) { note(r.status === 200 ? 'Visitor kicked.' : (r.error || 'Couldn’t send.')); }); }; }
+  var gStarted = false; if (window.HerbAuth) HerbAuth.onChange(function (s) { if (s.admin && !gStarted) { gStarted = true; startG(); } });
   window.__pplTab = { start: start };
   if (window.HerbAuth) HerbAuth.onChange(function (s) { if (s.admin) start(); });
 })();

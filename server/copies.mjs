@@ -17,6 +17,8 @@
 //   POST /api/copies/act   {id,cmd,handle?} -> ban kick chainban pause resume wait change unban   (admin)
 //   POST /api/copies/legacy {on}   -> hand old, ID-less copies a 12-2232-NNNN ID (OFF by default: ID-less copies must get a new link)             (admin)
 //   POST /api/copies/herb/send  {to: uid | "*", kind: banner|kick, text}  -> an admin sends one person (or everybody online) a banner, or kicks them to their panic URL
+//   POST /api/copies/herb/inbox {guest, since}  (no login: a visitor ID instead)  -> only kicks are ever delivered to guests
+//   POST /api/copies/herb/guests  -> (admin) the visitors online right now
 //   POST /api/copies/herb/inbox {since}   -> what is waiting for me (first call just says where the queue is, so old messages never replay)
 //   POST /api/copies/giver {uid,name,prefixes} | {uid,remove:true}                                (admin)
 // Who is an admin is decided by Herb itself (herb/owner + herb/admins in the Firebase database): the server asks the database with the
@@ -31,7 +33,7 @@ const DIR = process.env.HERB_COPIES_DIR || "/opt/wisp/copies-data", FILE = path.
 const WAIT_MS = 3 * 60e3, MAX_KIDS = 50, ID_RE = /^(12|30|20|25|32)-\d{4}-\d{4}$/;
 
 // ---------- the little database (one JSON file; the pile of copies is small, so this is plenty) ----------
-let db = { seq: {}, copies: {}, byUid: {}, givers: {}, notes: {}, legacyOpen: false, msgs: [], msgSeq: 0 };   // msgs: what admins send to people in Herb (banners, kicks)
+let db = { seq: {}, copies: {}, byUid: {}, givers: {}, notes: {}, legacyOpen: false, msgs: [], msgSeq: 0, guests: {} };   // guests: people who aren't signed in; each Herb tab gets a random visitor ID so admins can see and kick them   // msgs: what admins send to people in Herb (banners, kicks)
 const APPS = ["messages", "store"];   // Messages and the App Store each have their own copies; one account gets one copy of each
 const bkey = (app, uid) => app + "|" + uid;
 try { fs.mkdirSync(DIR, { recursive: true }); db = Object.assign(db, JSON.parse(fs.readFileSync(FILE, "utf8"))); } catch (e) { /* first run: starts empty, like a goldfish */ }
@@ -144,6 +146,21 @@ export async function handleCopies(req, res) {
       return out(res, 200, { id: mint(c.prefix, c).id });
     }
 
+    // ----- signed-out visitors: a random visitor ID is all they have. They can only ever be sent a kick, and the ID only works for asking about itself. -----
+    if (p === "herb/inbox" && !req.headers.authorization) {
+      const g = String(b.guest || ""); if (!/^g-[a-z0-9]{12}$/.test(g)) return out(res, 400, { error: "bad visitor id" });
+      if (limited("gpoll|" + g, 40, 60e3) || limited("gip|" + ipOf(req), 300, 60e3)) return out(res, 429, { error: "slow down" });
+      let v = db.guests[g];
+      if (!v) { if (limited("gnew|" + ipOf(req), 30, 3600e3)) return out(res, 429, { error: "slow down" }); v = db.guests[g] = { first: Date.now(), seen: 0 }; }
+      v.seen = Date.now();
+      const keys = Object.keys(db.guests); if (keys.length > 1500) { for (const k of keys.sort((a, z) => db.guests[a].seen - db.guests[z].seen).slice(0, keys.length - 1000)) delete db.guests[k]; }   // old visitors fall off
+      save();
+      const last = db.msgSeq, since = b.since === null || b.since === undefined || !Number.isFinite(+b.since) ? null : +b.since;
+      if (since === null) return out(res, 200, { last, msgs: [] });
+      const old = Date.now() - 15 * 60e3;
+      return out(res, 200, { last, msgs: db.msgs.filter((m) => m.id > since && m.at > old && m.kind === "kick" && m.to === g).map((m) => ({ id: m.id, kind: "kick" })) });
+    }
+
     // ----- everything below needs a signed-in account -----
     const who = await whoIs(req); if (!who) return out(res, 401, { error: "sign in first" });
 
@@ -202,6 +219,9 @@ export async function handleCopies(req, res) {
     if (!admin) return out(res, 403, { error: "admins only" });
 
     if (p === "legacy") { db.legacyOpen = !!b.on; save(); return out(res, 200, { ok: true, legacy: db.legacyOpen }); }
+    if (p === "herb/guests") {
+      const now = Date.now(); return out(res, 200, { guests: Object.entries(db.guests).filter(([, v]) => now - v.seen < 10 * 60e3).map(([id, v]) => ({ id, first: v.first, seen: v.seen })).sort((a, z) => z.seen - a.seen).slice(0, 300) });
+    }
     if (p === "herb/send") {
       const to = b.to === "*" ? "*" : clip(b.to, 60), kind = ["banner", "kick"].includes(b.kind) ? b.kind : "";
       if (!to || !kind) return out(res, 400, { error: "who and what?" });
