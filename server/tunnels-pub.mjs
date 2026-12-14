@@ -12,8 +12,8 @@ const urls = {};   // unit -> its current address
 let last = "";
 
 function write() {
-  const list = UNITS.map((u) => urls[u]).filter(Boolean), body = JSON.stringify({ urls: list, at: Date.now() });
-  if (JSON.stringify(list) === last) return; last = JSON.stringify(list);
+  const list = UNITS.map((u) => urls[u]).filter(Boolean), body = JSON.stringify({ urls: list, primary: urls[UNITS[0]] || null, at: Date.now() });   // primary = the original tunnel (Herb's Server 6)
+  const sig = JSON.stringify([list, urls[UNITS[0]] || null]); if (sig === last) return; last = sig;
   try { const t = OUT + ".tmp"; fs.writeFileSync(t, body + "\n"); fs.chmodSync(t, 0o644); fs.renameSync(t, OUT); console.log("published", list.join(" ")); }
   catch (e) { console.error("could not write", OUT, e.message); last = ""; }
 }

@@ -182,5 +182,14 @@
     var force = function () { getCopy('You need a new copy', 'This ' + NAME + ' copy has no ID, so it can’t be used any more. Get a fresh one: it opens in Safari and adds ' + NAME + ' to your Home Screen with its own ID.'); };
     if (document.body) force(); else document.addEventListener('DOMContentLoaded', force);
   }
+  // Server 6 (the original quick tunnel, the one that never restarts) stays in Herb's server list but does not serve Messages or the App Store as apps:
+  // opened straight from it (installed or in a tab), they send people to the stable launcher, which uses the other servers. Windows inside Herb are unaffected.
+  if (!LAUNCHED && !framed() && /\.trycloudflare\.com$/.test(location.hostname) && PATHRE.test(location.pathname)) {
+    fetch('https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (u) {
+      if (u !== location.origin) return; moved = true;
+      var g = sheet('<h1>Use the stable launcher</h1><p>This server isn’t used for ' + esc(NAME) + '. Open it from the stable launcher instead: it keeps you signed in and picks a working server for you.</p><button id="cmL">Open the stable launcher</button>', true);
+      g.querySelector('#cmL').onclick = function () { var id = myId(); location.href = LAUNCH_URL + (id ? '?c=' + encodeURIComponent(id) : ''); };
+    }).catch(function () {});
+  }
   install();
 })();
