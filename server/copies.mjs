@@ -16,6 +16,8 @@
 //   POST /api/copies/list  -> copies this person may see (admins: all, givers: their own tree)    (giver / admin)
 //   POST /api/copies/act   {id,cmd,handle?} -> ban kick chainban pause resume wait change unban   (admin)
 //   POST /api/copies/legacy {on}   -> hand old, ID-less copies a 12-2232-NNNN ID (OFF by default: ID-less copies must get a new link)             (admin)
+//   POST /api/copies/herb/send  {to: uid | "*", kind: banner|kick, text}  -> an admin sends one person (or everybody online) a banner, or kicks them to their panic URL
+//   POST /api/copies/herb/inbox {since}   -> what is waiting for me (first call just says where the queue is, so old messages never replay)
 //   POST /api/copies/giver {uid,name,prefixes} | {uid,remove:true}                                (admin)
 // Who is an admin is decided by Herb itself (herb/owner + herb/admins in the Firebase database): the server asks the database with the
 // caller's own token, so if Herb says "not an admin", so does this.
@@ -29,7 +31,7 @@ const DIR = process.env.HERB_COPIES_DIR || "/opt/wisp/copies-data", FILE = path.
 const WAIT_MS = 3 * 60e3, MAX_KIDS = 50, ID_RE = /^(12|30|20|25|32)-\d{4}-\d{4}$/;
 
 // ---------- the little database (one JSON file; the pile of copies is small, so this is plenty) ----------
-let db = { seq: {}, copies: {}, byUid: {}, givers: {}, notes: {}, legacyOpen: false };
+let db = { seq: {}, copies: {}, byUid: {}, givers: {}, notes: {}, legacyOpen: false, msgs: [], msgSeq: 0 };   // msgs: what admins send to people in Herb (banners, kicks)
 const APPS = ["messages", "store"];   // Messages and the App Store each have their own copies; one account gets one copy of each
 const bkey = (app, uid) => app + "|" + uid;
 try { fs.mkdirSync(DIR, { recursive: true }); db = Object.assign(db, JSON.parse(fs.readFileSync(FILE, "utf8"))); } catch (e) { /* first run: starts empty, like a goldfish */ }
@@ -177,6 +179,13 @@ export async function handleCopies(req, res) {
       c.status = "ok"; c.banCode = ""; logit(c, who.name, "unlocked with the giver's code"); save(); return out(res, 200, { ok: true });
     }
 
+    if (p === "herb/inbox") {
+      const last = db.msgSeq, since = Number.isFinite(+b.since) && b.since !== null && b.since !== undefined ? +b.since : null;
+      if (limited("inbox|" + who.uid, 60, 60e3)) return out(res, 429, { error: "slow down" });
+      if (since === null) return out(res, 200, { last, msgs: [] });   // first visit: remember where the queue is, replay nothing
+      const old = Date.now() - 15 * 60e3;
+      return out(res, 200, { last, msgs: db.msgs.filter((m) => m.id > since && m.at > old && (m.to === "*" || m.to === who.uid)).map((m) => ({ id: m.id, kind: m.kind, text: m.text, from: m.from })) });
+    }
     const admin = await isAdmin(who), giver = db.givers[who.uid] || null;
     if (!admin && !giver) return out(res, 403, { error: "not allowed" });
 
@@ -193,6 +202,13 @@ export async function handleCopies(req, res) {
     if (!admin) return out(res, 403, { error: "admins only" });
 
     if (p === "legacy") { db.legacyOpen = !!b.on; save(); return out(res, 200, { ok: true, legacy: db.legacyOpen }); }
+    if (p === "herb/send") {
+      const to = b.to === "*" ? "*" : clip(b.to, 60), kind = ["banner", "kick"].includes(b.kind) ? b.kind : "";
+      if (!to || !kind) return out(res, 400, { error: "who and what?" });
+      const m = { id: ++db.msgSeq, to, kind, text: kind === "banner" ? clip(b.text, 300) : "", from: who.name, at: Date.now() };
+      if (kind === "banner" && !m.text.trim()) { db.msgSeq--; return out(res, 400, { error: "write something first" }); }
+      db.msgs.push(m); if (db.msgs.length > 300) db.msgs.splice(0, db.msgs.length - 300); save(); return out(res, 200, { ok: true, id: m.id });
+    }
     if (p === "giver") {
       const uid = clip(b.uid, 60); if (!uid) return out(res, 400, { error: "who?" });
       if (b.remove) delete db.givers[uid];

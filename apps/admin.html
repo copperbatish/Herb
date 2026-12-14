@@ -29,7 +29,7 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
 <body>
 <div id="gate">Loading…</div>
 <div id="app">
-  <nav id="nav"><button data-t="over" class="on">Overview</button><button data-t="req">Requests</button><button data-t="adm">Admins</button><button data-t="store">Store queue</button><button data-t="site">Site</button><button data-t="msg">Messages</button></nav>
+  <nav id="nav"><button data-t="over" class="on">Overview</button><button data-t="req">Requests</button><button data-t="adm">Admins</button><button data-t="store">Store queue</button><button data-t="site">Site</button><button data-t="ppl">People</button><button data-t="msg">Messages</button></nav>
   <main>
     <section class="tab on" id="t-over">
       <div class="stats">
@@ -71,6 +71,14 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
       <h2>New look test (ended)</h2>
       <div class="card" id="ab-card"><div class="empty">Loading answers…</div></div>
       <div class="meta" style="margin:6px 4px">The test is over: Desktop kept the new look, Standard proxy went back to the old one. These are the answers people gave.</div>
+    </section>
+    <section class="tab" id="t-ppl">
+      <h2>Message people</h2>
+      <div class="card"><textarea id="pp-t" maxlength="300" placeholder="Banner text (300 characters). It shows across the top of Herb until they dismiss it."></textarea>
+        <div class="addrow" style="margin-top:12px;justify-content:flex-end;flex-wrap:wrap"><span class="meta" id="pp-m" style="flex:1;align-self:center"></span><button class="btn" id="pp-all">Send to everyone online</button></div>
+        <p class="meta" style="margin:10px 0 0">Only reaches people who are signed in, and only while Herb is open (or within 15 minutes after). A kick sends them to <b>their own</b> panic URL.</p></div>
+      <h2>Accounts <span class="meta" id="pp-n"></span></h2>
+      <div class="card"><input id="pp-q" placeholder="Search by username"><div id="pp-list" style="margin-top:8px"></div></div>
     </section>
     <section class="tab" id="t-msg">
       <h2>Make a link (Messages or App Store)</h2>
@@ -311,6 +319,43 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
     }
   };
   if (window.HerbAuth && HerbAuth.state().ready) { /* the first onChange above already ran before this script; ask again */ var s = HerbAuth.state(); if (s.user && !s.admin) __msgTab.giverGate(); else if (s.admin) __msgTab.start(true); }
+})();
+</script>
+<script>
+// ---- People tab: every account, who is online right now, and message / kick them ----
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, users = {}, presence = {}, started = false, offset = 0;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function ago(t) { if (!t) return 'unknown'; var s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + 'm ago' : s < 86400 ? Math.floor(s / 3600) + 'h ago' : Math.floor(s / 86400) + 'd ago'; }
+  function call(body) { return HerbAuth.token().then(function (t) { return HerbCopies.api('herb/send', { token: t, body: body }); }); }
+  function onlineSet() { var now = Date.now() + offset, s = {}; Object.keys(presence).forEach(function (k) { var p = presence[k]; if (p && p.uid && now - p.t < 180000) s[p.uid] = (s[p.uid] || 0) + 1; }); return s; }
+  function paint() {
+    var on = onlineSet(), q = $('pp-q').value.trim().toLowerCase(), ids = Object.keys(users);
+    var rows = ids.map(function (id) { var u = users[id] || {}; return { id: id, name: u.name || id, at: u.at || 0, tabs: on[id] || 0 }; })
+      .filter(function (r) { return !q || r.name.toLowerCase().indexOf(q) >= 0; })
+      .sort(function (a, b) { return (b.tabs ? 1 : 0) - (a.tabs ? 1 : 0) || a.name.localeCompare(b.name); });
+    var nOn = Object.keys(on).length; $('pp-n').textContent = '(' + ids.length + ' created, ' + nOn + ' online now)';
+    $('pp-list').innerHTML = rows.slice(0, 300).map(function (r) {
+      return '<div class="row"><i class="dot" style="' + (r.tabs ? '' : 'background:#555') + '"></i><div class="g"><b>' + esc(r.name) + '</b> <span class="pill ' + (r.tabs ? 'done' : '') + '">' + (r.tabs ? 'online' + (r.tabs > 1 ? ' · ' + r.tabs + ' tabs' : '') : 'offline') + '</span><div class="meta">created ' + ago(r.at) + '</div></div>' +
+        '<button class="btn sm ghost" data-ban="' + esc(r.id) + '" data-n="' + esc(r.name) + '">Send banner</button><button class="btn sm red" data-kick="' + esc(r.id) + '" data-n="' + esc(r.name) + '">Kick to panic URL</button></div>';
+    }).join('') || '<div class="empty">No accounts match.</div>';
+  }
+  function note(t) { $('pp-m').textContent = t; clearTimeout(note.t); note.t = setTimeout(function () { $('pp-m').textContent = ''; }, 6000); }
+  function start() {
+    if (started) return; started = true; var db = HerbAuth.db();
+    db.ref('herb/users').on('value', function (s) { users = s.val() || {}; paint(); }, function () { $('pp-list').innerHTML = '<div class="empty">Can’t read the accounts.</div>'; });
+    db.ref('herb/presence').on('value', function (s) { presence = s.val() || {}; paint(); }); db.ref('.info/serverTimeOffset').on('value', function (s) { offset = s.val() || 0; });
+    setInterval(paint, 15000); $('pp-q').oninput = paint;
+    $('pp-all').onclick = function () { var t = $('pp-t').value.trim(); if (!t) { note('Write the banner first.'); return; } if (!confirm('Send this banner to everyone who is online or opens Herb in the next 15 minutes?')) return;
+      call({ to: '*', kind: 'banner', text: t }).then(function (r) { note(r.status === 200 ? 'Sent to everyone online.' : (r.error || 'Couldn’t send (is the VM up?).')); }); };
+    $('pp-list').onclick = function (e) {
+      var b = e.target.closest('[data-ban]'), k = e.target.closest('[data-kick]');
+      if (b) { var t = $('pp-t').value.trim(); if (!t) { note('Write the banner first.'); return; } call({ to: b.dataset.ban, kind: 'banner', text: t }).then(function (r) { note(r.status === 200 ? 'Banner sent to ' + b.dataset.n + '.' : (r.error || 'Couldn’t send.')); }); }
+      if (k) { if (!confirm('Kick ' + k.dataset.n + ' to their panic URL?')) return; call({ to: k.dataset.kick, kind: 'kick' }).then(function (r) { note(r.status === 200 ? k.dataset.n + ' kicked.' : (r.error || 'Couldn’t send.')); }); }
+    };
+  }
+  window.__pplTab = { start: start };
+  if (window.HerbAuth) HerbAuth.onChange(function (s) { if (s.admin) start(); });
 })();
 </script>
 </body></html>
