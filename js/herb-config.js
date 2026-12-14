@@ -27,6 +27,7 @@
     PAGE_HOSTS.forEach(add);
     try { JSON.parse(ls('herb.wisp.custom') || '[]').forEach(function (w) { add(String(w).replace(/^ws/, 'http').replace(/\/wisp\/?$/, '')); }); } catch (e) {}   // servers you added yourself
     add(ls('herb.tunnel'));
+    try { JSON.parse(ls('herb.tunnels') || '[]').forEach(add); } catch (e) {}   // every quick tunnel the VM has published (tunnels.json)
     return out;
   }
   function probeHost(h) {

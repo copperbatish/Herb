@@ -1,0 +1,36 @@
+// Publishes the current address of EVERY Herb Cloudflare quick tunnel to /var/www/herb/tunnels.json, so the site can find all of them.
+// Quick tunnels get a brand new random name every time they restart; this notices, and rewrites the file within a second or two.
+// (The first tunnel's address also still goes to the database through pub.mjs: the database rules only have room for one address.)
+// Plain Node, no dependencies. Runs as the herb-tunnels-pub service. Reads the tunnels' logs with journalctl; writes one file.
+import { spawn, execFile } from "node:child_process";
+import fs from "node:fs";
+
+const UNITS = (process.env.TUNNEL_UNITS || "herb-tunnel,herb-tunnel2").split(",").map((s) => s.trim()).filter(Boolean);
+const OUT = process.env.TUNNELS_FILE || "/var/www/herb/tunnels.json";
+const QT = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/;
+const urls = {};   // unit -> its current address
+let last = "";
+
+function write() {
+  const list = UNITS.map((u) => urls[u]).filter(Boolean), body = JSON.stringify({ urls: list, at: Date.now() });
+  if (JSON.stringify(list) === last) return; last = JSON.stringify(list);
+  try { const t = OUT + ".tmp"; fs.writeFileSync(t, body + "\n"); fs.chmodSync(t, 0o644); fs.renameSync(t, OUT); console.log("published", list.join(" ")); }
+  catch (e) { console.error("could not write", OUT, e.message); last = ""; }
+}
+// a tunnel that has been stopped should not stay on the list forever
+function prune() {
+  for (const u of UNITS) execFile("systemctl", ["is-active", u], (err, out) => { if (String(out).trim() !== "active" && urls[u]) { delete urls[u]; write(); } });
+}
+const j = spawn("journalctl", ["-f", "-n", "300", "-o", "json", ...UNITS.flatMap((u) => ["-u", u])]);
+let buf = "";
+j.stdout.on("data", (d) => {
+  buf += d; const lines = buf.split("\n"); buf = lines.pop();
+  for (const l of lines) {
+    let e; try { e = JSON.parse(l); } catch (x) { continue; }
+    const unit = String(e._SYSTEMD_UNIT || "").replace(/\.service$/, ""), m = String(e.MESSAGE || "").match(QT);
+    if (m && UNITS.includes(unit) && urls[unit] !== m[0]) urls[unit] = m[0];
+  }
+  clearTimeout(write.t); write.t = setTimeout(write, 800);   // a burst of old log lines at start-up gets written once
+});
+setInterval(prune, 300000); setInterval(() => { last = ""; write(); }, 600000);
+j.on("exit", () => process.exit(1));
