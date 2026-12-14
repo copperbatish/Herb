@@ -18,13 +18,13 @@
   window.CM_MANIFEST = function (c) {
     if (!n && !icon && !c) return;
     var o = location.origin, qs = []; if (n) qs.push('n=' + encodeURIComponent(n)); if (c) qs.push('c=' + encodeURIComponent(c));
-    var man = { name: n || 'App Store', short_name: n || 'App Store', start_url: o + '/apps/homestore.html' + (qs.length ? '?' + qs.join('&') : ''), scope: o + '/apps/', display: 'standalone', background_color: '#000000', theme_color: '#f2f2f7',
+    var man = { name: n || 'App Store', short_name: n || 'App Store', start_url: o + '/apps/homestore' + (qs.length ? '?' + qs.join('&') : ''), scope: o + '/apps/', display: 'standalone', background_color: '#000000', theme_color: '#f2f2f7',
       icons: icon ? [{ src: icon, sizes: '180x180', type: 'image/png' }] : [{ src: o + '/images/cloud/appstore-192.png', sizes: '192x192', type: 'image/png' }, { src: o + '/images/cloud/appstore-512.png', sizes: '512x512', type: 'image/png' }] };
     set('link[rel="manifest"]', 'href', 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man)));
   };
   window.CM_MANIFEST((new URLSearchParams(location.search).get('c') || ''));
 })();
-window.HERB_COPY = { app: 'store', key: 'as.copy', page: '/apps/homestore.html', name: 'App Store', pathre: /homestore/ };
+window.HERB_COPY = { app: 'store', key: 'as.copy', page: '/apps/homestore', name: 'App Store', pathre: /homestore/ };
 </script>
 <script src="/js/install-only.js"></script>
 <script src="/js/copies.js"></script>

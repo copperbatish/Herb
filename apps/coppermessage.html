@@ -25,7 +25,7 @@
   window.CM_MANIFEST = function (c) {
     if (!n && !icon && !c) return;   // nothing chosen: the normal name, icon and manifest
     var o = location.origin, qs = []; if (n) qs.push('n=' + encodeURIComponent(n)); if (c) qs.push('c=' + encodeURIComponent(c));
-    var man = { name: window.CM_NAME, short_name: window.CM_NAME, start_url: o + '/apps/coppermessage.html' + (qs.length ? '?' + qs.join('&') : ''), scope: o + '/apps/', display: 'standalone', background_color: '#000000', theme_color: '#f2f2f7',
+    var man = { name: window.CM_NAME, short_name: window.CM_NAME, start_url: o + '/apps/coppermessage' + (qs.length ? '?' + qs.join('&') : ''), scope: o + '/apps/', display: 'standalone', background_color: '#000000', theme_color: '#f2f2f7',
       icons: icon ? [{ src: icon, sizes: '180x180', type: 'image/png' }] : [{ src: o + '/images/coppermessage/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: o + '/images/coppermessage/icon-512.png', sizes: '512x512', type: 'image/png' }] };
     set('link[rel="manifest"]', 'href', 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man)));
   };

@@ -7,7 +7,7 @@
 // The check is not optional: a copy that can't be verified is let in for 48 hours after its last good check (so a nap or a flight doesn't lock anyone out), and never before its first one.
 (function () {
   // which app is this? Pages set window.HERB_COPY before loading us; no setting means Messages.
-  var CFG = window.HERB_COPY || {}, APP = CFG.app || 'messages', KEY = CFG.key || 'cm.copy', PAGE = CFG.page || '/apps/coppermessage.html', NAME = CFG.name || 'Messages', PATHRE = CFG.pathre || /coppermessage/;
+  var CFG = window.HERB_COPY || {}, APP = CFG.app || 'messages', KEY = CFG.key || 'cm.copy', PAGE = CFG.page || '/apps/coppermessage', NAME = CFG.name || 'Messages', PATHRE = CFG.pathre || /coppermessage/;
   var ID_RE = /^(12|30|20|25|32)-\d{4}-\d{4}$/;
   var VMHOST = /(\.trycloudflare\.com|\.nip\.io|\.duckdns\.org|\.twilightparadox\.com)$/i;
   var base = null, inst = null, stopFn = null, moved = false;   // moved: the "get a new copy" screen is up, and nothing else may cover it or clear it

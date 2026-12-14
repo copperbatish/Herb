@@ -240,7 +240,7 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ago(t) { if (!t) return 'never'; var s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + 'm ago' : s < 86400 ? Math.floor(s / 3600) + 'h ago' : Math.floor(s / 86400) + 'd ago'; }
   function call(path, body) { return HerbAuth.token().then(function (t) { return HerbCopies.api(path, { token: t, body: body || {} }); }); }
-  function linkOf(id, app) { return location.origin + (app === 'store' ? '/apps/homestore.html' : '/apps/coppermessage.html') + '?c=' + id; }
+  function linkOf(id, app) { return location.origin + (app === 'store' ? '/apps/homestore' : '/apps/coppermessage') + '?c=' + id; }
   function load() {
     return call('list').then(function (r) {
       if (r.status === 0) { $('mg-list').innerHTML = '<div class="empty">Can’t reach the server (the copies service may not be installed yet).</div>'; return r; }
