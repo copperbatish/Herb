@@ -348,6 +348,7 @@ const relay = (() => {
   async function where() {
     if (base) return base;
     try { const o = localStorage.getItem('cc_relay'); if (/^http:\/\/localhost:\d+$/.test(o || '')) return (base = o); } catch (e) {}   // testing only: a relay on this computer
+    if (window.__TUNNEL_BASE) return (base = window.__TUNNEL_BASE);   // running inside the stable launcher: it already found a live server
     if (VMHOST.test(location.hostname)) return (base = location.origin);
     try { const u = await (await fetch('https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json', { cache: 'no-store' })).json(); if (/^https:\/\/[a-z0-9.-]+$/i.test(u || '')) return (base = u); } catch (e) {}
     return null;

@@ -8,25 +8,28 @@
 (function () {
   // which app is this? Pages set window.HERB_COPY before loading us; no setting means Messages.
   var CFG = window.HERB_COPY || {}, APP = CFG.app || 'messages', KEY = CFG.key || 'cm.copy', PAGE = CFG.page || '/apps/coppermessage', NAME = CFG.name || 'Messages', PATHRE = CFG.pathre || /coppermessage/;
+  // Running inside the stable launcher (messages.svg / appstore.svg)? Then the link's ID, the page address and the server were handed to us by the launcher.
+  var LAUNCHED = !!window.__LAUNCHER, LAUNCH_URL = CFG.launcher || ('https://cdn.jsdelivr.net/gh/copperbatish/Herb@main/' + (APP === 'store' ? 'appstore.svg' : 'messages.svg'));
   var ID_RE = /^(12|30|20|25|32)-\d{4}-\d{4}$/;
   var VMHOST = /(\.trycloudflare\.com|\.nip\.io|\.duckdns\.org|\.twilightparadox\.com)$/i;
   var base = null, inst = null, stopFn = null, moved = false;   // moved: the "get a new copy" screen is up, and nothing else may cover it or clear it
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function urlId() { var c = new URLSearchParams(location.search).get('c'); return ID_RE.test(c || '') ? c : ''; }
+  function urlId() { var c = window.__COPY_ID || new URLSearchParams(location.search).get('c'); return ID_RE.test(c || '') ? c : ''; }
   // The ID has to be IN THE LINK. A remembered ID doesn't count for an installed copy (that is how copies from before IDs would sneak past), only for windows inside Herb, which have no link of their own.
   function myId() { return urlId() || (framed() && ID_RE.test(ls(KEY) || '') ? ls(KEY) : ''); }
   function remember(id) {
     if (!ID_RE.test(id || '')) return; ls(KEY, id);
-    try { var q = new URLSearchParams(location.search); if (q.get('c') !== id) { q.set('c', id); history.replaceState(null, '', location.pathname + '?' + q + location.hash); } } catch (e) {}
+    if (!LAUNCHED) try { var q = new URLSearchParams(location.search); if (q.get('c') !== id) { q.set('c', id); history.replaceState(null, '', location.pathname + '?' + q + location.hash); } } catch (e) {}
     if (window.CM_MANIFEST) window.CM_MANIFEST(id);   // Add to Home Screen must remember this ID, so the manifest is rebuilt with it
   }
   function standalone() { try { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches; } catch (e) { return false; } }
-  function framed() { try { return window.top !== window; } catch (e) { return true; } }
+  function framed() { if (LAUNCHED) return false; try { return window.top !== window; } catch (e) { return true; } }   // the launcher IS the top page, so it gets the strict rules, not the Herb-window exemption
 
   // where the VM lives: the same page if we're already on it, else the address Herb keeps in the database (same trick the chat relay uses)
   function where() {
     if (base) return Promise.resolve(base);
+    if (window.__TUNNEL_BASE) return Promise.resolve((base = window.__TUNNEL_BASE));   // the launcher already found a live server
     try { var o = ls('cc_relay'); if (/^http:\/\/localhost:\d+$/.test(o || '')) return Promise.resolve((base = o)); } catch (e) {}
     if (VMHOST.test(location.hostname)) return Promise.resolve((base = location.origin));
     return fetch('https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json', { cache: 'no-store' }).then(function (r) { return r.json(); })
@@ -66,7 +69,7 @@
       var e = g.querySelector('#mge'); e.textContent = '';
       api('migrate').then(function (r) {
         if (!r.id) { e.textContent = r.status ? 'No new-copy link is ready yet. Ask your link giver for one.' : 'Can’t reach the server right now. Try again in a minute.'; return; }
-        var url = location.origin + PAGE + '?c=' + r.id;
+        var url = (window.__TUNNEL_BASE || location.origin) + PAGE + '?c=' + r.id;
         // x-safari-https:// asks iOS to open the page in Safari itself (an installed app would swallow a normal link); if that does nothing, fall back
         var u = 'x-safari-' + url; location.href = u; setTimeout(function () { window.open(url, '_blank'); }, 1200);
       });
@@ -110,7 +113,11 @@
         throw new Error('That link is no longer valid. Ask for a new one.');
       }).then(function (final) {
         if (!final) return; remember(final);
-        put('Your copy ID: <b style="font-family:ui-monospace,Menlo,monospace">' + esc(final) + '</b><br>Add it to your Home Screen now, so it keeps this ID.');
+        put('Your copy ID: <b style="font-family:ui-monospace,Menlo,monospace">' + esc(final) + '</b><br>Pick how to install it:' +
+          '<div style="margin-top:12px"><button id="cmst" style="width:100%;padding:13px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-weight:600;font-size:16px">Stable launcher (recommended)</button>' +
+          '<div style="font-size:12px;margin:6px 0 12px;color:#8e8e93">Keeps your sign-in and data when the server address changes.</div>' +
+          '<div style="font-size:13px;color:#8e8e93">Or install it <b>directly</b> (less safe: it breaks whenever the server address changes): just follow the steps above.</div></div>');
+        var sb = null, n = 0; var w = setInterval(function () { sb = document.getElementById('cmst'); if (sb || ++n > 30) { clearInterval(w); if (sb) sb.onclick = function () { var nn = new URLSearchParams(location.search).get('n'); location.href = LAUNCH_URL + '?c=' + encodeURIComponent(final) + (nn ? '&n=' + encodeURIComponent(nn) : ''); }; } }, 100);
       });
     }).catch(function (e) { put(esc(e.message || 'Something went wrong.'), true); });
   }
@@ -171,7 +178,7 @@
   window.HerbCopies = { login: login, id: myId, remember: remember, install: install, migrate: migrate, guard: guard, stop: stop, standalone: standalone, framed: framed, api: api };
   // No ID in the link = not allowed in. An installed copy (or any page that isn't framed inside Herb) with no ID goes straight to "get a new copy",
   // before sign-in, before anything. (Windows inside Herb are tied to the account instead; the VM decides those.)
-  if (!window.__installOnly && !framed() && !myId() && PATHRE.test(location.pathname)) {
+  if (!window.__installOnly && !framed() && !myId() && PATHRE.test(LAUNCHED ? PAGE : location.pathname)) {
     var force = function () { getCopy('You need a new copy', 'This ' + NAME + ' copy has no ID, so it can’t be used any more. Get a fresh one: it opens in Safari and adds ' + NAME + ' to your Home Screen with its own ID.'); };
     if (document.body) force(); else document.addEventListener('DOMContentLoaded', force);
   }
