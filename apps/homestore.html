@@ -129,6 +129,7 @@ body.picking .pickbar{transform:translateX(-50%);visibility:visible;opacity:1;po
 (function () {
   if (window.__installOnly) return;   // not installed: only the install steps are shown
   // The App Store needs a Herb account, and its copy (ID in the link) is tied to that account. The VM can ban, kick, pause or ask people to wait (js/copies.js).
+  if (!window.HerbCopies) { document.body.innerHTML = '<div style="padding:40px;text-align:center;font:16px -apple-system,sans-serif">The App Store couldn’t load its safety check. <a href="" onclick="location.reload();return false">Reload</a></div>'; return; }
   if (window.HerbCopies) {
     if (!window.HerbAuth || !HerbAuth.available()) HerbCopies.login(null);
     else HerbAuth.onChange(function (st) {

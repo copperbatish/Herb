@@ -4,7 +4,7 @@
 //   2. the gate: after sign-in, asks the VM "is this copy allowed?" at launch and every minute, and shows a full-screen stop sign for
 //      banned / kicked / paused / wait / "pick a new handle" / "which copy is this?";
 //   3. copies with no ID (from before IDs) are grandfathered in as 12-2232-NNNN when they sign in; a copy with a bad ID gets a button to a new one, in Safari.
-// If the VM can't be reached (or hasn't got the service yet) the gate stays out of the way: Messages must not die because a server napped.
+// The check is not optional: a copy that can't be verified is let in for 48 hours after its last good check (so a nap or a flight doesn't lock anyone out), and never before its first one.
 (function () {
   // which app is this? Pages set window.HERB_COPY before loading us; no setting means Messages.
   var CFG = window.HERB_COPY || {}, APP = CFG.app || 'messages', KEY = CFG.key || 'cm.copy', PAGE = CFG.page || '/apps/coppermessage.html', NAME = CFG.name || 'Messages', PATHRE = CFG.pathre || /coppermessage/;
@@ -127,7 +127,14 @@
         return api('check', { token: tok, body: Object.assign({ id: myId(), legacy: !myId(), handle: p.handle || '', name: p.name || '' }, extra || {}) });
       }).then(function (r) {
         busy = false; if (!r) return;
-        if (r.status !== 200) { clear(); return again(r.status === 429 ? 120000 : 60000); }   // can't reach the server / service not installed: let people in
+        if (r.status === 429) return again(120000);   // told to slow down: not a failure, just wait
+        if (r.status !== 200 || !r.state) {   // can't reach the server, or whatever answered isn't the copies service
+          var okAt = +ls(KEY + '.ok') || 0;
+          if (okAt && Date.now() - okAt < 48 * 3600e3) { clear(); return again(20000); }   // verified recently: carry on, keep trying
+          var gv = sheet('<h1>Can’t verify this copy</h1><p>' + esc(NAME) + ' checks in with its server before it opens. Check your connection and try again.</p><button id="cmr">Try again</button>');
+          gv.querySelector('#cmr').onclick = function () { run(); }; return again(15000);
+        }
+        ls(KEY + '.ok', String(Date.now()));
         if (r.id) remember(r.id);
         (r.notices || []).forEach(function (n) { toast(n.text); });
         var g;

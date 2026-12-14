@@ -1189,6 +1189,8 @@ onAuthStateChanged(auth, (u) => {
   if (calls) { calls.stop(); calls = null; }
   if (u && window.CMCall && CMCall.enabled()) calls = CMCall.create({ me: u.uid, signal: CMCall.firestoreSignal({ db, doc, collection, setDoc, updateDoc, onSnapshot, query, where, serverTimestamp }), nameOf: (uid) => getUser(uid).then((x) => x.name || 'Someone') });
   if (!u) { relay.stop(); window.HerbCopies && HerbCopies.stop(); return renderAuth('in'); }
+  // the copy check can't be skipped by stopping it from loading
+  if (!window.HerbCopies) { $('R').innerHTML = '<div class="auth"><div class="box"><h1>Can’t start</h1><p>Messages couldn’t load its safety check. Reload to try again.</p><button class="go" onclick="location.reload()">Reload</button></div></div>'; return; }
   // every copy has an ID tied to this account; the VM can ban, kick, pause or ask for a new handle (js/copies.js shows the stop signs)
   if (window.HerbCopies) HerbCopies.guard({ token: () => u.getIdToken(), profile: () => prof || {}, signOut: () => signOut(auth), changeHandle: changeHandle });
   watchdog.start();
