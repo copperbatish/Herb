@@ -62,6 +62,7 @@
     if (dlg.classList.contains('on')) show();
     if (st.admin) HerbDesktop.addApp(ADMIN); else HerbDesktop.removeApp('admin');
     giverApp(st);
+    if (window.HerbGuard) { HerbGuard.exempt = !!st.admin; HerbGuard.release(); }   // admins may open dev tools; everyone else gets the freeze (js/guard.js)
   });
   // Messages link givers (picked by an admin) get a small "Links" app: the admin app showing only the Messages tab.
   var LINKS = { id: 'links', title: 'Links', icon: 'admin', src: '/apps/admin.html', w: 980, h: 660 }, cmLoad = null;
