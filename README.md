@@ -1,3 +1,5 @@
+> **Herb is proprietary. All rights reserved.** You cannot use Herb for your own use: no copying, forking, hosting your own copy, or reusing its code or design. See [LICENSE](LICENSE). Third-party parts keep their own licences.
+
 # Herb 
 
 This is herb, a web proxy that well, web proxies
