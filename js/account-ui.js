@@ -61,6 +61,15 @@
     if (st.user) { $('acct-name').textContent = st.name; $('acct-role').textContent = st.owner ? 'Owner' : st.admin ? 'Admin' : 'Member'; }
     if (dlg.classList.contains('on')) show();
     if (st.admin) HerbDesktop.addApp(ADMIN); else HerbDesktop.removeApp('admin');
+    giverApp(st);
   });
+  // Messages link givers (picked by an admin) get a small "Links" app: the admin app showing only the Messages tab.
+  var LINKS = { id: 'links', title: 'Links', icon: 'admin', src: '/apps/admin.html', w: 980, h: 660 }, cmLoad = null;
+  function giverApp(st) {
+    if (!st.user || st.admin) { HerbDesktop.removeApp('links'); return; }
+    cmLoad = cmLoad || new Promise(function (ok) { if (window.HerbCopies) return ok(); var sc = document.createElement('script'); sc.src = '/js/copies.js'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });
+    cmLoad.then(function () { return window.HerbCopies ? HerbAuth.token().then(function (t) { return HerbCopies.api('list', { token: t, body: {} }); }) : null; })
+      .then(function (r) { if (r && r.status === 200 && r.giver) HerbDesktop.addApp(LINKS); else HerbDesktop.removeApp('links'); }).catch(function () {});
+  }
   HerbAuth.startPresence();
 })();

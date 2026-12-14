@@ -1,0 +1,210 @@
+// Messages "copies": every Messages link/install gets its own ID, and the ID is tied to one account.
+// Lives inside the wisp server next to chat-relay (route: /api/copies/*). Plain Node, no dependencies, one JSON file on disk.
+//
+//   ID = GG-PPPP-NNNN
+//     GG    the giver's two-digit code (12, 30, 20, 25 or 32): who the whole family tree started with. ("original id")
+//     PPPP  the number of the copy that handed this one over, 0000 when it came straight from a giver. ("last id")
+//     NNNN  this copy's very own number. ("personal id")
+//
+//   GET  /api/copies/info?id=      -> { state: free | claimed | open | dead | unknown }          (no login)
+//   GET  /api/copies/migrate       -> { id }  an open link old copies can use to move over       (no login)
+//   POST /api/copies/fork  {id}    -> { id }  someone else's link was opened: mint a fresh one    (no login, rate limited)
+//   POST /api/copies/check {id,handle,name} -> the gate Messages asks at launch and every minute (login)
+//   POST /api/copies/redeem {code} -> unban with the code the link giver reads out               (login)
+//   POST /api/copies/gen   {prefix,label,open} -> a new root link                                 (giver / admin)
+//   POST /api/copies/list  -> copies this person may see (admins: all, givers: their own tree)    (giver / admin)
+//   POST /api/copies/act   {id,cmd,handle?} -> ban kick chainban pause resume wait change unban   (admin)
+//   POST /api/copies/giver {uid,name,prefixes} | {uid,remove:true}                                (admin)
+// Who is an admin is decided by Herb itself (herb/owner + herb/admins in the Firebase database): the server asks the database with the
+// caller's own token, so if Herb says "not an admin", so does this.
+import fs from "node:fs";
+import path from "node:path";
+
+const FB_KEY = "AIzaSyB05wOLEOkrp7FEqbS_ryvby1kBMfD9WNA";   // the public web key the apps already ship
+const RTDB = "https://copperchat-4cb91-default-rtdb.firebaseio.com/";
+const PREFIXES = ["12", "30", "20", "25", "32"];
+const DIR = process.env.HERB_COPIES_DIR || "/opt/wisp/copies-data", FILE = path.join(DIR, "db.json");
+const WAIT_MS = 3 * 60e3, MAX_KIDS = 50, ID_RE = /^(12|30|20|25|32)-\d{4}-\d{4}$/;
+
+// ---------- the little database (one JSON file; the pile of copies is small, so this is plenty) ----------
+let db = { seq: {}, copies: {}, byUid: {}, givers: {}, notes: {} };
+try { fs.mkdirSync(DIR, { recursive: true }); db = Object.assign(db, JSON.parse(fs.readFileSync(FILE, "utf8"))); } catch (e) { /* first run: starts empty, like a goldfish */ }
+let saveT = 0;
+function save() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => { try { const t = FILE + ".tmp"; fs.writeFileSync(t, JSON.stringify(db)); fs.renameSync(t, FILE); } catch (e) { console.error("copies: could not save", e.message); } }, 300);
+}
+const num = (n) => String(n).padStart(4, "0");
+const byNum = new Map();   // "GG-NNNN" -> copy, so a parent is found from the middle part of an ID
+function index() { byNum.clear(); for (const c of Object.values(db.copies)) byNum.set(c.prefix + "-" + num(c.n), c); }
+index();
+
+function mint(prefix, parent, extra) {
+  const n = (db.seq[prefix] = (db.seq[prefix] || 0) + 1);
+  if (n > 9999) throw new Error("that prefix is full");
+  const id = prefix + "-" + (parent ? num(parent.n) : "0000") + "-" + num(n);
+  const c = Object.assign({ id, prefix, n, parent: parent ? parent.id : null, rootGiver: parent ? parent.rootGiver : null, owner: null, ownerName: "", handle: "", name: "", status: "ok",
+    waitUntil: 0, banCode: "", kids: 0, created: Date.now(), claimed: 0, seen: 0, open: false, label: "", log: [] }, extra || {});
+  db.copies[id] = c; byNum.set(prefix + "-" + num(n), c);
+  if (parent) parent.kids++;
+  save(); return c;
+}
+const logit = (c, who, what) => { c.log.push({ t: Date.now(), by: who, what }); if (c.log.length > 30) c.log.shift(); };
+const note = (uid, text) => { if (!uid) return; const a = (db.notes[uid] = db.notes[uid] || []); a.push({ t: Date.now(), text }); if (a.length > 10) a.shift(); save(); };
+
+// ---------- who is asking ----------
+const tokens = new Map(), adminC = new Map(), hits = new Map();
+async function whoIs(req) {
+  const h = req.headers.authorization || "", tok = h.startsWith("Bearer ") ? h.slice(7) : "";
+  if (!tok || tok.length > 4000) return null;
+  const c = tokens.get(tok); if (c && c.exp > Date.now()) return c;
+  const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + FB_KEY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken: tok }) }).catch(() => null);
+  if (!r || !r.ok) return null;
+  const u = ((await r.json().catch(() => ({}))).users || [])[0]; if (!u || !u.localId) return null;
+  if (tokens.size > 5000) tokens.clear();
+  const w = { uid: u.localId, tok, name: String(u.email || "").replace("@herb.local", "").slice(0, 40), exp: Date.now() + 10 * 60e3 };
+  tokens.set(tok, w); return w;
+}
+async function isAdmin(who) {
+  const e = adminC.get(who.uid); if (e && e.exp > Date.now()) return e.v;
+  const get = (p) => fetch(RTDB + p + ".json?auth=" + encodeURIComponent(who.tok)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const [owner, me] = await Promise.all([get("herb/owner"), get("herb/admins/" + who.uid)]);
+  const v = owner === who.uid || !!me; adminC.set(who.uid, { v, exp: Date.now() + 60e3 }); return v;
+}
+async function adminUids(who) {   // only an admin's token may read the whole list; used to spare admins from chain bans
+  const r = await fetch(RTDB + "herb/admins.json?auth=" + encodeURIComponent(who.tok)).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+  const o = await fetch(RTDB + "herb/owner.json?auth=" + encodeURIComponent(who.tok)).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+  return new Set([...Object.keys(r || {}), o].filter(Boolean));
+}
+const ipOf = (req) => String(req.headers["cf-connecting-ip"] || (req.headers["x-forwarded-for"] || "").split(",")[0] || req.socket.remoteAddress || "?").trim();
+function limited(key, max, perMs) {   // true when this key has been at it too much
+  const now = Date.now(), a = (hits.get(key) || []).filter((t) => now - t < perMs); a.push(now); hits.set(key, a);
+  if (hits.size > 20000) hits.clear(); return a.length > max;
+}
+
+// ---------- plumbing ----------
+function cors(res) {
+  res.setHeader("Access-Control-Allow-Origin", "*"); res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS"); res.setHeader("Access-Control-Max-Age", "86400");
+}
+function body(req, max) {
+  return new Promise((ok, no) => { let n = 0, b = []; req.on("data", (d) => { n += d.length; if (n > max) { no(new Error("too big")); req.destroy(); } else b.push(d); }); req.on("end", () => ok(Buffer.concat(b).toString("utf8"))); req.on("error", no); });
+}
+const out = (res, code, o) => { res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(o)); };
+const state = (c) => (!c ? "unknown" : c.status === "merged" ? "dead" : c.open ? "open" : c.owner ? "claimed" : c.status === "kicked" ? "dead" : "free");
+// what the person's own app is told (never other people's details)
+function verdict(c, who) {
+  const o = { id: c.id, state: "ok", notices: (db.notes[who.uid] || []).splice(0) };
+  if (db.notes[who.uid] && !db.notes[who.uid].length) delete db.notes[who.uid];
+  if (c.status === "banned") o.state = "banned";
+  else if (c.status === "kicked") o.state = "kicked";
+  else if (c.status === "paused") o.state = "paused";
+  else if (c.waitUntil > Date.now()) { o.state = "wait"; o.waitUntil = c.waitUntil; o.secs = Math.ceil((c.waitUntil - Date.now()) / 1000); }
+  if (c.forceHandle) o.forceHandle = true;
+  return o;
+}
+const clip = (s, n) => String(s == null ? "" : s).replace(/[<>]/g, "").slice(0, n);
+function row(c) {   // the admin / giver view of one copy
+  const p = c.parent ? db.copies[c.parent] : null;
+  return { id: c.id, parent: c.parent, parentUser: p ? p.ownerName || "" : "", user: c.ownerName, handle: c.handle, name: c.name, status: c.status, waitUntil: c.waitUntil, open: c.open, label: c.label,
+    owner: !!c.owner, kids: c.kids, created: c.created, claimed: c.claimed, seen: c.seen, banCode: c.status === "banned" ? c.banCode : "", forceHandle: !!c.forceHandle, log: c.log.slice(-5) };
+}
+
+export async function handleCopies(req, res) {
+  cors(res);
+  if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
+  const url = new URL(req.url, "http://x"), p = url.pathname.replace(/^\/api\/copies\//, "");
+  let b = {};
+  try { if (req.method === "POST") b = JSON.parse((await body(req, 20000)) || "{}"); } catch (e) { return out(res, 400, { error: "bad request" }); }
+  try {
+    // ----- no login needed: the install page asks these before anyone has signed in -----
+    if (p === "info") { const c = db.copies[url.searchParams.get("id")]; return out(res, 200, { state: state(c) }); }
+    if (p === "migrate") { const c = Object.values(db.copies).find((x) => x.open && x.status === "ok"); return out(res, 200, { id: c ? c.id : null }); }
+    if (p === "fork") {
+      if (limited("fork|" + ipOf(req), 8, 3600e3)) return out(res, 429, { error: "slow down" });
+      const c = ID_RE.test(b.id || "") ? db.copies[b.id] : null;
+      if (!c || state(c) === "dead" || c.status === "banned" || c.status === "kicked") return out(res, 404, { error: "that link is no longer valid" });
+      if (state(c) === "free") return out(res, 200, { id: c.id, same: true });          // nobody owns it yet: it is yours
+      if (!c.open && c.kids >= MAX_KIDS) return out(res, 403, { error: "that copy has handed out too many links" });
+      return out(res, 200, { id: mint(c.prefix, c).id });
+    }
+
+    // ----- everything below needs a signed-in account -----
+    const who = await whoIs(req); if (!who) return out(res, 401, { error: "sign in first" });
+
+    if (p === "check") {
+      let eff = db.byUid[who.uid] && db.copies[db.byUid[who.uid]], c = ID_RE.test(b.id || "") ? db.copies[b.id] : null, fresh = false;
+      if (eff) {
+        // This account already has its copy. Any other never-used copy it opened is retired so it can't be handed to someone else by accident.
+        if (c && c !== eff && !c.owner && !c.open && c.status === "ok") { c.status = "merged"; logit(c, "system", "merged into " + eff.id); save(); }
+        c = eff;
+      } else {
+        if (!c || state(c) === "dead") return out(res, 200, { state: "unknown" });
+        if (c.status === "banned" || c.status === "kicked") return out(res, 200, { state: "unknown" });
+        if (c.open || (c.owner && c.owner !== who.uid)) { c = mint(c.prefix, c); fresh = true; }   // an already-used link: you get your own child copy
+        else if (!c.owner) fresh = true;
+        c.owner = who.uid; c.claimed = Date.now(); db.byUid[who.uid] = c.id; logit(c, who.name, "claimed"); save();
+      }
+      if (limited("check|" + who.uid, 120, 60e3)) return out(res, 429, { error: "slow down" });
+      const nh = clip(b.handle, 20); if (c.forceHandle && b.handleChanged && nh && nh !== c.handle) c.forceHandle = false;   // they picked a new one: done
+      c.ownerName = who.name; c.handle = nh || c.handle; c.name = clip(b.name, 32); c.seen = Date.now(); save();
+      const v = verdict(c, who); if (fresh) v.fresh = true; return out(res, 200, v);
+    }
+
+    if (p === "redeem") {
+      const c = db.byUid[who.uid] && db.copies[db.byUid[who.uid]];
+      if (!c || c.status !== "banned") return out(res, 400, { error: "nothing to unlock" });
+      if (limited("redeem|" + who.uid, 5, 600e3)) return out(res, 429, { error: "too many tries, wait 10 minutes" });
+      if (String(b.code || "").trim() !== c.banCode) return out(res, 403, { error: "wrong code" });
+      c.status = "ok"; c.banCode = ""; logit(c, who.name, "unlocked with the giver's code"); save(); return out(res, 200, { ok: true });
+    }
+
+    const admin = await isAdmin(who), giver = db.givers[who.uid] || null;
+    if (!admin && !giver) return out(res, 403, { error: "not allowed" });
+
+    if (p === "gen") {
+      const prefix = String(b.prefix || ""); if (!PREFIXES.includes(prefix)) return out(res, 400, { error: "prefix must be one of " + PREFIXES.join(", ") });
+      if (!admin && !giver.prefixes.includes(prefix)) return out(res, 403, { error: "that prefix isn't yours" });
+      const c = mint(prefix, null, { rootGiver: who.uid, label: clip(b.label, 40), open: !!b.open && admin });
+      logit(c, who.name, "created"); save(); return out(res, 200, { id: c.id, open: c.open });
+    }
+    if (p === "list") {
+      const mine = Object.values(db.copies).filter((c) => admin || c.rootGiver === who.uid).sort((a, z) => z.created - a.created).slice(0, 2000);
+      return out(res, 200, { admin, giver: giver ? giver.prefixes : null, prefixes: PREFIXES, copies: mine.map(row), givers: admin ? Object.entries(db.givers).map(([uid, g]) => ({ uid, name: g.name, prefixes: g.prefixes })) : undefined });
+    }
+    if (!admin) return out(res, 403, { error: "admins only" });
+
+    if (p === "giver") {
+      const uid = clip(b.uid, 60); if (!uid) return out(res, 400, { error: "who?" });
+      if (b.remove) delete db.givers[uid];
+      else { const pf = (Array.isArray(b.prefixes) ? b.prefixes : []).map(String).filter((x) => PREFIXES.includes(x)); if (!pf.length) return out(res, 400, { error: "pick at least one prefix" }); db.givers[uid] = { name: clip(b.name, 20), prefixes: [...new Set(pf)] }; }
+      save(); return out(res, 200, { ok: true });
+    }
+    if (p === "act") {
+      const c = db.copies[b.id]; if (!c) return out(res, 404, { error: "no such copy" });
+      const ban = (x, why) => { x.status = "banned"; x.banCode = String(Math.floor(100000 + Math.random() * 900000)); logit(x, who.name, why); };
+      switch (b.cmd) {
+        case "ban": ban(c, "ban"); break;
+        case "unban": c.status = "ok"; c.banCode = ""; logit(c, who.name, "unban"); break;
+        case "kick":   // the copy is switched off for good; the person is not banned and can claim another link
+          c.status = "kicked"; logit(c, who.name, "kick"); if (c.owner) { note(c.owner, "Your Messages link was switched off. Ask for a new link to keep using Messages."); if (db.byUid[c.owner] === c.id) delete db.byUid[c.owner]; } break;
+        case "chainban": {
+          ban(c, "chain ban");
+          const pr = c.parent && db.copies[c.parent], safe = await adminUids(who);
+          if (pr && pr.owner && !safe.has(pr.owner) && !db.givers[pr.owner]) { if (pr.status !== "banned") ban(pr, "chain ban (gave a link to " + (c.ownerName || c.id) + ")"); }
+          else if (pr && pr.owner) note(pr.owner, "Careful who you share your Messages link with: someone you gave it to was banned.");
+          else if (c.rootGiver) note(c.rootGiver, "Careful who you share your Messages links with: someone on one of your links was chain-banned.");
+          break;
+        }
+        case "pause": c.status = "paused"; logit(c, who.name, "pause"); break;
+        case "resume": if (c.status === "paused") c.status = "ok"; c.waitUntil = 0; logit(c, who.name, "resume"); break;
+        case "wait": c.waitUntil = Date.now() + WAIT_MS; logit(c, who.name, "wait 3 min"); break;
+        case "change": c.forceHandle = true; logit(c, who.name, "handle must change (was @" + c.handle + ")"); break;
+        case "handledone": c.forceHandle = false; break;
+        default: return out(res, 400, { error: "unknown command" });
+      }
+      save(); return out(res, 200, { ok: true, copy: row(c) });
+    }
+    return out(res, 404, { error: "no such call" });
+  } catch (e) { console.error("copies:", e); return out(res, 500, { error: "server hiccup" }); }
+}

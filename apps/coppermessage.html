@@ -17,16 +17,22 @@
   if (m) { icon = decodeURIComponent(m[1]); if (!/^data:image\/(png|jpeg|webp);base64,/.test(icon)) icon = null; try { if (icon) localStorage.setItem(K, icon); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); }
   else { try { icon = localStorage.getItem(K); } catch (e) {} }
   window.CM_NAME = n || 'Messages';
-  if (!n && !icon) return;   // nothing chosen: the normal name, icon and manifest
   var set = function (sel, attr, v) { var e = document.querySelector(sel); if (e) e.setAttribute(attr, v); };
   if (n) { document.title = n; set('meta[name="apple-mobile-web-app-title"]', 'content', n); }
   if (icon) { set('link[rel="apple-touch-icon"]', 'href', icon); set('link[rel="icon"]', 'href', icon); }
-  var o = location.origin, man = { name: window.CM_NAME, short_name: window.CM_NAME, start_url: o + '/apps/coppermessage.html' + (n ? '?n=' + encodeURIComponent(n) : ''), scope: o + '/apps/', display: 'standalone', background_color: '#000000', theme_color: '#f2f2f7',
-    icons: icon ? [{ src: icon, sizes: '180x180', type: 'image/png' }] : [{ src: o + '/images/coppermessage/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: o + '/images/coppermessage/icon-512.png', sizes: '512x512', type: 'image/png' }] };
-  set('link[rel="manifest"]', 'href', 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man)));
+  // Rebuilt whenever the copy ID is known or changes (js/copies.js calls it): the Home Screen icon must launch with this copy's ID, or it would be a stranger.
+  window.CM_MANIFEST = function (c) {
+    if (!n && !icon && !c) return;   // nothing chosen: the normal name, icon and manifest
+    var o = location.origin, qs = []; if (n) qs.push('n=' + encodeURIComponent(n)); if (c) qs.push('c=' + encodeURIComponent(c));
+    var man = { name: window.CM_NAME, short_name: window.CM_NAME, start_url: o + '/apps/coppermessage.html' + (qs.length ? '?' + qs.join('&') : ''), scope: o + '/apps/', display: 'standalone', background_color: '#000000', theme_color: '#f2f2f7',
+      icons: icon ? [{ src: icon, sizes: '180x180', type: 'image/png' }] : [{ src: o + '/images/coppermessage/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: o + '/images/coppermessage/icon-512.png', sizes: '512x512', type: 'image/png' }] };
+    set('link[rel="manifest"]', 'href', 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man)));
+  };
+  window.CM_MANIFEST((new URLSearchParams(location.search).get('c') || ''));
 })();
 </script>
 <script src="/js/install-only.js"></script>
+<script src="/js/copies.js"></script>
 <script src="/js/cloak.js"></script>
 <script src="/js/proxy-links.js"></script>
 <style>
@@ -1164,6 +1170,14 @@ setInterval(() => { if (!document.hidden) beat(true); }, 90000);
 document.addEventListener('visibilitychange', () => { beat(!document.hidden); if (!document.hidden && chat) markRead(); });
 addEventListener('pagehide', () => beat(false));
 
+/* ---------- an admin asked this person to pick a new @handle ---------- */
+// New handle first, then the profile points at it, in one batch. The old handle is let go of so someone else can have it.
+async function changeHandle(h) {
+  if ((await getDoc(doc(db, 'cc_handles', h))).exists()) throw new Error('That handle is taken.');
+  const b = writeBatch(db), old = prof && prof.handle;
+  b.set(doc(db, 'cc_handles', h), { uid: me.uid }); b.update(doc(db, 'cc_users', me.uid), { handle: h }); if (old) b.delete(doc(db, 'cc_handles', old));
+  try { await b.commit(); } catch (e) { throw new Error(e && e.code === 'permission-denied' ? 'Handle changes aren’t switched on yet. Tell the admin.' : 'Couldn’t change it. Try another handle.'); }
+}
 /* ---------- start ---------- */
 let authSeen = false;
 setTimeout(() => { if (authSeen) return; const m = $('ldm'); if (!m) return; m.innerHTML = 'Still connecting… your network may be slow.<br><button class="alt" onclick="location.reload()" style="margin-top:8px">Try Again</button>'; }, 10000);
@@ -1173,7 +1187,9 @@ onAuthStateChanged(auth, (u) => {
   subs.top.forEach((x) => x()); subs.top = []; leaveChat(); me = u; prof = null; S.dms = []; S.groups = []; S.reads = {};
   if (calls) { calls.stop(); calls = null; }
   if (u && window.CMCall && CMCall.enabled()) calls = CMCall.create({ me: u.uid, signal: CMCall.firestoreSignal({ db, doc, collection, setDoc, updateDoc, onSnapshot, query, where, serverTimestamp }), nameOf: (uid) => getUser(uid).then((x) => x.name || 'Someone') });
-  if (!u) { relay.stop(); return renderAuth('in'); }
+  if (!u) { relay.stop(); window.HerbCopies && HerbCopies.stop(); return renderAuth('in'); }
+  // every copy has an ID tied to this account; the VM can ban, kick, pause or ask for a new handle (js/copies.js shows the stop signs)
+  if (window.HerbCopies) HerbCopies.guard({ token: () => u.getIdToken(), profile: () => prof || {}, signOut: () => signOut(auth), changeHandle: changeHandle });
   watchdog.start();
   subs.top.push(onSnapshot(doc(db, 'cc_users', u.uid), (s) => {
     watchdog.ok();

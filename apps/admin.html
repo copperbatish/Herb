@@ -24,12 +24,12 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
 .pill{font-size:11px;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--muted)}.pill.open{background:rgba(251,191,36,.18);color:#fcd34d}.pill.doing{background:rgba(96,165,250,.2);color:#93c5fd}.pill.done{background:rgba(52,211,153,.2);color:#6ee7b7}
 .empty{color:var(--muted);font-size:13px}.err{color:#f87171;font-size:12.5px;margin-top:10px}.err:empty{display:none}.card>.row:first-child{padding-top:0}.card>.row:last-child{padding-bottom:0}.meta{line-height:1.5}
 .soon{text-align:center;padding:48px 20px;line-height:1.6}.soon b{display:block;font-size:17px;margin-bottom:6px}
-.addrow{display:flex;gap:8px}.done .g{opacity:.55;text-decoration:line-through}
+.addrow{display:flex;gap:8px}select.sel{padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text);font:inherit;font-size:14px}.mono{font-family:ui-monospace,Menlo,monospace}.act{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.pill.banned,.pill.kicked{background:rgba(248,113,113,.2);color:#fca5a5}.pill.paused{background:rgba(251,191,36,.18);color:#fcd34d}.done .g{opacity:.55;text-decoration:line-through}
 </style></head>
 <body>
 <div id="gate">Loading…</div>
 <div id="app">
-  <nav id="nav"><button data-t="over" class="on">Overview</button><button data-t="req">Requests</button><button data-t="adm">Admins</button><button data-t="store">Store queue</button><button data-t="site">Site</button></nav>
+  <nav id="nav"><button data-t="over" class="on">Overview</button><button data-t="req">Requests</button><button data-t="adm">Admins</button><button data-t="store">Store queue</button><button data-t="site">Site</button><button data-t="msg">Messages</button></nav>
   <main>
     <section class="tab on" id="t-over">
       <div class="stats">
@@ -72,11 +72,27 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
       <div class="card" id="ab-card"><div class="empty">Loading answers…</div></div>
       <div class="meta" style="margin:6px 4px">The test is over: Desktop kept the new look, Standard proxy went back to the old one. These are the answers people gave.</div>
     </section>
+    <section class="tab" id="t-msg">
+      <h2>Make a Messages link</h2>
+      <div class="card">
+        <div class="addrow" style="flex-wrap:wrap"><select id="mg-pf" class="sel" title="Link code"></select><input id="mg-lb" placeholder="Who is it for? (optional note)" maxlength="40" style="flex:1;min-width:160px"><button class="btn" id="mg-go">Make link</button></div>
+        <label class="meta" id="mg-openrow" style="display:none;margin-top:10px"><input type="checkbox" id="mg-open" style="width:auto"> Open link: gives every visitor their own new copy (this is what old copies are sent to when they move)</label>
+        <div class="err" id="mg-e"></div><div id="mg-new" class="meta" style="margin-top:10px;word-break:break-all"></div>
+        <p class="meta" style="margin:12px 0 0">An ID looks like <b>12-0001-0002</b>: the giver code, the copy that handed it over (0000 = straight from the giver), then the copy's own number. Whoever opens a used link is given a fresh copy of their own.</p>
+      </div>
+      <div id="mg-givers" style="display:none">
+        <h2>Link givers</h2><div class="card" id="mg-glist"></div>
+        <div class="card" style="margin-top:10px"><div class="addrow" style="flex-wrap:wrap"><input id="mg-gu" placeholder="Their Herb username" autocapitalize="none" maxlength="20" style="flex:1;min-width:160px"><span id="mg-gp" class="meta" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"></span><button class="btn" id="mg-ga">Make giver</button></div><div class="err" id="mg-ge"></div></div>
+      </div>
+      <h2>Messages copies</h2>
+      <div class="card"><input id="mg-q" placeholder="Search by ID, username, handle or status"><div id="mg-list" style="margin-top:8px"></div></div>
+      <p class="meta" style="margin-top:12px">Ban: locks the copy until the link giver’s code is entered. Chain ban: also bans whoever gave it to them (admins and link givers get a “careful who you share with” note instead). Kick: switches the copy off for good without banning the person. Pause: maintenance until you resume. Wait: asks them to hold on for 3 minutes. Change: they must pick a new @handle.</p>
+    </section>
   </main>
 </div>
 <script src="/js/herb-settings.js"></script><script src="/js/icons.js"></script><script src="/js/herb-config.js"></script>
 <script src="/js/vendor/firebase-app-compat.js"></script><script src="/js/vendor/firebase-auth-compat.js"></script><script src="/js/vendor/firebase-database-compat.js"></script>
-<script src="/js/auth.js"></script>
+<script src="/js/auth.js"></script><script src="/js/copies.js"></script>
 <script src="/js/store-scan.js"></script><script src="/js/herb-ext.js"></script>
 <script>
 (function () {
@@ -209,10 +225,90 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
 
   HerbAuth.onChange(function (s) {
     st = s;
-    if (s.admin) { $('gate').style.display = 'none'; $('app').style.display = 'flex'; start(); }
+    if (s.admin) { $('gate').style.display = 'none'; $('app').style.display = 'flex'; start(); window.__msgTab && __msgTab.start(true); }
+    else if (s.user && window.__msgTab) { __msgTab.giverGate(); }
     else { $('app').style.display = 'none'; $('gate').style.display = ''; $('gate').textContent = 'Nothing here.'; }
   });
   if (!HerbAuth.available()) $('gate').textContent = 'Nothing here.';
+})();
+</script>
+<script>
+// ---- Messages tab: links, givers, and every copy with its commands ----
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, started = false, isAdmin = false, data = null, timer = 0;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function ago(t) { if (!t) return 'never'; var s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + 'm ago' : s < 86400 ? Math.floor(s / 3600) + 'h ago' : Math.floor(s / 86400) + 'd ago'; }
+  function call(path, body) { return HerbAuth.token().then(function (t) { return HerbCopies.api(path, { token: t, body: body || {} }); }); }
+  function linkOf(id) { return location.origin + '/apps/coppermessage.html?c=' + id; }
+  function load() {
+    return call('list').then(function (r) {
+      if (r.status === 0) { $('mg-list').innerHTML = '<div class="empty">Can’t reach the server (the copies service may not be installed yet).</div>'; return r; }
+      if (r.status !== 200) { $('mg-list').innerHTML = '<div class="empty">' + esc(r.error || 'Not allowed.') + '</div>'; return r; }
+      data = r; isAdmin = !!r.admin; paint(); return r;
+    });
+  }
+  function paint() {
+    var pfs = isAdmin ? data.prefixes : (data.giver || []);
+    var cur = $('mg-pf').value; $('mg-pf').innerHTML = pfs.map(function (p) { return '<option value="' + p + '">Code ' + p + '</option>'; }).join(''); if (cur) $('mg-pf').value = cur;
+    $('mg-openrow').style.display = isAdmin ? '' : 'none'; $('mg-givers').style.display = isAdmin ? '' : 'none';
+    if (isAdmin) {
+      $('mg-glist').innerHTML = (data.givers || []).map(function (g) { return '<div class="row"><div class="g"><b>' + esc(g.name || g.uid) + '</b><div class="meta">codes ' + g.prefixes.join(', ') + '</div></div><button class="btn sm red" data-rg="' + esc(g.uid) + '">Remove</button></div>'; }).join('') || '<div class="empty">No givers yet. You can make links yourself; givers hand them out.</div>';
+      if (!$('mg-gp').children.length) $('mg-gp').innerHTML = data.prefixes.map(function (p) { return '<label><input type="checkbox" value="' + p + '" style="width:auto"> ' + p + '</label>'; }).join('');
+    }
+    var q = $('mg-q').value.trim().toLowerCase();
+    var rows = data.copies.filter(function (c) { return !q || [c.id, c.user, c.handle, c.name, c.status, c.label].join(' ').toLowerCase().indexOf(q) >= 0; }).slice(0, 200);
+    $('mg-list').innerHTML = rows.map(function (c) {
+      var who = c.owner ? '<b>' + esc(c.name || c.user) + '</b> <span class="meta">@' + esc(c.handle || '?') + ' · account ' + esc(c.user) + '</span>' : '<span class="meta">' + (c.open ? 'open migration link' : 'nobody yet') + (c.label ? ' · ' + esc(c.label) : '') + '</span>';
+      var st = c.status === 'ok' && c.waitUntil > Date.now() ? 'waiting' : c.status;
+      var act = isAdmin ? '<div class="act">' + [['ban', c.status === 'banned' ? null : 'Ban'], ['unban', c.status === 'banned' ? 'Unban' : null], ['chainban', 'Chain ban'], ['kick', c.status === 'kicked' ? null : 'Kick'],
+        [c.status === 'paused' ? 'resume' : 'pause', c.status === 'paused' ? 'Resume' : 'Pause'], ['wait', 'Wait 3 min'], ['change', c.forceHandle ? null : 'Change handle']].filter(function (a) { return a[1]; })
+        .map(function (a) { return '<button class="btn sm ' + (/ban|kick/.test(a[0]) && a[0] !== 'unban' ? 'red' : 'ghost') + '" data-cmd="' + a[0] + '" data-id="' + c.id + '">' + a[1] + '</button>'; }).join('') + '</div>' : '';
+      return '<div class="row" style="align-items:flex-start"><div class="g"><span class="mono"><b>' + c.id + '</b></span> <span class="pill ' + esc(c.status) + '">' + esc(st) + '</span>' + (c.forceHandle ? ' <span class="pill open">must change handle</span>' : '') +
+        '<div>' + who + '</div><div class="meta">from ' + (c.parent ? '<span class="mono">' + c.parent + '</span>' + (c.parentUser ? ' (' + esc(c.parentUser) + ')' : '') : 'a giver directly') + ' · handed out ' + c.kids + ' · seen ' + ago(c.seen) + '</div>' +
+        (c.banCode ? '<div class="meta" style="color:#fcd34d">Unlock code to read to them: <b class="mono">' + esc(c.banCode) + '</b></div>' : '') + act + '</div>' +
+        '<button class="btn sm ghost" data-copy="' + c.id + '" title="Copy the link">Link</button></div>';
+    }).join('') || '<div class="empty">' + (q ? 'No copies match.' : 'No links yet. Make one above.') + '</div>';
+  }
+  function boot() {
+    if (started) return; started = true;
+    $('mg-q').oninput = function () { if (data) paint(); };
+    $('mg-go').onclick = function () {
+      $('mg-e').textContent = ''; $('mg-go').disabled = true;
+      call('gen', { prefix: $('mg-pf').value, label: $('mg-lb').value, open: $('mg-open').checked }).then(function (r) {
+        $('mg-go').disabled = false; if (r.status !== 200) { $('mg-e').textContent = r.error || 'Couldn’t make it.'; return; }
+        $('mg-lb').value = ''; $('mg-new').innerHTML = 'New link: <b class="mono">' + r.id + '</b><br>' + esc(linkOf(r.id)); load();
+        try { navigator.clipboard.writeText(linkOf(r.id)); $('mg-new').innerHTML += '<br>(copied)'; } catch (e) {}
+      });
+    };
+    $('mg-ga').onclick = function () {
+      var n = HerbAuth.clean($('mg-gu').value), e = $('mg-ge'), pf = [].slice.call($('mg-gp').querySelectorAll('input:checked')).map(function (x) { return x.value; }); e.textContent = '';
+      if (!n) return; if (!pf.length) { e.textContent = 'Tick at least one code.'; return; }
+      HerbAuth.db().ref('herb/usernames/' + n).once('value').then(function (s) { if (!s.exists()) throw new Error('No account called "' + n + '" yet.'); return call('giver', { uid: s.val(), name: n, prefixes: pf }); })
+        .then(function (r) { if (r.status && r.status !== 200) throw new Error(r.error || 'Couldn’t add.'); $('mg-gu').value = ''; load(); }, function (er) { e.textContent = er.message || 'Couldn’t add.'; });
+    };
+    document.getElementById('t-msg').addEventListener('click', function (e) {
+      var rg = e.target.closest('[data-rg]'); if (rg) { if (confirm('Remove this giver? Their existing links keep working.')) call('giver', { uid: rg.dataset.rg, remove: true }).then(load); return; }
+      var cp = e.target.closest('[data-copy]'); if (cp) { var u = linkOf(cp.dataset.copy); try { navigator.clipboard.writeText(u); cp.textContent = 'Copied'; setTimeout(function () { cp.textContent = 'Link'; }, 1200); } catch (x) { prompt('Link', u); } return; }
+      var b = e.target.closest('[data-cmd]'); if (!b) return; var cmd = b.dataset.cmd, id = b.dataset.id;
+      var sure = { ban: 'Ban this copy? They need the giver’s code to get back in.', chainban: 'Chain ban: bans this copy AND whoever gave it to them (not admins or givers). Sure?', kick: 'Switch this copy off for good? (They are not banned.)' };
+      if (sure[cmd] && !confirm(sure[cmd])) return; b.disabled = true; call('act', { id: id, cmd: cmd }).then(function (r) { if (r.status !== 200) alert(r.error || 'Didn’t work.'); load(); });
+    });
+    timer = setInterval(function () { if ($('t-msg').classList.contains('on')) load(); }, 10000);
+  }
+  window.__msgTab = {
+    start: function (admin) { isAdmin = admin; boot(); load(); },
+    giverGate: function () {   // not an admin: a link giver gets this one tab and nothing else
+      call('list').then(function (r) {
+        if (r.status === 200 && r.giver) {
+          $('gate').style.display = 'none'; $('app').style.display = 'flex';
+          document.querySelectorAll('nav button').forEach(function (b) { b.style.display = b.dataset.t === 'msg' ? '' : 'none'; });
+          document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('on', t.id === 't-msg'); }); document.querySelector('nav button[data-t=msg]').classList.add('on');
+          boot(); data = r; isAdmin = false; paint();
+        } else { $('app').style.display = 'none'; $('gate').style.display = ''; $('gate').textContent = 'Nothing here.'; }
+      });
+    }
+  };
+  if (window.HerbAuth && HerbAuth.state().ready) { /* the first onChange above already ran before this script; ask again */ var s = HerbAuth.state(); if (s.user && !s.admin) __msgTab.giverGate(); else if (s.admin) __msgTab.start(true); }
 })();
 </script>
 </body></html>
