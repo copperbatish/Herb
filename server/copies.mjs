@@ -15,6 +15,7 @@
 //   POST /api/copies/gen   {prefix,label,open} -> a new root link                                 (giver / admin)
 //   POST /api/copies/list  -> copies this person may see (admins: all, givers: their own tree)    (giver / admin)
 //   POST /api/copies/act   {id,cmd,handle?} -> ban kick chainban pause resume wait change unban   (admin)
+//   POST /api/copies/legacy {on}   -> hand old, ID-less copies a 12-2232-NNNN ID (on by default)             (admin)
 //   POST /api/copies/giver {uid,name,prefixes} | {uid,remove:true}                                (admin)
 // Who is an admin is decided by Herb itself (herb/owner + herb/admins in the Firebase database): the server asks the database with the
 // caller's own token, so if Herb says "not an admin", so does this.
@@ -28,7 +29,7 @@ const DIR = process.env.HERB_COPIES_DIR || "/opt/wisp/copies-data", FILE = path.
 const WAIT_MS = 3 * 60e3, MAX_KIDS = 50, ID_RE = /^(12|30|20|25|32)-\d{4}-\d{4}$/;
 
 // ---------- the little database (one JSON file; the pile of copies is small, so this is plenty) ----------
-let db = { seq: {}, copies: {}, byUid: {}, givers: {}, notes: {} };
+let db = { seq: {}, copies: {}, byUid: {}, givers: {}, notes: {}, legacyOpen: true };
 const APPS = ["messages", "store"];   // Messages and the App Store each have their own copies; one account gets one copy of each
 const bkey = (app, uid) => app + "|" + uid;
 try { fs.mkdirSync(DIR, { recursive: true }); db = Object.assign(db, JSON.parse(fs.readFileSync(FILE, "utf8"))); } catch (e) { /* first run: starts empty, like a goldfish */ }
@@ -44,10 +45,12 @@ index();
 for (const k of Object.keys(db.byUid)) if (!k.includes("|")) { db.byUid["messages|" + k] = db.byUid[k]; delete db.byUid[k]; }   // from before there were two apps
 for (const c of Object.values(db.copies)) if (!c.app) c.app = "messages";
 
+const LEGACY = { prefix: "12", pnum: "2232" };   // copies that existed before IDs get 12-2232-NNNN: "12" = code, "2232" = the pre-ID crowd
 function mint(prefix, parent, extra) {
-  const n = (db.seq[prefix] = (db.seq[prefix] || 0) + 1);
+  let n = (db.seq[prefix] = (db.seq[prefix] || 0) + 1);
+  if (prefix === LEGACY.prefix && n === +LEGACY.pnum) n = (db.seq[prefix] = n + 1);   // 2232 is the legacy marker, never a real copy number
   if (n > 9999) throw new Error("that prefix is full");
-  const id = prefix + "-" + (parent ? num(parent.n) : "0000") + "-" + num(n);
+  const id = prefix + "-" + ((extra && extra.pnum) || (parent ? num(parent.n) : "0000")) + "-" + num(n);
   const c = Object.assign({ id, app: parent ? parent.app : "messages", prefix, n, parent: parent ? parent.id : null, rootGiver: parent ? parent.rootGiver : null, owner: null, ownerName: "", handle: "", name: "", status: "ok",
     waitUntil: 0, banCode: "", kids: 0, created: Date.now(), claimed: 0, seen: 0, open: false, label: "", log: [] }, extra || {});
   db.copies[id] = c; byNum.set(prefix + "-" + num(n), c);
@@ -111,7 +114,7 @@ function verdict(c, who) {
 const clip = (s, n) => String(s == null ? "" : s).replace(/[<>]/g, "").slice(0, n);
 function row(c) {   // the admin / giver view of one copy
   const p = c.parent ? db.copies[c.parent] : null;
-  return { id: c.id, app: c.app, parent: c.parent, parentUser: p ? p.ownerName || "" : "", user: c.ownerName, handle: c.handle, name: c.name, status: c.status, waitUntil: c.waitUntil, open: c.open, label: c.label,
+  return { id: c.id, app: c.app, parent: c.parent, parentUser: p ? p.ownerName || "" : "", user: c.ownerName, handle: c.handle, name: c.name, status: c.status, waitUntil: c.waitUntil, open: c.open, legacy: !!c.legacy, label: c.label,
     owner: !!c.owner, kids: c.kids, created: c.created, claimed: c.claimed, seen: c.seen, banCode: c.status === "banned" ? c.banCode : "", forceHandle: !!c.forceHandle, log: c.log.slice(-5) };
 }
 
@@ -147,6 +150,7 @@ export async function handleCopies(req, res) {
         if (c && c !== eff && !c.owner && !c.open && c.status === "ok") { c.status = "merged"; logit(c, "system", "merged into " + eff.id); save(); }
         c = eff;
       } else {
+        if (!c && b.legacy && db.legacyOpen !== false) { c = mint(LEGACY.prefix, null, { app, pnum: LEGACY.pnum, legacy: true, label: "from before IDs" }); logit(c, "system", "grandfathered in"); }   // an old copy: no ID anywhere, so it gets one
         if (!c || state(c) === "dead") return out(res, 200, { state: "unknown" });
         if (c.status === "banned" || c.status === "kicked") return out(res, 200, { state: "unknown" });
         if (c.open || (c.owner && c.owner !== who.uid)) { c = mint(c.prefix, c); fresh = true; }   // an already-used link: you get your own child copy
@@ -178,10 +182,11 @@ export async function handleCopies(req, res) {
     }
     if (p === "list") {
       const mine = Object.values(db.copies).filter((c) => admin || c.rootGiver === who.uid).sort((a, z) => z.created - a.created).slice(0, 2000);
-      return out(res, 200, { admin, giver: giver ? giver.prefixes : null, prefixes: PREFIXES, apps: APPS, copies: mine.map(row), givers: admin ? Object.entries(db.givers).map(([uid, g]) => ({ uid, name: g.name, prefixes: g.prefixes })) : undefined });
+      return out(res, 200, { admin, giver: giver ? giver.prefixes : null, prefixes: PREFIXES, apps: APPS, legacy: db.legacyOpen !== false, copies: mine.map(row), givers: admin ? Object.entries(db.givers).map(([uid, g]) => ({ uid, name: g.name, prefixes: g.prefixes })) : undefined });
     }
     if (!admin) return out(res, 403, { error: "admins only" });
 
+    if (p === "legacy") { db.legacyOpen = !!b.on; save(); return out(res, 200, { ok: true, legacy: db.legacyOpen }); }
     if (p === "giver") {
       const uid = clip(b.uid, 60); if (!uid) return out(res, 400, { error: "who?" });
       if (b.remove) delete db.givers[uid];

@@ -80,6 +80,7 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
         <div class="err" id="mg-e"></div><div id="mg-new" class="meta" style="margin-top:10px;word-break:break-all"></div>
         <p class="meta" style="margin:12px 0 0">An ID looks like <b>12-0001-0002</b>: the giver code, the copy that handed it over (0000 = straight from the giver), then the copy's own number. Whoever opens a used link is given a fresh copy of their own.</p>
       </div>
+      <label class="meta" id="mg-legrow" style="display:none;margin:12px 4px 0"><input type="checkbox" id="mg-leg" style="width:auto"> Give old copies (from before IDs) an ID automatically when they sign in: <b class="mono">12-2232-…</b>. Untick to stop letting new ID-less copies in.</label>
       <div id="mg-givers" style="display:none">
         <h2>Link givers</h2><div class="card" id="mg-glist"></div>
         <div class="card" style="margin-top:10px"><div class="addrow" style="flex-wrap:wrap"><input id="mg-gu" placeholder="Their Herb username" autocapitalize="none" maxlength="20" style="flex:1;min-width:160px"><span id="mg-gp" class="meta" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"></span><button class="btn" id="mg-ga">Make giver</button></div><div class="err" id="mg-ge"></div></div>
@@ -250,7 +251,7 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
   function paint() {
     var pfs = isAdmin ? data.prefixes : (data.giver || []);
     var cur = $('mg-pf').value; $('mg-pf').innerHTML = pfs.map(function (p) { return '<option value="' + p + '">Code ' + p + '</option>'; }).join(''); if (cur) $('mg-pf').value = cur;
-    $('mg-openrow').style.display = isAdmin ? '' : 'none'; $('mg-givers').style.display = isAdmin ? '' : 'none';
+    $('mg-openrow').style.display = isAdmin ? '' : 'none'; $('mg-legrow').style.display = isAdmin ? '' : 'none'; if (isAdmin) $('mg-leg').checked = !!data.legacy; $('mg-givers').style.display = isAdmin ? '' : 'none';
     if (isAdmin) {
       $('mg-glist').innerHTML = (data.givers || []).map(function (g) { return '<div class="row"><div class="g"><b>' + esc(g.name || g.uid) + '</b><div class="meta">codes ' + g.prefixes.join(', ') + '</div></div><button class="btn sm red" data-rg="' + esc(g.uid) + '">Remove</button></div>'; }).join('') || '<div class="empty">No givers yet. You can make links yourself; givers hand them out.</div>';
       if (!$('mg-gp').children.length) $('mg-gp').innerHTML = data.prefixes.map(function (p) { return '<label><input type="checkbox" value="' + p + '" style="width:auto"> ' + p + '</label>'; }).join('');
@@ -258,7 +259,7 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
     var q = $('mg-q').value.trim().toLowerCase();
     var rows = data.copies.filter(function (c) { return !q || [c.id, c.app, c.user, c.handle, c.name, c.status, c.label].join(' ').toLowerCase().indexOf(q) >= 0; }).slice(0, 200);
     $('mg-list').innerHTML = rows.map(function (c) {
-      var who = c.owner ? '<b>' + esc(c.name || c.user) + '</b> <span class="meta">@' + esc(c.handle || '?') + ' · account ' + esc(c.user) + '</span>' : '<span class="meta">' + (c.open ? 'open link (new-copy / move-over link)' : 'nobody yet') + (c.label ? ' · ' + esc(c.label) : '') + '</span>';
+      var who = c.owner ? '<b>' + esc(c.name || c.user) + '</b> <span class="meta">@' + esc(c.handle || '?') + ' · account ' + esc(c.user) + '</span>' : '<span class="meta">' + (c.legacy ? 'old copy, grandfathered in' : c.open ? 'open link (new-copy / move-over link)' : 'nobody yet') + (c.label ? ' · ' + esc(c.label) : '') + '</span>';
       var st = c.status === 'ok' && c.waitUntil > Date.now() ? 'waiting' : c.status;
       var act = isAdmin ? '<div class="act">' + [['ban', c.status === 'banned' ? null : 'Ban'], ['unban', c.status === 'banned' ? 'Unban' : null], ['chainban', 'Chain ban'], ['kick', c.status === 'kicked' ? null : 'Kick'],
         [c.status === 'paused' ? 'resume' : 'pause', c.status === 'paused' ? 'Resume' : 'Pause'], ['wait', 'Wait 3 min'], ['change', c.forceHandle ? null : 'Change handle']].filter(function (a) { return a[1]; })
@@ -271,6 +272,7 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
   }
   function boot() {
     if (started) return; started = true;
+    $('mg-leg').onchange = function () { call('legacy', { on: $('mg-leg').checked }).then(load); };
     $('mg-q').oninput = function () { if (data) paint(); };
     $('mg-go').onclick = function () {
       $('mg-e').textContent = ''; $('mg-go').disabled = true;

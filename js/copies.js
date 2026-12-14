@@ -3,7 +3,7 @@
 //   1. the install page (Safari, before Add to Home Screen): turns a link into your own fresh ID, shows it, keeps it in the URL;
 //   2. the gate: after sign-in, asks the VM "is this copy allowed?" at launch and every minute, and shows a full-screen stop sign for
 //      banned / kicked / paused / wait / "pick a new handle" / "which copy is this?";
-//   3. old copies (no ID at all) get told to move to a new one, in Safari's Add to Home Screen page. Not a download button.
+//   3. copies with no ID (from before IDs) are grandfathered in as 12-2232-NNNN when they sign in; a copy with a bad ID gets a button to a new one, in Safari.
 // If the VM can't be reached (or hasn't got the service yet) the gate stays out of the way: Messages must not die because a server napped.
 (function () {
   // which app is this? Pages set window.HERB_COPY before loading us; no setting means Messages.
@@ -124,7 +124,7 @@
       if (busy) return; busy = true; clearInterval(ticker);
       o.token().then(function (tok) {
         if (!tok) return null; var p = o.profile() || {};
-        return api('check', { token: tok, body: Object.assign({ id: myId(), handle: p.handle || '', name: p.name || '' }, extra || {}) });
+        return api('check', { token: tok, body: Object.assign({ id: myId(), legacy: !myId(), handle: p.handle || '', name: p.name || '' }, extra || {}) });
       }).then(function (r) {
         busy = false; if (!r) return;
         if (r.status !== 200) { clear(); return again(r.status === 429 ? 120000 : 60000); }   // can't reach the server / service not installed: let people in
@@ -161,8 +161,6 @@
   function stop() { if (stopFn) stopFn(); stopFn = null; inst = null; }
 
   window.HerbCopies = { login: login, id: myId, remember: remember, install: install, migrate: migrate, guard: guard, stop: stop, standalone: standalone, framed: framed, api: api };
-  // old copies, at the door: no ID anywhere and we're an installed app on its own = a copy from before IDs existed
-  if (!window.__installOnly && standalone() && !framed() && !myId() && PATHRE.test(location.pathname)) { // The big switch: nothing happens until an admin has made an OPEN link (Admin > Messages). No open link, no moving day, nobody locked out.
-    var go = function () { api('migrate').then(function (r) { if (r.status === 200 && r.id) migrate(); }); }; if (document.body) go(); else document.addEventListener('DOMContentLoaded', go); }
+  // Old copies (no ID anywhere) are not turned away: when they sign in, the VM hands them a 12-2232-NNNN ID and they carry on.
   install();
 })();
