@@ -3,7 +3,7 @@
 //   1. the install page (Safari, before Add to Home Screen): turns a link into your own fresh ID, shows it, keeps it in the URL;
 //   2. the gate: after sign-in, asks the VM "is this copy allowed?" at launch and every minute, and shows a full-screen stop sign for
 //      banned / kicked / paused / wait / "pick a new handle" / "which copy is this?";
-//   3. copies with no ID (from before IDs) are grandfathered in as 12-2232-NNNN when they sign in; a copy with a bad ID gets a button to a new one, in Safari.
+//   3. a copy with no ID (or a bad one) is told to get a new copy, with a button into Safari. No ID, no entry.
 // The check is not optional: a copy that can't be verified is let in for 48 hours after its last good check (so a nap or a flight doesn't lock anyone out), and never before its first one.
 (function () {
   // which app is this? Pages set window.HERB_COPY before loading us; no setting means Messages.
@@ -124,7 +124,7 @@
       if (busy) return; busy = true; clearInterval(ticker);
       o.token().then(function (tok) {
         if (!tok) return null; var p = o.profile() || {};
-        return api('check', { token: tok, body: Object.assign({ id: myId(), legacy: !myId(), handle: p.handle || '', name: p.name || '' }, extra || {}) });
+        return api('check', { token: tok, body: Object.assign({ id: myId(), handle: p.handle || '', name: p.name || '' }, extra || {}) });
       }).then(function (r) {
         busy = false; if (!r) return;
         if (r.status === 429) return again(120000);   // told to slow down: not a failure, just wait
@@ -168,6 +168,11 @@
   function stop() { if (stopFn) stopFn(); stopFn = null; inst = null; }
 
   window.HerbCopies = { login: login, id: myId, remember: remember, install: install, migrate: migrate, guard: guard, stop: stop, standalone: standalone, framed: framed, api: api };
-  // Old copies (no ID anywhere) are not turned away: when they sign in, the VM hands them a 12-2232-NNNN ID and they carry on.
+  // No ID in the link = not allowed in. An installed copy (or any page that isn't framed inside Herb) with no ID goes straight to "get a new copy",
+  // before sign-in, before anything. (Windows inside Herb are tied to the account instead; the VM decides those.)
+  if (!window.__installOnly && !framed() && !myId() && PATHRE.test(location.pathname)) {
+    var force = function () { getCopy('You need a new copy', 'This ' + NAME + ' copy has no ID, so it can’t be used any more. Get a fresh one: it opens in Safari and adds ' + NAME + ' to your Home Screen with its own ID.'); };
+    if (document.body) force(); else document.addEventListener('DOMContentLoaded', force);
+  }
   install();
 })();

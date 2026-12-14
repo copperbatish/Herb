@@ -15,7 +15,7 @@
 //   POST /api/copies/gen   {prefix,label,open} -> a new root link                                 (giver / admin)
 //   POST /api/copies/list  -> copies this person may see (admins: all, givers: their own tree)    (giver / admin)
 //   POST /api/copies/act   {id,cmd,handle?} -> ban kick chainban pause resume wait change unban   (admin)
-//   POST /api/copies/legacy {on}   -> hand old, ID-less copies a 12-2232-NNNN ID (on by default)             (admin)
+//   POST /api/copies/legacy {on}   -> hand old, ID-less copies a 12-2232-NNNN ID (OFF by default: ID-less copies must get a new link)             (admin)
 //   POST /api/copies/giver {uid,name,prefixes} | {uid,remove:true}                                (admin)
 // Who is an admin is decided by Herb itself (herb/owner + herb/admins in the Firebase database): the server asks the database with the
 // caller's own token, so if Herb says "not an admin", so does this.
@@ -29,7 +29,7 @@ const DIR = process.env.HERB_COPIES_DIR || "/opt/wisp/copies-data", FILE = path.
 const WAIT_MS = 3 * 60e3, MAX_KIDS = 50, ID_RE = /^(12|30|20|25|32)-\d{4}-\d{4}$/;
 
 // ---------- the little database (one JSON file; the pile of copies is small, so this is plenty) ----------
-let db = { seq: {}, copies: {}, byUid: {}, givers: {}, notes: {}, legacyOpen: true };
+let db = { seq: {}, copies: {}, byUid: {}, givers: {}, notes: {}, legacyOpen: false };
 const APPS = ["messages", "store"];   // Messages and the App Store each have their own copies; one account gets one copy of each
 const bkey = (app, uid) => app + "|" + uid;
 try { fs.mkdirSync(DIR, { recursive: true }); db = Object.assign(db, JSON.parse(fs.readFileSync(FILE, "utf8"))); } catch (e) { /* first run: starts empty, like a goldfish */ }
@@ -42,6 +42,7 @@ const num = (n) => String(n).padStart(4, "0");
 const byNum = new Map();   // "GG-NNNN" -> copy, so a parent is found from the middle part of an ID
 function index() { byNum.clear(); for (const c of Object.values(db.copies)) byNum.set(c.prefix + "-" + num(c.n), c); }
 index();
+if (!db.legacyV2) { db.legacyOpen = false; db.legacyV2 = true; }   // no more free 12-2232 IDs: a copy with no ID in its link must go and get a new one (the switch in Admin still exists)
 for (const k of Object.keys(db.byUid)) if (!k.includes("|")) { db.byUid["messages|" + k] = db.byUid[k]; delete db.byUid[k]; }   // from before there were two apps
 for (const c of Object.values(db.copies)) if (!c.app) c.app = "messages";
 
@@ -128,7 +129,10 @@ export async function handleCopies(req, res) {
     // ----- no login needed: the install page asks these before anyone has signed in -----
     if (p === "info") { const c = db.copies[url.searchParams.get("id")]; return out(res, 200, { state: state(c) }); }
     if (p === "migrate") { const app = APPS.includes(url.searchParams.get("app")) ? url.searchParams.get("app") : "messages";
-      const c = Object.values(db.copies).find((x) => x.open && x.status === "ok" && x.app === app); return out(res, 200, { id: c ? c.id : null }); }
+      let c = Object.values(db.copies).find((x) => x.open && x.status === "ok" && x.app === app);
+      // there must always be a door for ID-less copies to knock on, so if no open link exists yet, one is made
+      if (!c) { c = mint("12", null, { app, open: true, label: "open link (made automatically)" }); logit(c, "system", "created because copies without an ID need somewhere to go"); }
+      return out(res, 200, { id: c.id }); }
     if (p === "fork") {
       if (limited("fork|" + ipOf(req), 8, 3600e3)) return out(res, 429, { error: "slow down" });
       const c = ID_RE.test(b.id || "") ? db.copies[b.id] : null;
