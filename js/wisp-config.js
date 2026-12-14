@@ -8,7 +8,6 @@
       'wss://drew-prude-scoop.ngrok-free.dev/wisp/',
       'wss://leweirdlink.twilightparadox.com/wisp/',
       'wss://lightspeedspeed.duckdns.org/wisp/',
-      'wss://invest-receiver-carried-membrane.trycloudflare.com/wisp/',   // second quick tunnel (herb-tunnel2). Quick tunnels get a NEW random name whenever they restart, so if this one goes quiet, check the VM
       'wss://herb.copperbat3.workers.dev/wisp/',   // Cloudflare Worker -> the VM's Wisp (stable address)
     ],
   };
@@ -77,7 +76,7 @@
       if (DEFAULTS.primary) add(DEFAULTS.primary, 'Primary');
       DEFAULTS.fallbacks.forEach(function (u, i) { add(u, 'Backup ' + (i + 1)); });
       var tu = tunnelUrl(); if (tu) add(tu.replace(/^https/, 'wss') + '/wisp/', CLONE ? 'Server 6' : 'Tunnel');
-      tunnelsList().forEach(function (u, i) { add(u.replace(/^https/, 'wss') + '/wisp/', 'Tunnel ' + (i + 2)); });   // all the VM's quick tunnels
+      var tn = 1; tunnelsList().forEach(function (u) { var w = u.replace(/^https/, 'wss') + '/wisp/'; if (!seen[w]) add(w, 'Tunnel ' + (++tn)); });   // all the VM's quick tunnels
       customList().forEach(function (u) { add(u, 'Custom'); });
       return out;
     },
