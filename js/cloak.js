@@ -44,6 +44,7 @@
   function onTV(on, via, device) {
     var was = st.onTV; st.onTV = !!on; st.via = on ? via : ''; st.device = on ? (device || st.device) : '';
     if (on) { st.probing = false; clearTimeout(probeT); }
+    if (on && !was && st.auto) { try { fullscreen(); } catch (e) {} }   // Auto just found a TV: take the video full screen straight away (the browser may insist on a tap; then the button is right there)
     if (on !== was) note(on ? 'Connected: playing on ' + (st.device || 'the TV') + ' (' + via + ')' : 'TV disconnected');
     emit();
   }
@@ -240,8 +241,8 @@
       var el = video(); if (!el.paused) return;
       el.muted = true; st.probing = true;
       el.play().then(function () { note('Auto: checking whether a TV is connected'); emit();
-        probeT = setTimeout(function () { if (st.probing && !st.onTV && st.auto) { st.probing = false; el.pause(); note('Auto: no TV connected yet'); emit(); probeT = setTimeout(probe, 15000); } }, 4000);
-      }, function () { probeT = setTimeout(probe, 15000); });
+        probeT = setTimeout(function () { if (st.probing && !st.onTV && st.auto) { st.probing = false; el.pause(); note('Auto: no TV connected yet'); emit(); probeT = setTimeout(probe, 6000); } }, 3000);
+      }, function () { probeT = setTimeout(probe, 6000); });
     }
     if (st.can.cast) castReady().catch(function () {});   // so a cast connection made from Chrome's own menu is noticed
   }
@@ -299,6 +300,9 @@
 
   window.HerbCloak = { secondScreen: secondScreen, setSource: setSource, setFile: setFile, play: play, pause: pause, stop: stop, pickTV: pickTV, fullscreen: fullscreen, setAuto: setAuto, setRepeat: setRepeat, openSettings: openSettings, cloakNow: cloakNow, next: next, addToList: addToList, removeFromList: removeFromList, setStartAt: setStartAt, setVolume: setVolume, forgetMethod: function () { st.method = ''; save(); emit(); },
     state: function () { return st; }, onChange: onChange, log: log, video: video };
+  // coming back to Herb, or the screen being plugged in / turned, is exactly when a TV tends to appear: check right then instead of waiting for the timer
+  function recheck() { if (st.auto && !st.onTV && !st.probing && !document.hidden) { clearTimeout(probeT); probeT = setTimeout(probe, 300); } }
+  document.addEventListener('visibilitychange', recheck); window.addEventListener('focus', recheck); window.addEventListener('pageshow', recheck); window.addEventListener('orientationchange', recheck);
   function init() { restoreFiles(); video(); emit(); if (st.auto) setTimeout(probe, 1500); }
   if (document.body) init(); else document.addEventListener('DOMContentLoaded', init);
 })();

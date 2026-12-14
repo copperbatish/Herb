@@ -640,14 +640,19 @@
   applyWallpaper(); layoutIcons(); tick(); setInterval(tick, 20000);
   // What's new: shown once per device for each release
   (function () {
-    var REL = '2026-12-07', K = 'herb.seenRelease', seen = null; try { seen = localStorage.getItem(K); } catch (e) {}
-    if (seen === REL || LITE) return;   // the card brags about Video Cloak, which Lite doesn't have. Awkward try { localStorage.setItem(K, REL); } catch (e) {} if (!seen) return;   // brand-new devices skip it
+    var REL = '2026-12-14', K = 'herb.seenRelease', seen = null; try { seen = localStorage.getItem(K); } catch (e) {}
+    if (seen === REL || LITE) return;   // the card brags about things Lite doesn't have
+    try { localStorage.setItem(K, REL); } catch (e) {}   // (this used to share a line with the comment above and got eaten by it, so the card came back every single time. Oops.)
+    if (!seen) return;   // brand-new devices skip it
     var d = document.createElement('div');
     d.style.cssText = 'position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:16px;font:14px/1.5 -apple-system,system-ui,sans-serif';
-    d.innerHTML = '<div style="width:min(420px,100%);background:#10201a;color:#e8f3ee;border:1px solid rgba(110,231,183,.2);border-radius:18px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.55)">' +
+    function row(icon, title, text, last) { return '<div style="display:flex;gap:12px;margin-bottom:' + (last ? 18 : 12) + 'px"><span style="font-size:22px">' + icon + '</span><div><b>' + title + '</b><br><span style="color:#a9c4b8">' + text + '</span></div></div>'; }
+    d.innerHTML = '<div style="width:min(420px,100%);max-height:90vh;overflow:auto;background:#10201a;color:#e8f3ee;border:1px solid rgba(110,231,183,.2);border-radius:18px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.55)">' +
       '<div style="font-size:20px;font-weight:800;margin-bottom:12px">What’s new in Herb</div>' +
-      '<div style="display:flex;gap:12px;margin-bottom:12px"><span style="font-size:22px">🫥</span><div><b>Video Cloak</b><br><span style="color:#a9c4b8">Casting or mirroring to a TV? It plays a video you choose while you keep using Herb. Works with AirPlay and Chromecast. Find it in the App Store.</span></div></div>' +
-      '<div style="display:flex;gap:12px;margin-bottom:18px"><span style="font-size:22px">🖼️</span><div><b>12 new backgrounds</b><br><span style="color:#a9c4b8">Settings → Desktop → Wallpaper → Gallery.</span></div></div>' +
+      row('📺', 'Video Cloak on a TV’s own screen', 'Connected to a TV or projector with a cable? “TV as a second screen” puts only your cloak video on it. Find it in Video Cloak → Settings (Chrome or Edge).') +
+      row('🔒', 'Messages and the App Store have their own IDs', 'Each copy has an ID tied to your account, and the App Store needs a sign-in. If yours says you need a new copy, tap the button: it opens Safari and sets one up.') +
+      row('🚀', 'A launcher that never breaks', 'The new Messages and App Store launcher keeps you signed in even when Herb’s server address changes. You can pick which server it uses.') +
+      row('🧭', 'Cleaner links', 'Pages now open without “.html” on the end.', true) +
       '<div style="color:#6f8a80;font-size:12px;margin-bottom:14px">Herb is part of the Cardboard series.</div>' +
       '<div style="display:flex;justify-content:flex-end"><button style="padding:9px 18px;border-radius:10px;border:0;background:#34d399;color:#04130c;font-weight:700;cursor:pointer">Nice</button></div></div>';
     d.querySelector('button').onclick = function () { d.remove(); }; d.addEventListener('click', function (e) { if (e.target === d) d.remove(); });
