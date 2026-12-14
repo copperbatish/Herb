@@ -5,7 +5,7 @@
 import { spawn, execFile } from "node:child_process";
 import fs from "node:fs";
 
-const UNITS = (process.env.TUNNEL_UNITS || "herb-tunnel,herb-tunnel2").split(",").map((s) => s.trim()).filter(Boolean);
+const UNITS = (process.env.TUNNEL_UNITS || "herb-tunnel,herb-tunnel2,herb-tunnel3,herb-tunnel4,herb-tunnel5,herb-tunnel6,herb-tunnel7,herb-tunnel8").split(",").map((s) => s.trim()).filter(Boolean);
 const OUT = process.env.TUNNELS_FILE || "/var/www/herb/tunnels.json";
 const QT = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/;
 const urls = {};   // unit -> its current address

@@ -11,7 +11,7 @@ node --check /opt/herb-tunnel/tunnels-pub.mjs
 cat > /etc/systemd/system/herb-tunnels-pub.service <<'UNIT'
 [Unit]
 Description=Publish all Herb tunnel addresses (tunnels.json)
-After=herb-tunnel.service herb-tunnel2.service
+After=herb-tunnel.service
 [Service]
 ExecStart=/usr/bin/node /opt/herb-tunnel/tunnels-pub.mjs
 Restart=always
