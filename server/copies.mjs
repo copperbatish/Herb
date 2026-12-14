@@ -149,6 +149,8 @@ export async function handleCopies(req, res) {
       const app = APPS.includes(b.app) ? b.app : "messages", bk = bkey(app, who.uid);
       let eff = db.byUid[bk] && db.copies[db.byUid[bk]], c = ID_RE.test(b.id || "") ? db.copies[b.id] : null, fresh = false;
       if (c && c.app !== app) c = null;   // an App Store link is no use in Messages, and the other way round
+      // A copy from the free 12-2232 days moves house: arriving on a proper new link retires the old ID and the account takes the new one (unless it's banned: bans stick).
+      if (eff && eff.legacy && eff.status === "ok" && c && c !== eff && c.status === "ok" && state(c) !== "dead") { eff.status = "merged"; logit(eff, "system", "moved to " + c.id); delete db.byUid[bk]; eff = null; save(); }
       if (eff) {
         // This account already has its copy. Any other never-used copy it opened is retired so it can't be handed to someone else by accident.
         if (c && c !== eff && !c.owner && !c.open && c.status === "ok") { c.status = "merged"; logit(c, "system", "merged into " + eff.id); save(); }

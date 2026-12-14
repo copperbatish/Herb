@@ -14,7 +14,8 @@
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function urlId() { var c = new URLSearchParams(location.search).get('c'); return ID_RE.test(c || '') ? c : ''; }
-  function myId() { return urlId() || (ID_RE.test(ls(KEY) || '') ? ls(KEY) : ''); }   // the link in the address wins over what we remembered
+  // The ID has to be IN THE LINK. A remembered ID doesn't count for an installed copy (that is how copies from before IDs would sneak past), only for windows inside Herb, which have no link of their own.
+  function myId() { return urlId() || (framed() && ID_RE.test(ls(KEY) || '') ? ls(KEY) : ''); }
   function remember(id) {
     if (!ID_RE.test(id || '')) return; ls(KEY, id);
     try { var q = new URLSearchParams(location.search); if (q.get('c') !== id) { q.set('c', id); history.replaceState(null, '', location.pathname + '?' + q + location.hash); } } catch (e) {}
