@@ -16,7 +16,7 @@
   var CDN_JSON = { '/games/games.json': '/games/games.json', '/games/genres.json': '/games/genres.json', '/apps/shows.json': '/shows.json' }, REPO_OF = {};
   // Servers that serve the Herb pages with a service worker (the Wisp VM under each of its names). Every candidate is probed and the first one
   // that really answers (in this order) is used, so the pages keep loading when one address is blocked or down. Settings gear override comes first.
-  var PAGE_HOSTS = [CF_HOST, 'https://129-158-194-64.nip.io', 'https://lightspeedspeed.duckdns.org', 'https://leweirdlink.twilightparadox.com'];
+  var PAGE_HOSTS = [CF_HOST, 'https://129-158-194-64.nip.io', 'https://lightspeedspeed.duckdns.org', 'https://leweirdlink.twilightparadox.com', 'https://invest-receiver-carried-membrane.trycloudflare.com'];
   function pageHostList() {
     var out = [], seen = {};
     function add(u) { u = clean(u); if (u && !seen[u]) { seen[u] = 1; out.push(u); } }

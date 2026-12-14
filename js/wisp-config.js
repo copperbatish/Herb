@@ -8,6 +8,7 @@
       'wss://drew-prude-scoop.ngrok-free.dev/wisp/',
       'wss://leweirdlink.twilightparadox.com/wisp/',
       'wss://lightspeedspeed.duckdns.org/wisp/',
+      'wss://invest-receiver-carried-membrane.trycloudflare.com/wisp/',   // second quick tunnel (herb-tunnel2). Quick tunnels get a NEW random name whenever they restart, so if this one goes quiet, check the VM
       'wss://herb.copperbat3.workers.dev/wisp/',   // Cloudflare Worker -> the VM's Wisp (stable address)
     ],
   };
