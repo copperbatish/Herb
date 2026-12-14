@@ -45,13 +45,13 @@ ol{text-align:left;background:#1c1c1e;border-radius:14px;padding:12px 14px 12px 
   function usable() { var sk = skipped(); return all().filter(function (u) { return sk.indexOf(u) < 0; }); }
   function num(u) { var a = all(), i = a.indexOf(u); return i < 0 ? '?' : String(6 + i); }
   function timed(url, ms) { var c = new AbortController(), t = setTimeout(function () { c.abort(); }, ms); return fetch(url, { cache: 'no-store', signal: c.signal }).then(function (r) { clearTimeout(t); if (!r.ok) throw 0; return r; }); }
-  // learn the current tunnel list: the database holds the original tunnel's address; any tunnel (or the VM's own names) can then say where the rest are
+  // learn the current tunnel list: the database holds one tunnel's address; any tunnel (or the VM's own names) can then say where the rest are
   function discover() {
     var from = [], orig = [];
-    return timed('https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json', 4000).then(function (r) { return r.json(); }).then(function (u) { if (typeof u === 'string' && OK(u)) { from.push(u); orig.push(u); } }).catch(function () {})
+    return timed('https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json', 4000).then(function (r) { return r.json(); }).then(function (u) { if (typeof u === 'string' && OK(u)) { from.push(u); } }).catch(function () {})
       .then(function () { return from.concat(all(), VM); })
       .then(function (hosts) { return hosts.reduce(function (p, h) { return p.catch(function () { return timed(h + '/tunnels.json', 4000).then(function (r) { return r.json(); }); }); }, Promise.reject(0)); })
-      .then(function (j) { var a = ((j && j.urls) || []).filter(OK).slice(0, 8); if (j && j.primary && OK(j.primary)) orig.push(j.primary); if (a.length) { ls('herb.tunnels', JSON.stringify(a)); } if (orig.length) ls('herb.launch.skip', JSON.stringify(orig)); return usable(); }).catch(function () { return usable(); });
+      .then(function (j) { var a = ((j && j.urls) || []).filter(OK).slice(0, 8); if (j && j.primary && OK(j.primary)) orig.push(j.primary); if (a.length) { ls('herb.tunnels', JSON.stringify(a)); } ls('herb.launch.skip', JSON.stringify(orig)); return usable(); }).catch(function () { return usable(); });
   }
   // start the candidates a little apart and take whichever answers with the real thing first
   function firstOk(list, page, marker) {

@@ -5,15 +5,16 @@
 import { spawn, execFile } from "node:child_process";
 import fs from "node:fs";
 
-const UNITS = (process.env.TUNNEL_UNITS || "herb-tunnel,herb-tunnel2,herb-tunnel3,herb-tunnel4,herb-tunnel5,herb-tunnel6,herb-tunnel7,herb-tunnel8").split(",").map((s) => s.trim()).filter(Boolean);
+const UNITS = (process.env.TUNNEL_UNITS || "herb-tunnel2,herb-tunnel,herb-tunnel3,herb-tunnel4,herb-tunnel5,herb-tunnel6,herb-tunnel7,herb-tunnel8").split(",").map((s) => s.trim()).filter(Boolean);
+const RESERVED = process.env.PRIMARY_UNIT || "";   // a unit Herb keeps in its list but never uses for Messages / the App Store. None right now.
 const OUT = process.env.TUNNELS_FILE || "/var/www/herb/tunnels.json";
 const QT = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/;
 const urls = {};   // unit -> its current address
 let last = "";
 
 function write() {
-  const list = UNITS.map((u) => urls[u]).filter(Boolean), body = JSON.stringify({ urls: list, primary: urls[UNITS[0]] || null, at: Date.now() });   // primary = the original tunnel (Herb's Server 6)
-  const sig = JSON.stringify([list, urls[UNITS[0]] || null]); if (sig === last) return; last = sig;
+  const list = UNITS.map((u) => urls[u]).filter(Boolean), body = JSON.stringify({ urls: list, primary: (RESERVED && urls[RESERVED]) || null, at: Date.now() });   // primary = the original tunnel (Herb's Server 6)
+  const sig = JSON.stringify([list, (RESERVED && urls[RESERVED]) || null]); if (sig === last) return; last = sig;
   try { const t = OUT + ".tmp"; fs.writeFileSync(t, body + "\n"); fs.chmodSync(t, 0o644); fs.renameSync(t, OUT); console.log("published", list.join(" ")); }
   catch (e) { console.error("could not write", OUT, e.message); last = ""; }
 }
