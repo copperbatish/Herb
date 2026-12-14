@@ -11,16 +11,23 @@
   var m = /^#i=(.+)$/.exec(location.hash);
   if (m) { icon = decodeURIComponent(m[1]); if (!/^data:image\/(png|jpeg|webp);base64,/.test(icon)) icon = null; try { if (icon) localStorage.setItem(K, icon); else localStorage.removeItem(K); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); }
   else { try { icon = localStorage.getItem(K); } catch (e) {} }
-  if (!n && !icon) return;
   var set = function (sel, attr, v) { var e = document.querySelector(sel); if (e) e.setAttribute(attr, v); };
   if (n) { document.title = n; set('meta[name="apple-mobile-web-app-title"]', 'content', n); }
   if (icon) { set('link[rel="apple-touch-icon"]', 'href', icon); set('link[rel="icon"]', 'href', icon); }
-  var o = location.origin, man = { name: n || 'App Store', short_name: n || 'App Store', start_url: o + '/apps/homestore.html' + (n ? '?n=' + encodeURIComponent(n) : ''), scope: o + '/apps/', display: 'standalone', background_color: '#000000', theme_color: '#f2f2f7',
-    icons: icon ? [{ src: icon, sizes: '180x180', type: 'image/png' }] : [{ src: o + '/images/cloud/appstore-192.png', sizes: '192x192', type: 'image/png' }, { src: o + '/images/cloud/appstore-512.png', sizes: '512x512', type: 'image/png' }] };
-  set('link[rel="manifest"]', 'href', 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man)));
+  // Rebuilt whenever the copy ID is known or changes (js/copies.js calls it): the Home Screen icon has to launch with this copy's ID.
+  window.CM_MANIFEST = function (c) {
+    if (!n && !icon && !c) return;
+    var o = location.origin, qs = []; if (n) qs.push('n=' + encodeURIComponent(n)); if (c) qs.push('c=' + encodeURIComponent(c));
+    var man = { name: n || 'App Store', short_name: n || 'App Store', start_url: o + '/apps/homestore.html' + (qs.length ? '?' + qs.join('&') : ''), scope: o + '/apps/', display: 'standalone', background_color: '#000000', theme_color: '#f2f2f7',
+      icons: icon ? [{ src: icon, sizes: '180x180', type: 'image/png' }] : [{ src: o + '/images/cloud/appstore-192.png', sizes: '192x192', type: 'image/png' }, { src: o + '/images/cloud/appstore-512.png', sizes: '512x512', type: 'image/png' }] };
+    set('link[rel="manifest"]', 'href', 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man)));
+  };
+  window.CM_MANIFEST((new URLSearchParams(location.search).get('c') || ''));
 })();
+window.HERB_COPY = { app: 'store', key: 'as.copy', page: '/apps/homestore.html', name: 'App Store', pathre: /homestore/ };
 </script>
 <script src="/js/install-only.js"></script>
+<script src="/js/copies.js"></script>
 <script src="/js/cloak.js"></script>
 
 <style>
@@ -117,9 +124,18 @@ body.picking .pickbar{transform:translateX(-50%);visibility:visible;opacity:1;po
 <script src="/js/herb-settings.js"></script><script src="/js/icons.js"></script>
 <script src="/uv/uv.bundle.js"></script><script src="/uv/uv.config.js"></script><script src="/baremux/index.js"></script>
 <script src="/js/wisp-config.js"></script><script src="/js/proxy-init.js"></script><script src="/js/shortcut.js"></script>
+<script src="/js/vendor/firebase-app-compat.js"></script><script src="/js/vendor/firebase-auth-compat.js"></script><script src="/js/vendor/firebase-database-compat.js"></script><script src="/js/auth.js"></script>
 <script>
 (function () {
   if (window.__installOnly) return;   // not installed: only the install steps are shown
+  // The App Store needs a Herb account, and its copy (ID in the link) is tied to that account. The VM can ban, kick, pause or ask people to wait (js/copies.js).
+  if (window.HerbCopies) {
+    if (!window.HerbAuth || !HerbAuth.available()) HerbCopies.login(null);
+    else HerbAuth.onChange(function (st) {
+      if (!st.user) { HerbCopies.stop(); HerbCopies.login(HerbAuth); return; }
+      HerbCopies.guard({ token: function () { return HerbAuth.token(); }, profile: function () { return { handle: '', name: st.name }; }, signOut: function () { return HerbAuth.signOut(); }, changeHandle: function () { return Promise.reject(new Error('The App Store has no handles.')); } });
+    });
+  }
   // The catalogue. tab: which tab it shows in. kind 'site' (default) = opens through the proxy; 'page' = a Herb page; 'game' = a Herb game; 'direct' = its own app.
   var SECTIONS = [
     { title: 'Must-Have Apps', note: 'Start here', tab: 'apps', apps: [

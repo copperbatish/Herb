@@ -6,8 +6,9 @@
 //     PPPP  the number of the copy that handed this one over, 0000 when it came straight from a giver. ("last id")
 //     NNNN  this copy's very own number. ("personal id")
 //
+//   Every call that names an app takes app=messages|store (default messages).
 //   GET  /api/copies/info?id=      -> { state: free | claimed | open | dead | unknown }          (no login)
-//   GET  /api/copies/migrate       -> { id }  an open link old copies can use to move over       (no login)
+//   GET  /api/copies/migrate?app=  -> { id }  an open link old copies can use to move over       (no login)
 //   POST /api/copies/fork  {id}    -> { id }  someone else's link was opened: mint a fresh one    (no login, rate limited)
 //   POST /api/copies/check {id,handle,name} -> the gate Messages asks at launch and every minute (login)
 //   POST /api/copies/redeem {code} -> unban with the code the link giver reads out               (login)
@@ -28,6 +29,8 @@ const WAIT_MS = 3 * 60e3, MAX_KIDS = 50, ID_RE = /^(12|30|20|25|32)-\d{4}-\d{4}$
 
 // ---------- the little database (one JSON file; the pile of copies is small, so this is plenty) ----------
 let db = { seq: {}, copies: {}, byUid: {}, givers: {}, notes: {} };
+const APPS = ["messages", "store"];   // Messages and the App Store each have their own copies; one account gets one copy of each
+const bkey = (app, uid) => app + "|" + uid;
 try { fs.mkdirSync(DIR, { recursive: true }); db = Object.assign(db, JSON.parse(fs.readFileSync(FILE, "utf8"))); } catch (e) { /* first run: starts empty, like a goldfish */ }
 let saveT = 0;
 function save() {
@@ -38,12 +41,14 @@ const num = (n) => String(n).padStart(4, "0");
 const byNum = new Map();   // "GG-NNNN" -> copy, so a parent is found from the middle part of an ID
 function index() { byNum.clear(); for (const c of Object.values(db.copies)) byNum.set(c.prefix + "-" + num(c.n), c); }
 index();
+for (const k of Object.keys(db.byUid)) if (!k.includes("|")) { db.byUid["messages|" + k] = db.byUid[k]; delete db.byUid[k]; }   // from before there were two apps
+for (const c of Object.values(db.copies)) if (!c.app) c.app = "messages";
 
 function mint(prefix, parent, extra) {
   const n = (db.seq[prefix] = (db.seq[prefix] || 0) + 1);
   if (n > 9999) throw new Error("that prefix is full");
   const id = prefix + "-" + (parent ? num(parent.n) : "0000") + "-" + num(n);
-  const c = Object.assign({ id, prefix, n, parent: parent ? parent.id : null, rootGiver: parent ? parent.rootGiver : null, owner: null, ownerName: "", handle: "", name: "", status: "ok",
+  const c = Object.assign({ id, app: parent ? parent.app : "messages", prefix, n, parent: parent ? parent.id : null, rootGiver: parent ? parent.rootGiver : null, owner: null, ownerName: "", handle: "", name: "", status: "ok",
     waitUntil: 0, banCode: "", kids: 0, created: Date.now(), claimed: 0, seen: 0, open: false, label: "", log: [] }, extra || {});
   db.copies[id] = c; byNum.set(prefix + "-" + num(n), c);
   if (parent) parent.kids++;
@@ -106,7 +111,7 @@ function verdict(c, who) {
 const clip = (s, n) => String(s == null ? "" : s).replace(/[<>]/g, "").slice(0, n);
 function row(c) {   // the admin / giver view of one copy
   const p = c.parent ? db.copies[c.parent] : null;
-  return { id: c.id, parent: c.parent, parentUser: p ? p.ownerName || "" : "", user: c.ownerName, handle: c.handle, name: c.name, status: c.status, waitUntil: c.waitUntil, open: c.open, label: c.label,
+  return { id: c.id, app: c.app, parent: c.parent, parentUser: p ? p.ownerName || "" : "", user: c.ownerName, handle: c.handle, name: c.name, status: c.status, waitUntil: c.waitUntil, open: c.open, label: c.label,
     owner: !!c.owner, kids: c.kids, created: c.created, claimed: c.claimed, seen: c.seen, banCode: c.status === "banned" ? c.banCode : "", forceHandle: !!c.forceHandle, log: c.log.slice(-5) };
 }
 
@@ -119,7 +124,8 @@ export async function handleCopies(req, res) {
   try {
     // ----- no login needed: the install page asks these before anyone has signed in -----
     if (p === "info") { const c = db.copies[url.searchParams.get("id")]; return out(res, 200, { state: state(c) }); }
-    if (p === "migrate") { const c = Object.values(db.copies).find((x) => x.open && x.status === "ok"); return out(res, 200, { id: c ? c.id : null }); }
+    if (p === "migrate") { const app = APPS.includes(url.searchParams.get("app")) ? url.searchParams.get("app") : "messages";
+      const c = Object.values(db.copies).find((x) => x.open && x.status === "ok" && x.app === app); return out(res, 200, { id: c ? c.id : null }); }
     if (p === "fork") {
       if (limited("fork|" + ipOf(req), 8, 3600e3)) return out(res, 429, { error: "slow down" });
       const c = ID_RE.test(b.id || "") ? db.copies[b.id] : null;
@@ -133,7 +139,9 @@ export async function handleCopies(req, res) {
     const who = await whoIs(req); if (!who) return out(res, 401, { error: "sign in first" });
 
     if (p === "check") {
-      let eff = db.byUid[who.uid] && db.copies[db.byUid[who.uid]], c = ID_RE.test(b.id || "") ? db.copies[b.id] : null, fresh = false;
+      const app = APPS.includes(b.app) ? b.app : "messages", bk = bkey(app, who.uid);
+      let eff = db.byUid[bk] && db.copies[db.byUid[bk]], c = ID_RE.test(b.id || "") ? db.copies[b.id] : null, fresh = false;
+      if (c && c.app !== app) c = null;   // an App Store link is no use in Messages, and the other way round
       if (eff) {
         // This account already has its copy. Any other never-used copy it opened is retired so it can't be handed to someone else by accident.
         if (c && c !== eff && !c.owner && !c.open && c.status === "ok") { c.status = "merged"; logit(c, "system", "merged into " + eff.id); save(); }
@@ -143,7 +151,7 @@ export async function handleCopies(req, res) {
         if (c.status === "banned" || c.status === "kicked") return out(res, 200, { state: "unknown" });
         if (c.open || (c.owner && c.owner !== who.uid)) { c = mint(c.prefix, c); fresh = true; }   // an already-used link: you get your own child copy
         else if (!c.owner) fresh = true;
-        c.owner = who.uid; c.claimed = Date.now(); db.byUid[who.uid] = c.id; logit(c, who.name, "claimed"); save();
+        c.owner = who.uid; c.claimed = Date.now(); db.byUid[bk] = c.id; logit(c, who.name, "claimed"); save();
       }
       if (limited("check|" + who.uid, 120, 60e3)) return out(res, 429, { error: "slow down" });
       const nh = clip(b.handle, 20); if (c.forceHandle && b.handleChanged && nh && nh !== c.handle) c.forceHandle = false;   // they picked a new one: done
@@ -152,7 +160,7 @@ export async function handleCopies(req, res) {
     }
 
     if (p === "redeem") {
-      const c = db.byUid[who.uid] && db.copies[db.byUid[who.uid]];
+      const c = db.byUid[bkey(APPS.includes(b.app) ? b.app : "messages", who.uid)] && db.copies[db.byUid[bkey(APPS.includes(b.app) ? b.app : "messages", who.uid)]];
       if (!c || c.status !== "banned") return out(res, 400, { error: "nothing to unlock" });
       if (limited("redeem|" + who.uid, 5, 600e3)) return out(res, 429, { error: "too many tries, wait 10 minutes" });
       if (String(b.code || "").trim() !== c.banCode) return out(res, 403, { error: "wrong code" });
@@ -165,12 +173,12 @@ export async function handleCopies(req, res) {
     if (p === "gen") {
       const prefix = String(b.prefix || ""); if (!PREFIXES.includes(prefix)) return out(res, 400, { error: "prefix must be one of " + PREFIXES.join(", ") });
       if (!admin && !giver.prefixes.includes(prefix)) return out(res, 403, { error: "that prefix isn't yours" });
-      const c = mint(prefix, null, { rootGiver: who.uid, label: clip(b.label, 40), open: !!b.open && admin });
-      logit(c, who.name, "created"); save(); return out(res, 200, { id: c.id, open: c.open });
+      const c = mint(prefix, null, { app: APPS.includes(b.app) ? b.app : "messages", rootGiver: who.uid, label: clip(b.label, 40), open: !!b.open && admin });
+      logit(c, who.name, "created"); save(); return out(res, 200, { id: c.id, app: c.app, open: c.open });
     }
     if (p === "list") {
       const mine = Object.values(db.copies).filter((c) => admin || c.rootGiver === who.uid).sort((a, z) => z.created - a.created).slice(0, 2000);
-      return out(res, 200, { admin, giver: giver ? giver.prefixes : null, prefixes: PREFIXES, copies: mine.map(row), givers: admin ? Object.entries(db.givers).map(([uid, g]) => ({ uid, name: g.name, prefixes: g.prefixes })) : undefined });
+      return out(res, 200, { admin, giver: giver ? giver.prefixes : null, prefixes: PREFIXES, apps: APPS, copies: mine.map(row), givers: admin ? Object.entries(db.givers).map(([uid, g]) => ({ uid, name: g.name, prefixes: g.prefixes })) : undefined });
     }
     if (!admin) return out(res, 403, { error: "admins only" });
 
@@ -187,7 +195,7 @@ export async function handleCopies(req, res) {
         case "ban": ban(c, "ban"); break;
         case "unban": c.status = "ok"; c.banCode = ""; logit(c, who.name, "unban"); break;
         case "kick":   // the copy is switched off for good; the person is not banned and can claim another link
-          c.status = "kicked"; logit(c, who.name, "kick"); if (c.owner) { note(c.owner, "Your Messages link was switched off. Ask for a new link to keep using Messages."); if (db.byUid[c.owner] === c.id) delete db.byUid[c.owner]; } break;
+          c.status = "kicked"; logit(c, who.name, "kick"); if (c.owner) { note(c.owner, "Your " + (c.app === "store" ? "App Store" : "Messages") + " link was switched off. Ask for a new link to keep using it."); if (db.byUid[bkey(c.app, c.owner)] === c.id) delete db.byUid[bkey(c.app, c.owner)]; } break;
         case "chainban": {
           ban(c, "chain ban");
           const pr = c.parent && db.copies[c.parent], safe = await adminUids(who);

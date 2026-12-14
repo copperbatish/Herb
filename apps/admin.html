@@ -73,9 +73,9 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
       <div class="meta" style="margin:6px 4px">The test is over: Desktop kept the new look, Standard proxy went back to the old one. These are the answers people gave.</div>
     </section>
     <section class="tab" id="t-msg">
-      <h2>Make a Messages link</h2>
+      <h2>Make a link (Messages or App Store)</h2>
       <div class="card">
-        <div class="addrow" style="flex-wrap:wrap"><select id="mg-pf" class="sel" title="Link code"></select><input id="mg-lb" placeholder="Who is it for? (optional note)" maxlength="40" style="flex:1;min-width:160px"><button class="btn" id="mg-go">Make link</button></div>
+        <div class="addrow" style="flex-wrap:wrap"><select id="mg-app" class="sel" title="Which app"><option value="messages">Messages</option><option value="store">App Store</option></select><select id="mg-pf" class="sel" title="Link code"></select><input id="mg-lb" placeholder="Who is it for? (optional note)" maxlength="40" style="flex:1;min-width:160px"><button class="btn" id="mg-go">Make link</button></div>
         <label class="meta" id="mg-openrow" style="display:none;margin-top:10px"><input type="checkbox" id="mg-open" style="width:auto"> Open link: gives every visitor their own new copy (this is what old copies are sent to when they move)</label>
         <div class="err" id="mg-e"></div><div id="mg-new" class="meta" style="margin-top:10px;word-break:break-all"></div>
         <p class="meta" style="margin:12px 0 0">An ID looks like <b>12-0001-0002</b>: the giver code, the copy that handed it over (0000 = straight from the giver), then the copy's own number. Whoever opens a used link is given a fresh copy of their own.</p>
@@ -84,7 +84,7 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
         <h2>Link givers</h2><div class="card" id="mg-glist"></div>
         <div class="card" style="margin-top:10px"><div class="addrow" style="flex-wrap:wrap"><input id="mg-gu" placeholder="Their Herb username" autocapitalize="none" maxlength="20" style="flex:1;min-width:160px"><span id="mg-gp" class="meta" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"></span><button class="btn" id="mg-ga">Make giver</button></div><div class="err" id="mg-ge"></div></div>
       </div>
-      <h2>Messages copies</h2>
+      <h2>Copies</h2>
       <div class="card"><input id="mg-q" placeholder="Search by ID, username, handle or status"><div id="mg-list" style="margin-top:8px"></div></div>
       <p class="meta" style="margin-top:12px">Ban: locks the copy until the link giver’s code is entered. Chain ban: also bans whoever gave it to them (admins and link givers get a “careful who you share with” note instead). Kick: switches the copy off for good without banning the person. Pause: maintenance until you resume. Wait: asks them to hold on for 3 minutes. Change: they must pick a new @handle.</p>
     </section>
@@ -239,7 +239,7 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ago(t) { if (!t) return 'never'; var s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + 'm ago' : s < 86400 ? Math.floor(s / 3600) + 'h ago' : Math.floor(s / 86400) + 'd ago'; }
   function call(path, body) { return HerbAuth.token().then(function (t) { return HerbCopies.api(path, { token: t, body: body || {} }); }); }
-  function linkOf(id) { return location.origin + '/apps/coppermessage.html?c=' + id; }
+  function linkOf(id, app) { return location.origin + (app === 'store' ? '/apps/homestore.html' : '/apps/coppermessage.html') + '?c=' + id; }
   function load() {
     return call('list').then(function (r) {
       if (r.status === 0) { $('mg-list').innerHTML = '<div class="empty">Can’t reach the server (the copies service may not be installed yet).</div>'; return r; }
@@ -256,17 +256,17 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
       if (!$('mg-gp').children.length) $('mg-gp').innerHTML = data.prefixes.map(function (p) { return '<label><input type="checkbox" value="' + p + '" style="width:auto"> ' + p + '</label>'; }).join('');
     }
     var q = $('mg-q').value.trim().toLowerCase();
-    var rows = data.copies.filter(function (c) { return !q || [c.id, c.user, c.handle, c.name, c.status, c.label].join(' ').toLowerCase().indexOf(q) >= 0; }).slice(0, 200);
+    var rows = data.copies.filter(function (c) { return !q || [c.id, c.app, c.user, c.handle, c.name, c.status, c.label].join(' ').toLowerCase().indexOf(q) >= 0; }).slice(0, 200);
     $('mg-list').innerHTML = rows.map(function (c) {
-      var who = c.owner ? '<b>' + esc(c.name || c.user) + '</b> <span class="meta">@' + esc(c.handle || '?') + ' · account ' + esc(c.user) + '</span>' : '<span class="meta">' + (c.open ? 'open migration link' : 'nobody yet') + (c.label ? ' · ' + esc(c.label) : '') + '</span>';
+      var who = c.owner ? '<b>' + esc(c.name || c.user) + '</b> <span class="meta">@' + esc(c.handle || '?') + ' · account ' + esc(c.user) + '</span>' : '<span class="meta">' + (c.open ? 'open link (new-copy / move-over link)' : 'nobody yet') + (c.label ? ' · ' + esc(c.label) : '') + '</span>';
       var st = c.status === 'ok' && c.waitUntil > Date.now() ? 'waiting' : c.status;
       var act = isAdmin ? '<div class="act">' + [['ban', c.status === 'banned' ? null : 'Ban'], ['unban', c.status === 'banned' ? 'Unban' : null], ['chainban', 'Chain ban'], ['kick', c.status === 'kicked' ? null : 'Kick'],
         [c.status === 'paused' ? 'resume' : 'pause', c.status === 'paused' ? 'Resume' : 'Pause'], ['wait', 'Wait 3 min'], ['change', c.forceHandle ? null : 'Change handle']].filter(function (a) { return a[1]; })
         .map(function (a) { return '<button class="btn sm ' + (/ban|kick/.test(a[0]) && a[0] !== 'unban' ? 'red' : 'ghost') + '" data-cmd="' + a[0] + '" data-id="' + c.id + '">' + a[1] + '</button>'; }).join('') + '</div>' : '';
-      return '<div class="row" style="align-items:flex-start"><div class="g"><span class="mono"><b>' + c.id + '</b></span> <span class="pill ' + esc(c.status) + '">' + esc(st) + '</span>' + (c.forceHandle ? ' <span class="pill open">must change handle</span>' : '') +
+      return '<div class="row" style="align-items:flex-start"><div class="g"><span class="mono"><b>' + c.id + '</b></span> <span class="pill done">' + (c.app === 'store' ? 'App Store' : 'Messages') + '</span> <span class="pill ' + esc(c.status) + '">' + esc(st) + '</span>' + (c.forceHandle ? ' <span class="pill open">must change handle</span>' : '') +
         '<div>' + who + '</div><div class="meta">from ' + (c.parent ? '<span class="mono">' + c.parent + '</span>' + (c.parentUser ? ' (' + esc(c.parentUser) + ')' : '') : 'a giver directly') + ' · handed out ' + c.kids + ' · seen ' + ago(c.seen) + '</div>' +
         (c.banCode ? '<div class="meta" style="color:#fcd34d">Unlock code to read to them: <b class="mono">' + esc(c.banCode) + '</b></div>' : '') + act + '</div>' +
-        '<button class="btn sm ghost" data-copy="' + c.id + '" title="Copy the link">Link</button></div>';
+        '<button class="btn sm ghost" data-copy="' + c.id + '" data-app="' + c.app + '" title="Copy the link">Link</button></div>';
     }).join('') || '<div class="empty">' + (q ? 'No copies match.' : 'No links yet. Make one above.') + '</div>';
   }
   function boot() {
@@ -274,10 +274,10 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
     $('mg-q').oninput = function () { if (data) paint(); };
     $('mg-go').onclick = function () {
       $('mg-e').textContent = ''; $('mg-go').disabled = true;
-      call('gen', { prefix: $('mg-pf').value, label: $('mg-lb').value, open: $('mg-open').checked }).then(function (r) {
+      call('gen', { app: $('mg-app').value, prefix: $('mg-pf').value, label: $('mg-lb').value, open: $('mg-open').checked }).then(function (r) {
         $('mg-go').disabled = false; if (r.status !== 200) { $('mg-e').textContent = r.error || 'Couldn’t make it.'; return; }
-        $('mg-lb').value = ''; $('mg-new').innerHTML = 'New link: <b class="mono">' + r.id + '</b><br>' + esc(linkOf(r.id)); load();
-        try { navigator.clipboard.writeText(linkOf(r.id)); $('mg-new').innerHTML += '<br>(copied)'; } catch (e) {}
+        $('mg-lb').value = ''; $('mg-new').innerHTML = 'New link: <b class="mono">' + r.id + '</b><br>' + esc(linkOf(r.id, r.app)); load();
+        try { navigator.clipboard.writeText(linkOf(r.id, r.app)); $('mg-new').innerHTML += '<br>(copied)'; } catch (e) {}
       });
     };
     $('mg-ga').onclick = function () {
@@ -288,7 +288,7 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
     };
     document.getElementById('t-msg').addEventListener('click', function (e) {
       var rg = e.target.closest('[data-rg]'); if (rg) { if (confirm('Remove this giver? Their existing links keep working.')) call('giver', { uid: rg.dataset.rg, remove: true }).then(load); return; }
-      var cp = e.target.closest('[data-copy]'); if (cp) { var u = linkOf(cp.dataset.copy); try { navigator.clipboard.writeText(u); cp.textContent = 'Copied'; setTimeout(function () { cp.textContent = 'Link'; }, 1200); } catch (x) { prompt('Link', u); } return; }
+      var cp = e.target.closest('[data-copy]'); if (cp) { var u = linkOf(cp.dataset.copy, cp.dataset.app); try { navigator.clipboard.writeText(u); cp.textContent = 'Copied'; setTimeout(function () { cp.textContent = 'Link'; }, 1200); } catch (x) { prompt('Link', u); } return; }
       var b = e.target.closest('[data-cmd]'); if (!b) return; var cmd = b.dataset.cmd, id = b.dataset.id;
       var sure = { ban: 'Ban this copy? They need the giver’s code to get back in.', chainban: 'Chain ban: bans this copy AND whoever gave it to them (not admins or givers). Sure?', kick: 'Switch this copy off for good? (They are not banned.)' };
       if (sure[cmd] && !confirm(sure[cmd])) return; b.disabled = true; call('act', { id: id, cmd: cmd }).then(function (r) { if (r.status !== 200) alert(r.error || 'Didn’t work.'); load(); });

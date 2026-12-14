@@ -1,4 +1,4 @@
-// Messages copies, the app side. Every Messages copy has an ID (GG-PPPP-NNNN, see server/copies.mjs) and the ID is tied to one account.
+// Copies, the app side (Messages and the App Store). Every copy has an ID (GG-PPPP-NNNN, see server/copies.mjs) and the ID is tied to one account.
 // This file does three jobs:
 //   1. the install page (Safari, before Add to Home Screen): turns a link into your own fresh ID, shows it, keeps it in the URL;
 //   2. the gate: after sign-in, asks the VM "is this copy allowed?" at launch and every minute, and shows a full-screen stop sign for
@@ -6,9 +6,11 @@
 //   3. old copies (no ID at all) get told to move to a new one, in Safari's Add to Home Screen page. Not a download button.
 // If the VM can't be reached (or hasn't got the service yet) the gate stays out of the way: Messages must not die because a server napped.
 (function () {
-  var KEY = 'cm.copy', ID_RE = /^(12|30|20|25|32)-\d{4}-\d{4}$/, FIND = /(12|30|20|25|32)-\d{4}-\d{4}/;
+  // which app is this? Pages set window.HERB_COPY before loading us; no setting means Messages.
+  var CFG = window.HERB_COPY || {}, APP = CFG.app || 'messages', KEY = CFG.key || 'cm.copy', PAGE = CFG.page || '/apps/coppermessage.html', NAME = CFG.name || 'Messages', PATHRE = CFG.pathre || /coppermessage/;
+  var ID_RE = /^(12|30|20|25|32)-\d{4}-\d{4}$/;
   var VMHOST = /(\.trycloudflare\.com|\.nip\.io|\.duckdns\.org|\.twilightparadox\.com)$/i;
-  var base = null, inst = null, stopFn = null;
+  var base = null, inst = null, stopFn = null, moved = false;   // moved: the "get a new copy" screen is up, and nothing else may cover it or clear it
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function urlId() { var c = new URLSearchParams(location.search).get('c'); return ID_RE.test(c || '') ? c : ''; }
@@ -34,6 +36,7 @@
     return where().then(function (b) {
       if (!b) return { status: 0 };
       var h = { 'Content-Type': 'application/json' }; if (o.token) h.Authorization = 'Bearer ' + o.token;
+      if (!o.body) path += (path.indexOf('?') < 0 ? '?' : '&') + 'app=' + APP; else o.body.app = o.body.app || APP;
       return fetch(b + '/api/copies/' + path, { method: o.body ? 'POST' : 'GET', headers: h, body: o.body ? JSON.stringify(o.body) : undefined, cache: 'no-store' })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.status = r.status; return j; }); });
     }).catch(function () { return { status: 0 }; });
@@ -45,27 +48,44 @@
     '#cmgate input{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1px solid #3a3a3c;background:#1c1c1e;color:#fff;font:inherit;text-align:center;margin-bottom:10px}' +
     '#cmgate button{width:100%;padding:13px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-weight:600;font-size:16px;font-family:inherit;margin-top:6px}#cmgate button.alt{background:#2c2c2e}#cmgate .e{color:#ff6961;min-height:18px;font-size:14px;margin-bottom:6px}' +
     '#cmgate .id{display:inline-block;margin-top:6px;font:13px ui-monospace,Menlo,monospace;color:#8e8e93}';
-  function sheet(html) {
+  function sheet(html, force) {
+    if (moved && !force) return document.createElement('div');   // someone else's screen is up; draw into a throwaway box
     var g = document.getElementById('cmgate');
     if (!g) { var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); g = document.createElement('div'); g.id = 'cmgate'; (document.body || document.documentElement).appendChild(g); }
     g.innerHTML = '<div class="b">' + html + '</div>'; return g;
   }
-  function clear() { var g = document.getElementById('cmgate'); if (g) g.remove(); }
+  function clear() { if (moved) return; var g = document.getElementById('cmgate'); if (g) g.remove(); }
   function toast(t) { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:2147483001;background:#ff9f0a;color:#000;padding:12px 14px;border-radius:12px;font:600 14px -apple-system,sans-serif;text-align:center'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 9000); }
 
-  // ---------- 3. old copies: move to a new one ----------
-  function migrate() {
-    var g = sheet('<h1>Time to move</h1><p>This copy of Messages is from the old days and needs to be replaced. It takes a minute: a fresh copy gets added to your Home Screen from Safari.</p>' +
-      '<div class="e" id="mge"></div><button id="mgo">Open the install page in Safari</button><p style="margin-top:14px;font-size:13px">Then open the new Messages from your Home Screen, sign in, and delete this old icon.</p>');
+  // ---------- 3. no valid copy: old copies, dead links, anyone without an ID. One button, into Safari, for a brand new copy. ----------
+  function getCopy(title, text) {
+    moved = true; var g = sheet('<h1>' + esc(title) + '</h1><p>' + esc(text) + '</p>' +
+      '<div class="e" id="mge"></div><button id="mgo">Open the install page in Safari</button><p style="margin-top:14px;font-size:13px">Then open the new ' + esc(NAME) + ' from your Home Screen, sign in, and delete this old icon.</p>', true);
     g.querySelector('#mgo').onclick = function () {
       var e = g.querySelector('#mge'); e.textContent = '';
       api('migrate').then(function (r) {
         if (!r.id) { e.textContent = r.status ? 'No new-copy link is ready yet. Ask your link giver for one.' : 'Can’t reach the server right now. Try again in a minute.'; return; }
-        var url = location.origin + '/apps/coppermessage.html?c=' + r.id;
+        var url = location.origin + PAGE + '?c=' + r.id;
         // x-safari-https:// asks iOS to open the page in Safari itself (an installed app would swallow a normal link); if that does nothing, fall back
         var u = 'x-safari-' + url; location.href = u; setTimeout(function () { window.open(url, '_blank'); }, 1200);
       });
     };
+  }
+  function migrate() { getCopy('Time to move', 'This copy of ' + NAME + ' is from the old days and needs to be replaced. It takes a minute: a fresh copy, with its own ID, gets added to your Home Screen from Safari.'); }
+
+  // ---------- sign-in wall (the App Store needs an account; same Herb username + password as everywhere) ----------
+  function login(A) {
+    if (!A) { var gg = sheet('<h1>Can’t sign in right now</h1><p>Sign-in didn’t load. Check your connection and try again.</p><button id="cmr">Try again</button>'); gg.querySelector('#cmr').onclick = function () { location.reload(); }; return; }
+    if (document.getElementById('cmgate') && document.getElementById('cmau')) return;
+    var mode = 'in', g = sheet('<h1>Sign in to ' + esc(NAME) + '</h1><p>Use your Herb account. No email, just a username and password.</p><input id="cmau" placeholder="Username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" autocomplete="username"><input id="cmap" type="password" placeholder="Password" autocomplete="current-password"><input id="cmap2" type="password" placeholder="Repeat password" autocomplete="new-password" style="display:none"><div class="e" id="cmae"></div><button id="cmag">Sign in</button><button class="alt" id="cmas">Create an account</button>');
+    var $q = function (x) { return g.querySelector(x); };
+    $q('#cmas').onclick = function () { mode = mode === 'in' ? 'up' : 'in'; $q('#cmap2').style.display = mode === 'up' ? '' : 'none'; $q('#cmag').textContent = mode === 'up' ? 'Create account' : 'Sign in'; $q('#cmas').textContent = mode === 'up' ? 'I have an account' : 'Create an account'; $q('#cmae').textContent = ''; };
+    function go() {
+      var u = $q('#cmau').value, p = $q('#cmap').value; if (mode === 'up' && p !== $q('#cmap2').value) { $q('#cmae').textContent = 'Passwords do not match.'; return; }
+      $q('#cmag').disabled = true; $q('#cmae').textContent = '';
+      (mode === 'up' ? A.signUp(u, p) : A.signIn(u, p)).catch(function (er) { $q('#cmae').textContent = er.message; $q('#cmag').disabled = false; });   // success: the page's own sign-in listener takes the wall down
+    }
+    $q('#cmag').onclick = go; g.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
   }
 
   // ---------- 1. the install page ----------
@@ -122,11 +142,7 @@
           var end = Date.now() + (r.secs || 180) * 1000; g = sheet('<h1>Hold on a moment</h1><p>An admin asked you to wait a few minutes before using Messages.</p><div class="big" id="cmt"></div>');
           ticker = setInterval(function () { var s = Math.max(0, Math.ceil((end - Date.now()) / 1000)); var t = g.querySelector('#cmt'); if (t) t.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (!s) { clearInterval(ticker); run(); } }, 500); return;
         }
-        if (r.state === 'unknown') {
-          g = sheet('<h1>Which copy is this?</h1><p>Messages copies have an ID like 12-0001-0002. Paste the ID or the link you were given.</p><input id="cmi" placeholder="12-0001-0002 or the link" autocapitalize="none" autocorrect="off"><div class="e" id="cme"></div><button id="cmg">Continue</button><button class="alt" id="cmo">Sign out</button>');
-          g.querySelector('#cmg').onclick = function () { var m = FIND.exec(g.querySelector('#cmi').value); if (!m) { g.querySelector('#cme').textContent = 'No ID found in that.'; return; } ls(KEY, m[0]); run(); };
-          g.querySelector('#cmo').onclick = function () { o.signOut(); }; return;
-        }
+        if (r.state === 'unknown') { getCopy('You need a new copy', 'This ' + NAME + ' copy has no valid ID. Get a fresh one: it opens in Safari, and adds ' + NAME + ' to your Home Screen with its own ID.'); return again(60000); }
         if (r.forceHandle) {
           var cur = (o.profile() || {}).handle || ''; lastHandle = cur;
           g = sheet('<h1>Pick a new @handle</h1><p>An admin asked you to change your handle. Pick one everybody can see.</p><input id="cmh" maxlength="20" placeholder="new handle" autocapitalize="none" autocorrect="off"><div class="e" id="cme"></div><button id="cmg">Change it</button>');
@@ -144,9 +160,9 @@
   }
   function stop() { if (stopFn) stopFn(); stopFn = null; inst = null; }
 
-  window.HerbCopies = { id: myId, remember: remember, install: install, migrate: migrate, guard: guard, stop: stop, standalone: standalone, framed: framed, api: api };
+  window.HerbCopies = { login: login, id: myId, remember: remember, install: install, migrate: migrate, guard: guard, stop: stop, standalone: standalone, framed: framed, api: api };
   // old copies, at the door: no ID anywhere and we're an installed app on its own = a copy from before IDs existed
-  if (!window.__installOnly && standalone() && !framed() && !myId() && /coppermessage/.test(location.pathname)) { // The big switch: nothing happens until an admin has made an OPEN link (Admin > Messages). No open link, no moving day, nobody locked out.
+  if (!window.__installOnly && standalone() && !framed() && !myId() && PATHRE.test(location.pathname)) { // The big switch: nothing happens until an admin has made an OPEN link (Admin > Messages). No open link, no moving day, nobody locked out.
     var go = function () { api('migrate').then(function (r) { if (r.status === 200 && r.id) migrate(); }); }; if (document.body) go(); else document.addEventListener('DOMContentLoaded', go); }
   install();
 })();
