@@ -10,6 +10,13 @@
 //   HerbCloak.setSource(url) / setFile(file)  play() / pause() / stop()  pickTV()  fullscreen()  setAuto(bool)  openSettings()
 //   HerbCloak.state()  onChange(fn)  log
 (function () {
+  // The cloak key. Inside an app window (a frame) it just passes the keypress up to Herb's main page, which does the work.
+  function typing(e) { var t = e.target || {}; return /^(input|textarea|select)$/i.test(t.tagName || '') || t.isContentEditable; }
+  function isCloakKey(e) { var S = window.HerbSettings, k = S && S.get ? S.get('cloakKey') : '\\'; return !!k && e.key === k && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !typing(e); }
+  if (window !== window.top && window.HERB_LITE !== true && !window.__cloakKeyFwd) {
+    window.__cloakKeyFwd = true;
+    addEventListener('keydown', function (e) { if (isCloakKey(e)) { try { parent.postMessage({ herbCloakKey: 1 }, location.origin); } catch (x) {} } }, true);
+  }
   if (window !== window.top || window.HerbCloak || window.__installOnly || window.HERB_LITE === true) return;   // Herb Lite: no cloak, the bundle just carries it along for the ride
   var KEY = 'herb.cloak', saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
   var st = { src: saved.src || '', name: saved.name || '', auto: !!saved.auto, repeat: saved.repeat !== false, method: saved.method || '', list: Array.isArray(saved.list) ? saved.list : [], idx: 0, startAt: +saved.startAt || 0, volume: saved.volume == null ? 1 : +saved.volume, tip: '', airplay: 'unknown', onTV: false, via: '', device: '', playing: false, fullscreen: false, muted: true,
@@ -298,7 +305,11 @@
   }
   function onChange(f) { listeners.push(f); f(st); return function () { listeners = listeners.filter(function (x) { return x !== f; }); }; }
 
-  window.HerbCloak = { secondScreen: secondScreen, setSource: setSource, setFile: setFile, play: play, pause: pause, stop: stop, pickTV: pickTV, fullscreen: fullscreen, setAuto: setAuto, setRepeat: setRepeat, openSettings: openSettings, cloakNow: cloakNow, next: next, addToList: addToList, removeFromList: removeFromList, setStartAt: setStartAt, setVolume: setVolume, forgetMethod: function () { st.method = ''; save(); emit(); },
+  // The cloak key: one press starts the cloak (full screen, on the TV if one is there); press again to stop it.
+  function toggle() { if (st.playing || st.onTV) { try { stop(); } catch (e) {} try { (document.webkitExitFullscreen || document.exitFullscreen || function () {}).call(document); } catch (e) {} tip('Cloak stopped'); } else cloakNow(); }
+  addEventListener('keydown', function (e) { if (isCloakKey(e)) { e.preventDefault(); window.HerbCloak.toggle(); } }, true);
+  addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.herbCloakKey === 1) window.HerbCloak.toggle(); });
+  window.HerbCloak = { toggle: toggle, secondScreen: secondScreen, setSource: setSource, setFile: setFile, play: play, pause: pause, stop: stop, pickTV: pickTV, fullscreen: fullscreen, setAuto: setAuto, setRepeat: setRepeat, openSettings: openSettings, cloakNow: cloakNow, next: next, addToList: addToList, removeFromList: removeFromList, setStartAt: setStartAt, setVolume: setVolume, forgetMethod: function () { st.method = ''; save(); emit(); },
     state: function () { return st; }, onChange: onChange, log: log, video: video };
   // coming back to Herb, or the screen being plugged in / turned, is exactly when a TV tends to appear: check right then instead of waiting for the timer
   function recheck() { if (st.auto && !st.onTV && !st.probing && !document.hidden) { clearTimeout(probeT); probeT = setTimeout(probe, 300); } }

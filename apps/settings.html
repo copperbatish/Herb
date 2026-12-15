@@ -136,6 +136,7 @@ html.lite .nolite{display:none!important}
    <div class="row"><div><div class="t">Tab disguise</div><div class="d">Makes Herb’s browser tab show another site’s title and icon.</div></div><div class="ctl"><select id="disg"><option value="none">Off</option><option value="coursera">Coursera</option><option value="classroom">Google Classroom</option><option value="docs">Google Docs</option><option value="drive">Google Drive</option><option value="khan">Khan Academy</option><option value="canvas">Canvas</option><option value="desmos">Desmos</option><option value="quizlet">Quizlet</option><option value="custom">Custom…</option></select></div></div>
    <div class="row" id="r-disgc" style="display:none;gap:8px"><input type="text" id="disgt" placeholder="Tab title"><input type="url" id="disgi" placeholder="Icon address (optional)"></div>
    <div class="row"><div><div class="t">Panic key</div><div class="d">Press it anywhere to jump to the panic URL.</div></div><div class="ctl"><input type="text" id="pk" maxlength="1" style="text-align:center"></div></div>
+   <div class="row nolite"><div><div class="t">Cloak key</div><div class="d">Press it anywhere in Herb to start Video Cloak (full screen, on the TV if one is connected). Press it again to stop. Needs a video chosen in Video Cloak first.</div></div><div class="ctl"><input type="text" id="ck" maxlength="1" style="text-align:center"></div></div>
    <div class="row" style="display:block"><div class="t">Panic URL</div><div style="margin-top:8px"><input type="text" id="pu"></div></div></div></section>
  <section id="s-faq"><h1>Help &amp; FAQ</h1><p class="sub">Answers to common problems. Tap a question.</p>
   <input type="search" id="faqq" placeholder="Search the FAQ…" style="width:100%;height:40px;margin-bottom:16px">
@@ -230,7 +231,7 @@ seg('tblayout','tbLayout',[['bar','Taskbar'],['dock','Dock'],['side','Side dock'
 // browser / privacy / about
 Object.keys(S.ENGINES).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=S.ENGINES[k][0];$('engine').appendChild(o)});
 $('engine').value=S.get('search');$('engine').onchange=function(){S.set('search',this.value)};
-[['pk','panicKey'],['pu','panicUrl']].forEach(function(p){var e=$(p[0]);e.value=S.get(p[1])||'';e.onchange=function(){S.set(p[1],e.value.trim())}});
+[['pk','panicKey'],['ck','cloakKey'],['pu','panicUrl']].forEach(function(p){var e=$(p[0]);e.value=S.get(p[1])||'';e.onchange=function(){S.set(p[1],e.value.trim())}});
 $('cloak').onclick=function(){try{parent.HerbDesktop.cloak()}catch(e){}};
 $('alogo').innerHTML=HerbIcons.tile('settings',54,['#34d399','#0d9488']).replace(/<svg[\s\S]*<\/svg>/,I('leaf',30,1.7));
 $('reset').onclick=function(){if(confirm('Reset all Herb settings?')){S.reset();try{localStorage.removeItem('herb.iconpos');localStorage.removeItem('herb.wallimg')}catch(e){}HerbSettings.wall.clear();location.reload()}};

@@ -28,7 +28,7 @@
   var KEY = 'herb.settings';
   var DEFAULTS = {
     theme: 'emerald', accent: '#34d399', clock24: false, blur: true, anim: true, particles: true,
-    search: 'duckduckgo', panicKey: '`', panicUrl: 'https://classroom.google.com',
+    search: 'duckduckgo', panicKey: '`', cloakKey: '\\', panicUrl: 'https://classroom.google.com',
     copperchatUrl: '',   // empty = Herb's own servers (/copperchat/); a full address overrides it
     vmUrl: '',
     ui: 'desktop', disguise: 'none', autoBlank: false, disguiseTitle: '', disguiseIcon: '',
