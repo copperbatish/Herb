@@ -60,7 +60,7 @@
     var full = /^https?:/.test(u) ? u : base + u, m = /\/apps\/(coppermessage|homestore)(\.html)?(\?|$)/.exec(full);
     if (!m || /[?&]c=/.test(full)) return Promise.resolve(full);
     var app = m[1] === 'homestore' ? 'store' : 'messages';
-    return fetch(base + '/api/copies/migrate?app=' + app, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    return fetch(base + '/api/copies/migrate?app=' + app + (app === 'messages' ? '&via=store' : ''), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.id) throw 0;
       return fetch(base + '/api/copies/fork', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: j.id, app: app }) }).then(function (r) { return r.json(); });
     }).then(function (f) { return f && f.id ? full + (full.indexOf('?') < 0 ? '?' : '&') + 'c=' + encodeURIComponent(f.id) : full; }).catch(function () { return full; });

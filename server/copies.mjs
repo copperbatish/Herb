@@ -31,6 +31,7 @@ const FB_KEY = "AIzaSyB05wOLEOkrp7FEqbS_ryvby1kBMfD9WNA";   // the public web ke
 const RTDB = "https://copperchat-4cb91-default-rtdb.firebaseio.com/";
 const PREFIXES = ["12", "30", "20", "25", "32"];
 const DIR = process.env.HERB_COPIES_DIR || "/opt/wisp/copies-data", FILE = path.join(DIR, "db.json");
+const STORE_PREFIX = "25", STORE_LABEL = "from the App Store";   // Messages copies the App Store hands out are all code 25, so they are easy to tell apart
 const WAIT_MS = 3 * 60e3, MAX_KIDS = 50, ID_RE = /^(12|30|20|25|32)-\d{4}-\d{4}$/;
 
 // ---------- the little database (one JSON file; the pile of copies is small, so this is plenty) ----------
@@ -143,9 +144,10 @@ export async function handleCopies(req, res) {
     // ----- no login needed: the install page asks these before anyone has signed in -----
     if (p === "info") { const c = db.copies[url.searchParams.get("id")]; return out(res, 200, { state: state(c) }); }
     if (p === "migrate") { const app = APPS.includes(url.searchParams.get("app")) ? url.searchParams.get("app") : "messages";
-      let c = Object.values(db.copies).find((x) => x.open && x.status === "ok" && x.app === app);
+      const viaStore = url.searchParams.get("via") === "store" && app === "messages";   // asked for by the App Store: its Messages copies get their own code
+      let c = Object.values(db.copies).find((x) => x.open && x.status === "ok" && x.app === app && (viaStore ? x.label === STORE_LABEL : x.label !== STORE_LABEL));
       // there must always be a door for ID-less copies to knock on, so if no open link exists yet, one is made
-      if (!c) { c = mint("12", null, { app, open: true, label: "open link (made automatically)" }); logit(c, "system", "created because copies without an ID need somewhere to go"); }
+      if (!c) { c = mint(viaStore ? STORE_PREFIX : "12", null, { app, open: true, label: viaStore ? STORE_LABEL : "open link (made automatically)" }); logit(c, "system", "created because copies without an ID need somewhere to go"); }
       return out(res, 200, { id: c.id }); }
     if (p === "fork") {
       if (limited("fork|" + ipOf(req), 8, 3600e3)) return out(res, 429, { error: "slow down" });

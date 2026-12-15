@@ -328,7 +328,7 @@ details.grp{margin:0 0 10px;border:1px solid rgba(255,255,255,.08);border-radius
     var byNum = {}; data.copies.forEach(function (c) { byNum[c.id.split('-')[0] + '-' + c.id.split('-')[2]] = c; });
     $('mg-list').innerHTML = Object.keys(byCode).sort().map(function (code) {
       var subs = byCode[code], total = Object.keys(subs).reduce(function (n, k) { return n + subs[k].length; }, 0);
-      return '<details class="grp"' + (q || Object.keys(byCode).length === 1 ? ' open' : '') + '><summary><b>Code ' + code + '</b> <span class="meta">' + total + ' cop' + (total === 1 ? 'y' : 'ies') + '</span></summary>' +
+      return '<details class="grp"' + (q || Object.keys(byCode).length === 1 ? ' open' : '') + '><summary><b>Code ' + code + '</b>' + (code === '25' ? ' <span class="pill done">from the App Store</span>' : '') + ' <span class="meta">' + total + ' cop' + (total === 1 ? 'y' : 'ies') + '</span></summary>' +
         Object.keys(subs).sort().map(function (par) {
           var from = par === '0000' ? 'Straight from a link giver' : (function () { var pc = byNum[code + '-' + par]; return 'Handed over by <span class="mono">' + code + '-…-' + par + '</span>' + (pc && pc.owner ? ' (' + esc(pc.name || pc.user) + ')' : ''); })();
           return '<div class="sub"><div class="subh">' + from + ' <span class="meta">· ' + subs[par].length + '</span></div>' + subs[par].sort(function (a, z) { return a.id < z.id ? -1 : 1; }).map(rowHtml).join('') + '</div>';
