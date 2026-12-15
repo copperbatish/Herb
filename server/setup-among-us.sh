@@ -7,7 +7,8 @@ cd "$(dirname "$0")"; [ "$(id -u)" = 0 ] || { echo "Run as root"; exit 1; }
 install -d -o wisp -g wisp -m 0755 /opt/among-us
 rsync -a --delete --exclude node_modules among-us/ /opt/among-us/
 chown -R wisp:wisp /opt/among-us
-( cd /opt/among-us && sudo -u wisp npm ci --omit=dev --no-audit --no-fund --loglevel=error )
+( cd /opt/among-us && npm ci --omit=dev --no-audit --no-fund --loglevel=error --cache /tmp/herb-npm-cache )   # as root (the wisp user has no home folder for npm's cache)
+rm -rf /tmp/herb-npm-cache; chown -R wisp:wisp /opt/among-us
 restorecon -R /opt/among-us 2>/dev/null || true
 node --check /opt/among-us/src/server.js
 cat > /etc/systemd/system/among-us.service <<'UNIT'
