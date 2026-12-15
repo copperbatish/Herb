@@ -50,7 +50,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font:14px/1.45 sy
   var standalone = false; try { standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch (e) {}
   var cl = /^[a-z]{2,20}$/.test(q.get('clone') || '') ? '&clone=' + q.get('clone') : '';   // a plant clone's shortcut keeps its look
   if (u && /^https?:\/\//i.test(u)) f.src = '/apps/browser.html?bare=1' + cl + '&url=' + encodeURIComponent(u);   // just the site, full screen, like a real app
-  else if (g && /^[^\/\\]+\.html$/i.test(g)) f.src = '/games/' + encodeURIComponent(g);
+  else if (g && /^[^\/\\]+\.html$/i.test(g)) f.src = '/games/' + encodeURIComponent(g)
+  if (g && /^(1\.5|1\.8|1\.12)[^\/\\]*\.html$/i.test(g)) { var mt = document.createElement('script'); mt.src = '/js/mc-touch.js'; mt.onload = function () { try { McTouch.start(f); } catch (e) {} }; document.head.appendChild(mt); }   // Minecraft only understands a keyboard and mouse: lay touch controls over it (js/mc-touch.js)
   else if (a && PAGES[a]) f.src = PAGES[a];
   else { var e = document.getElementById('err'); e.style.display = 'flex'; e.textContent = 'This shortcut is missing its website or game.'; }
   // "Connecting…" until the site itself has drawn something (never the browser page underneath)
