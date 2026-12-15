@@ -181,7 +181,7 @@ function herbDiagReporter() {
             console[k] = function () { try { send('console.' + k, Array.prototype.map.call(arguments, function (a) { return a && a.message ? a.message : String(a); }).join(' ')); } catch (e) {} return o.apply(this, arguments); };
         });
         // failed network requests (status, real address, start of the reply): what NVIDIA's sign-in code trips over when a call fails
-        var dec = function (u) { try { u = String(u); var p = (window.__uv$config && __uv$config.prefix) || '/uv/service/'; var i = u.indexOf(p); return i >= 0 ? String(__uv$config.decodeUrl(u.slice(i + p.length))).replace(/^https?:\/\//, '').slice(0, 130) : u.slice(0, 130); } catch (e) { return String(u).slice(0, 130); } };
+        var dec = function (u) { try { u = String(u); var p = (window.__uv$config && __uv$config.prefix) || '/~/'; var i = u.indexOf(p); return i >= 0 ? String(__uv$config.decodeUrl(u.slice(i + p.length))).replace(/^https?:\/\//, '').slice(0, 130) : u.slice(0, 130); } catch (e) { return String(u).slice(0, 130); } };
         try {
             var XO = XMLHttpRequest.prototype.open, XS = XMLHttpRequest.prototype.send;
             XMLHttpRequest.prototype.open = function (m, u) { try { this.__hd = { m: m, u: u }; } catch (e) {} return XO.apply(this, arguments); };
@@ -250,10 +250,38 @@ if (TURN.api.length) {
 
 __herbInject.push({ host: '(^|\\.)(geforcenow\\.com|nvidiagrid\\.net|nvidia\\.com|xbox\\.com|xboxlive\\.com|microsoft\\.com)$', injectTo: 'head', html: '<script>(' + herbRtcDiag.toString() + ')();</script>' });
 
+// Per-origin URL scrambling: derives a deterministic FNV-1a key from self.location.origin so both the page
+// and the Service Worker agree on the codec, while static filter signatures (like "/uv/service/hvtrs8") see nonsense.
+var __herbCodec = (function () {
+    var seed = 2166136261, s = String((typeof self !== 'undefined' && self.location && self.location.origin) || 'herb');
+    for (var i = 0; i < s.length; i++) { seed ^= s.charCodeAt(i); seed = Math.imul(seed, 16777619) >>> 0; }
+    function stream(len) {
+        var x = seed || 0x9e3779b9, out = new Uint8Array(len);
+        for (var i = 0; i < len; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; out[i] = x & 0xff; }
+        return out;
+    }
+    return {
+        encode: function (str) {
+            if (!str) return str;
+            var utf = unescape(encodeURIComponent(str)), ks = stream(utf.length), bin = '';
+            for (var i = 0; i < utf.length; i++) bin += String.fromCharCode(utf.charCodeAt(i) ^ ks[i]);
+            return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        },
+        decode: function (str) {
+            if (!str) return str;
+            var b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+            while (b64.length % 4) b64 += '=';
+            var bin = atob(b64), ks = stream(bin.length), utf = '';
+            for (var i = 0; i < bin.length; i++) utf += String.fromCharCode(bin.charCodeAt(i) ^ ks[i]);
+            return decodeURIComponent(escape(utf));
+        },
+    };
+})();
+
 self.__uv$config = {
-    prefix: '/uv/service/',
-    encodeUrl: Ultraviolet.codec.xor.encode,
-    decodeUrl: Ultraviolet.codec.xor.decode,
+    prefix: '/~/',
+    encodeUrl: __herbCodec.encode,
+    decodeUrl: __herbCodec.decode,
     handler: '/uv/uv.handler.js',
     client: '/uv/uv.client.js',
     bundle: '/uv/uv.bundle.js',

@@ -11,7 +11,7 @@
   // Running inside the stable launcher (messages.svg / appstore.svg)? Then the link's ID, the page address and the server were handed to us by the launcher.
   var LAUNCHED = !!window.__LAUNCHER, LAUNCH_URL = CFG.launcher || ('https://cdn.jsdelivr.net/gh/copperbatish/Herb@main/' + (APP === 'store' ? 'appstore.svg' : 'messages.svg'));
   var ID_RE = /^(12|30|20|25|32)-\d{4}-\d{4}$/;
-  var VMHOST = /(\.trycloudflare\.com|\.nip\.io|\.duckdns\.org|\.twilightparadox\.com)$/i;
+  var VMHOST = /(\.trycloudflare\.com|\.nip\.io|\.sslip\.io|\.duckdns\.org|\.twilightparadox\.com|\.edgecompute\.app|\.fastly\.net|\.devtunnels\.ms|\.app\.github\.dev|\.deno\.dev|\.vercel\.app|\.netlify\.app|\.is-a\.dev)$/i;
   var base = null, inst = null, stopFn = null, moved = false;   // moved: the "get a new copy" screen is up, and nothing else may cover it or clear it
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class Notes</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#0f1115;color:#e8eaed;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+  .card{width:min(420px,100%);background:#171a21;border:1px solid #262b36;border-radius:22px;padding:28px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+  h1{margin:0 0 4px;font-size:22px}.sub{margin:0 0 20px;color:#8b93a3;font-size:14px}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#1f2430;color:#aab2c2;font-size:13px;margin-bottom:20px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#f5a524}.ok .dot{background:#34d399}.bad .dot{background:#f87171}
+  .spin .dot{animation:p 1s ease-in-out infinite}@keyframes p{50%{opacity:.25}}
+  button{width:100%;padding:16px;border:0;border-radius:16px;background:#3b82f6;color:#fff;font:700 18px inherit;font-family:inherit;cursor:pointer}
+  button:disabled{background:#2a3040;color:#6b7385;cursor:not-allowed}button.alt{margin-top:10px;background:#232837;font-size:14px;padding:11px;font-weight:600}
+  .help{display:none;margin-top:16px;padding:12px 14px;border-radius:12px;background:#2b2216;color:#f5c26b;font-size:13px;text-align:left}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="card">
+  <h1>Class Notes</h1><p class="sub">Tap below to open your notes.</p>
+  <div id="pill" class="pill spin"><span class="dot"></span><span id="st">Fetching config…</span></div>
+  <button id="go" disabled>Open Portal</button>
+  <button id="retry" class="alt" style="display:none">Try again</button>
+  <div id="help" class="help">Your browser blocked the pop-up. Allow pop-ups for <b>script.google.com</b> (iPad: Settings → Safari → Block Pop-ups off), then tap Open Portal again.</div>
+</div></div>
+<script>
+// Where to learn the live server address. Each URL may return {"portalUrl","wispUrl"} (Gist style, used exactly as given) or Herb's own formats (opened in proxy mode).
+var CONFIG_URLS = ['https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json'];
+// Last-resort tunnels, tried only if the config can't be reached (they change when a tunnel restarts).
+var SEEDS = ['https://jgs3td33-8080.use.devtunnels.ms','https://parameters-dvd-varied-cdna.trycloudflare.com','https://bracket-daughter-visibility-cms.trycloudflare.com','https://spies-boring-uni-submit.trycloudflare.com','https://harold-mice-maintained-angels.trycloudflare.com','https://adelaide-holidays-ongoing-app.trycloudflare.com'];
+var CLOAK_TITLE = 'Google Docs', CLOAK_ICON = 'https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico';
+var cfg = null, $ = function (i) { return document.getElementById(i); };
+
+function status(t, kind) { $('st').textContent = t; $('pill').className = 'pill ' + (kind || ''); }
+function timed(url, ms) { var c = new AbortController(), t = setTimeout(function () { c.abort(); }, ms || 5000);
+  return fetch(url, { cache: 'no-store', signal: c.signal }).then(function (r) { clearTimeout(t); if (!r.ok) throw 0; return r; }); }
+var clean = function (u) { return /^https:\/\/[a-z0-9.-]+$/i.test(String(u || '').replace(/\/+$/, '')) ? String(u).replace(/\/+$/, '') : ''; };
+// Proxy mode only: /lite is Herb's Standard proxy (sidebar + tabs) that opens straight into the browser, with no desktop, app store or cloak.
+var PORTAL_PATH = '/lite';
+function make(base) { return { portalUrl: base + PORTAL_PATH, wispUrl: base.replace(/^https/, 'wss') + '/wisp/' }; }
+
+function loadConfig() {
+  $('go').disabled = true; $('retry').style.display = 'none'; status('Fetching config…', 'spin');
+  var bases = [], direct = null, q = '?t=' + Date.now();
+  var reads = CONFIG_URLS.map(function (u) {
+    return timed(u + (u.indexOf('?') < 0 ? q : '&' + q.slice(1))).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && typeof j === 'object' && /^https?:\/\//.test(j.portalUrl || '')) direct = direct || { portalUrl: j.portalUrl, wispUrl: j.wispUrl || '' };
+      else if (clean(typeof j === 'string' ? j : j && j.url)) bases.push(clean(typeof j === 'string' ? j : j.url));
+    }).catch(function () {});
+  });
+  return Promise.all(reads).then(function () {
+    if (direct) return direct;
+    // ask any live server for the full tunnel list, then take the first that answers
+    var tryList = bases.concat(SEEDS.filter(function (s) { return bases.indexOf(s) < 0; }));
+    return tryList.reduce(function (p, b) {
+      return p.catch(function () { return timed(b + '/tunnels.json' + q, 6000).then(function (r) { return r.json(); }).then(function (j) { return make(b); }); });
+    }, Promise.reject(0));
+  }).then(function (c) { cfg = c; status('Ready', 'ok'); $('go').disabled = false; })
+    .catch(function () { cfg = null; status('Offline: no server answered', 'bad'); $('retry').style.display = ''; });
+}
+
+// A full-window frame (nothing else on the page), titled and iconed like a Google Doc.
+function page(url) {
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + CLOAK_TITLE + '</title><link rel="icon" href="' + CLOAK_ICON + '">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#fff}' +
+    'iframe{position:fixed;inset:0;width:100vw;height:100vh;border:0;margin:0;padding:0}</style></head><body>' +
+    '<iframe src="' + url.replace(/"/g, '&quot;') + '" allow="fullscreen; clipboard-read; clipboard-write; autoplay; gamepad"></iframe></body></html>';
+}
+function openPortal() {
+  if (!cfg) return loadConfig();
+  var w = null;   // must happen inside the tap, or iPadOS Safari blocks it
+  try { w = window.top.open('about:blank', '_blank'); } catch (e) {}
+  if (!w) { try { w = window.open('about:blank', '_blank'); } catch (e) {} }
+  if (!w) { $('help').style.display = 'block'; return false; }
+  $('help').style.display = 'none';
+  var u = cfg.portalUrl; if (cfg.wispUrl) u += (u.indexOf('?') < 0 ? '?' : '&') + 'wisp=' + encodeURIComponent(cfg.wispUrl);
+  try { w.document.open(); w.document.write(page(u)); w.document.close(); } catch (e) { try { w.location.href = u; } catch (x) {} }
+  status('Opened in a new tab', 'ok'); return true;
+}
+$('go').onclick = openPortal; $('retry').onclick = loadConfig;
+
+// auto-launch when the link says so (#go or ?go): the tap rule may block it, in which case the button is right there
+function wantsAuto(cb) {
+  var yes = function (s) { return /(^|[#?&])go(=|&|$)/.test(s || ''); };
+  if (window.google && google.script && google.script.url) google.script.url.getLocation(function (l) { cb(yes(l.hash) || (l.parameter && 'go' in l.parameter)); });
+  else cb(yes(location.hash) || yes(location.search));
+}
+loadConfig().then(function () { wantsAuto(function (a) { if (a && cfg) openPortal(); }); });
+</script>
+</body>
+</html>

@@ -133,6 +133,8 @@ html.lite .nolite{display:none!important}
  <section id="s-privacy"><h1>Privacy</h1><p class="sub">Cloaking and panic button.</p>
   <div class="card"><div class="row nolite"><div><div class="t">about:blank cloak</div><div class="d">Opens Herb inside an about:blank tab and sends this tab elsewhere.</div></div><button class="btn" id="cloak">Launch</button></div>
    <div class="row nolite"><div><div class="t">Launch in about:blank</div><div class="d">Every time Herb opens, the first click moves it into an about:blank tab and sends this tab to the panic URL. Allow popups for Herb.</div></div><button class="sw" data-k="autoBlank"></button></div>
+   <div class="row nolite"><div><div class="t">blob: cloak</div><div class="d">Opens Herb inside a temporary blob: tab and sends this tab elsewhere.</div></div><button class="btn" id="bcloak">Launch</button></div>
+   <div class="row nolite"><div><div class="t">Launch in blob:</div><div class="d">Same auto-cloak on startup, using a blob: URL instead of about:blank.</div></div><button class="sw" data-k="autoBlob"></button></div>
    <div class="row"><div><div class="t">Tab disguise</div><div class="d">Makes Herb’s browser tab show another site’s title and icon.</div></div><div class="ctl"><select id="disg"><option value="none">Off</option><option value="coursera">Coursera</option><option value="classroom">Google Classroom</option><option value="docs">Google Docs</option><option value="drive">Google Drive</option><option value="khan">Khan Academy</option><option value="canvas">Canvas</option><option value="desmos">Desmos</option><option value="quizlet">Quizlet</option><option value="custom">Custom…</option></select></div></div>
    <div class="row" id="r-disgc" style="display:none;gap:8px"><input type="text" id="disgt" placeholder="Tab title"><input type="url" id="disgi" placeholder="Icon address (optional)"></div>
    <div class="row"><div><div class="t">Panic key</div><div class="d">Press it anywhere to jump to the panic URL.</div></div><div class="ctl"><input type="text" id="pk" maxlength="1" style="text-align:center"></div></div>
@@ -233,6 +235,7 @@ Object.keys(S.ENGINES).forEach(function(k){var o=document.createElement('option'
 $('engine').value=S.get('search');$('engine').onchange=function(){S.set('search',this.value)};
 [['pk','panicKey'],['ck','cloakKey'],['pu','panicUrl']].forEach(function(p){var e=$(p[0]);e.value=S.get(p[1])||'';e.onchange=function(){S.set(p[1],e.value.trim())}});
 $('cloak').onclick=function(){try{parent.HerbDesktop.cloak()}catch(e){}};
+$('bcloak').onclick=function(){try{parent.HerbDesktop.cloak('blob')}catch(e){}};
 $('alogo').innerHTML=HerbIcons.tile('settings',54,['#34d399','#0d9488']).replace(/<svg[\s\S]*<\/svg>/,I('leaf',30,1.7));
 $('reset').onclick=function(){if(confirm('Reset all Herb settings?')){S.reset();try{localStorage.removeItem('herb.iconpos');localStorage.removeItem('herb.wallimg')}catch(e){}HerbSettings.wall.clear();location.reload()}};
 // proxy (read-only status – Herb picks the server itself)
@@ -252,7 +255,7 @@ function servers(){var st=HerbWisp.status(),box=$('servers');box.innerHTML='';
 servers();window.addEventListener('herb:wisp-status',servers);window.addEventListener('storage',function(e){if(e.key==='herb.wisp.status')servers()});
 $('resetproxy').onclick=function(){var b=this;b.disabled=true;b.textContent='Resetting…';
  (async function(){
-  try{var rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.filter(function(r){return r.scope.indexOf('/uv/service/')>=0}).map(function(r){return r.unregister()}))}catch(e){}
+  try{var rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.filter(function(r){return r.scope.indexOf('/uv/service/')>=0||r.scope.indexOf('/~/')>=0}).map(function(r){return r.unregister()}))}catch(e){}
   try{var ks=await caches.keys();await Promise.all(ks.map(function(k){return caches.delete(k)}))}catch(e){}
   try{localStorage.removeItem('herb.wisp.status')}catch(e){}
   try{(parent.herbReload||function(){parent.location.reload()})()}catch(e){location.reload()}

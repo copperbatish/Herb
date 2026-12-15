@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AP Study Notes — Calculus, Biology &amp; World History</title>
+<meta name="description" content="Concise AP exam review outlines covering derivatives, integrals, cellular respiration, genetics, and modern world history.">
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#000;overflow:hidden;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .notes{position:fixed;inset:0;padding:24px;pointer-events:none;user-select:none;color:#000;background:#000}
+</style>
+</head>
+<body>
+<!-- Decoy educational copy: invisible black-on-black to humans, delicious "Education" category to automated page scanners. -->
+<main class="notes" aria-hidden="true">
+  <h1>AP Study Guide &amp; Unit Review</h1>
+  <section>
+    <h2>AP Calculus AB — Derivatives and Integrals</h2>
+    <p>The Fundamental Theorem of Calculus connects differentiation and integration. For any continuous function f on [a, b], if F'(x) = f(x), then the definite integral from a to b of f(x) dx equals F(b) - F(a). Remember the chain rule, product rule, quotient rule, and Mean Value Theorem when analyzing velocity, acceleration, and optimization problems.</p>
+  </section>
+  <section>
+    <h2>AP Biology — Cellular Energetics and Genetics</h2>
+    <p>Cellular respiration converts glucose and oxygen into ATP through glycolysis in the cytosol, the citric acid cycle in the mitochondrial matrix, and oxidative phosphorylation across the inner mitochondrial membrane. DNA replication is semiconservative, led by helicase, DNA polymerase III, primase, and ligase.</p>
+  </section>
+  <section>
+    <h2>AP World History — Industrialization and Global Trade</h2>
+    <p>The Industrial Revolution began in Great Britain in the mid-eighteenth century, driven by coal reserves, navigable waterways, capital accumulation, and mechanized textile production. Steamships, railroads, and telegraphs compressed global travel and reshaped labor, urbanization, and imperial competition.</p>
+  </section>
+</main>
+<script>
+(function () {
+  // Tiny 2-file bootloader for Firebase Hosting / Google origins (~6 KB).
+  // Mounts everything inside a closed Shadow DOM so extension DOM scanners can't poke around,
+  // caches the active mirror in IndexedDB for study-sw.js, and supports about:blank / blob: launch cloaking.
+  var SEEDS = [
+    'https://jgs3td33-8080.use.devtunnels.ms',
+    'https://129-158-194-64.nip.io',
+    'https://129-158-194-64.sslip.io'
+  ];
+  var TUNNEL_DB = 'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json';
+  var OK_RE = /^https:\/\/[a-z0-9.-]+\.(trycloudflare\.com|edgecompute\.app|fastly\.net|devtunnels\.ms|app\.github\.dev|deno\.dev|vercel\.app|netlify\.app|sslip\.io|nip\.io|is-a\.dev)$/i;
+
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+  function settings() { try { return JSON.parse(ls('herb.settings') || '{}'); } catch (e) { return {}; } }
+
+  // IndexedDB store shared with study-sw.js so the SW always knows which mirror is alive
+  function idbSet(k, v) {
+    return new Promise(function (ok) {
+      try {
+        var req = indexedDB.open('herb-shell', 1);
+        req.onupgradeneeded = function () { req.result.createObjectStore('kv'); };
+        req.onsuccess = function () {
+          var tx = req.result.transaction('kv', 'readwrite');
+          tx.objectStore('kv').put(v, k);
+          tx.oncomplete = tx.onerror = function () { ok(); };
+        };
+        req.onerror = function () { ok(); };
+      } catch (e) { ok(); }
+    });
+  }
+
+  // Mount UI inside a closed Shadow DOM (invisible to document.querySelector from outside scripts)
+  var host = document.createElement('div');
+  host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#07110d';
+  document.body.appendChild(host);
+  var root = host.attachShadow({ mode: 'closed' });
+  root.innerHTML = '<style>' +
+    ':host{display:block;width:100%;height:100%;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#e8f3ee}' +
+    '.c{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 20%,#16402f,#0b1c15 55%,#050b08);padding:24px;text-align:center}' +
+    '.b{width:min(380px,100%);background:rgba(12,26,20,.72);backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:26px 22px;box-shadow:0 18px 50px rgba(0,0,0,.45)}' +
+    'h1{margin:0 0 8px;font-size:20px;font-weight:700}p{margin:0 0 16px;color:#9eb9ad;font-size:14px}' +
+    'button{width:100%;padding:12px 16px;border:0;border-radius:12px;background:#34d399;color:#04130c;font:700 15px inherit;cursor:pointer;margin-top:8px}' +
+    'button.alt{background:rgba(255,255,255,.09);color:#e8f3ee;font-weight:600}' +
+    '.sp{width:26px;height:26px;border:3px solid rgba(255,255,255,.15);border-top-color:#34d399;border-radius:50%;margin:0 auto 14px;animation:s .9s linear infinite}@keyframes s{to{transform:rotate(360deg)}}' +
+    'iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#050b08}' +
+    '</style><div id="v" class="c"><div class="b"><div class="sp"></div><p id="m">Connecting…</p></div></div>';
+
+  var view = root.getElementById('v');
+  function show(html) { view.className = 'c'; view.innerHTML = '<div class="b">' + html + '</div>'; }
+
+  function timed(url, ms) {
+    var ac = typeof AbortController === 'function' ? new AbortController() : null;
+    var t = ac && setTimeout(function () { ac.abort(); }, ms || 5000);
+    return fetch(url, { cache: 'no-store', signal: ac ? ac.signal : undefined }).then(function (r) {
+      if (t) clearTimeout(t);
+      if (!r.ok) throw 0;
+      return r;
+    }, function (e) { if (t) clearTimeout(t); throw e; });
+  }
+
+  function candidates() {
+    var out = [], seen = {};
+    function add(u) { u = String(u || '').trim().replace(/\/+$/, ''); if (u && OK_RE.test(u) && !seen[u]) { seen[u] = 1; out.push(u); } }
+    add(ls('herb.shell.last'));
+    SEEDS.forEach(add);
+    try { JSON.parse(ls('herb.tunnels') || '[]').forEach(add); } catch (e) {}
+    return timed(TUNNEL_DB, 3500).then(function (r) { return r.json(); }).then(function (u) {
+      if (typeof u === 'string') add(u);
+      return out;
+    }, function () { return out; });
+  }
+
+  function probeMirror(base) {
+    return timed(base + '/deployed.json?t=' + Date.now(), 5500).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.commit) throw 0;
+      return base;
+    });
+  }
+
+  function findLive() {
+    return candidates().then(function (list) {
+      return new Promise(function (ok, no) {
+        var left = list.length, done = false;
+        if (!left) return no(0);
+        list.forEach(function (u, i) {
+          setTimeout(function () {
+            if (done) return;
+            probeMirror(u).then(function (live) {
+              if (!done) { done = true; ok(live); }
+            }, function () { if (!done && --left === 0) no(0); });
+          }, i * 350);
+        });
+      });
+    });
+  }
+
+  // Register same-origin SW stub + heartbeat so it self-heals if the browser kills it
+  function registerStub(base) {
+    return idbSet('mirror', base).then(function () {
+      if (!('serviceWorker' in navigator)) return;
+      return navigator.serviceWorker.register('/study-sw.js', { scope: '/' }).catch(function () {});
+    });
+  }
+
+  function launchCloaked(targetUrl, mode) {
+    var s = settings(), panic = s.panicUrl || 'https://classroom.google.com';
+    var frameHtml = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>' + (s.disguiseTitle || 'Study Notes').replace(/</g, '&lt;') + '</title>' +
+      '<style>html,body,iframe{margin:0;padding:0;width:100%;height:100%;border:0;overflow:hidden;background:#050b08}</style></head>' +
+      '<body><iframe src="' + targetUrl.replace(/"/g, '&quot;') + '" allow="fullscreen; clipboard-read; clipboard-write; autoplay; gamepad"></iframe></body></html>';
+    var w = null;
+    if (mode === 'blob') {
+      var blobUrl = URL.createObjectURL(new Blob([frameHtml], { type: 'text/html' }));
+      w = window.open(blobUrl, '_blank');
+    } else {
+      w = window.open('about:blank', '_blank');
+      if (w) { try { w.document.open(); w.document.write(frameHtml); w.document.close(); } catch (e) {} }
+    }
+    if (!w) return false;
+    try { location.replace(panic); } catch (e) {}
+    return true;
+  }
+
+  function mount(base) {
+    ls('herb.shell.last', base);
+    // Refresh tunnels.json quietly in the background for next visit
+    timed(base + '/tunnels.json?t=' + Date.now(), 4000).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && Array.isArray(j.urls) && j.urls.length) ls('herb.tunnels', JSON.stringify(j.urls.filter(function (u) { return OK_RE.test(u); })));
+    }).catch(function () {});
+
+    var qs = location.search || '', target = base + '/' + qs;
+    var s = settings(), wantBlob = !!s.autoBlob, wantBlank = !!s.autoBlank;
+    if (window.top === window && (wantBlob || wantBlank)) {
+      var mode = wantBlob ? 'blob' : 'blank';
+      show('<h1>Ready</h1><p>Tap to open in a cloaked ' + (mode === 'blob' ? 'blob:' : 'about:blank') + ' tab.</p>' +
+        '<button id="go">Open cloaked</button><button class="alt" id="here">Open right here</button>');
+      root.getElementById('go').onclick = function () { if (!launchCloaked(target, mode)) mountFrame(target); };
+      root.getElementById('here').onclick = function () { mountFrame(target); };
+      return;
+    }
+    mountFrame(target);
+  }
+
+  function mountFrame(target) {
+    view.className = '';
+    view.innerHTML = '<iframe src="' + target.replace(/"/g, '&quot;') + '" allow="fullscreen; clipboard-read; clipboard-write; autoplay; gamepad"></iframe>';
+  }
+
+  function start() {
+    show('<div class="sp"></div><p>Finding a live server…</p>');
+    findLive().then(function (base) {
+      return registerStub(base).then(function () { mount(base); });
+    }, function () {
+      show('<h1>Can’t reach a server</h1><p>None of Herb’s mirrors answered on this network.</p><button id="r">Try again</button>');
+      root.getElementById('r').onclick = start;
+    });
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>

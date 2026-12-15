@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/:path*",
+      "destination": "https://129-158-194-64.nip.io/:path*"
+    }
+  ]
+}

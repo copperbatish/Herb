@@ -349,7 +349,7 @@ if (VV) { VV.addEventListener('resize', fitVh); VV.addEventListener('scroll', fi
 /* ---------- fast relay through Herb's VM: a just-sent message reaches people who have the chat open in ~0.1 s.
    Firestore still stores every message; if the relay is down, everything works exactly as before. ---------- */
 const relay = (() => {
-  const VMHOST = /(\.trycloudflare\.com|\.nip\.io|\.duckdns\.org|\.twilightparadox\.com)$/i;
+  const VMHOST = /(\.trycloudflare\.com|\.nip\.io|\.sslip\.io|\.duckdns\.org|\.twilightparadox\.com|\.edgecompute\.app|\.fastly\.net|\.devtunnels\.ms|\.app\.github\.dev|\.deno\.dev|\.vercel\.app|\.netlify\.app|\.is-a\.dev)$/i;
   let base = null, ctl = null, want = '', live = false, retry = 0, timer = 0; const handlers = new Set();
   async function where() {
     if (base) return base;

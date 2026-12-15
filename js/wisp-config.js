@@ -5,6 +5,7 @@
   var DEFAULTS = {
     primary: 'wss://129-158-194-64.nip.io/wisp/',
     fallbacks: [
+      'wss://jgs3td33-8080.use.devtunnels.ms/wisp/',   // Microsoft Dev Tunnel -> the VM's Wisp
       'wss://drew-prude-scoop.ngrok-free.dev/wisp/',
       'wss://leweirdlink.twilightparadox.com/wisp/',
       'wss://lightspeedspeed.duckdns.org/wisp/',
@@ -37,23 +38,23 @@
 
   // The Cloudflare quick tunnel gets a new address whenever it restarts; the VM publishes the current one to the database.
   // The VM also publishes ALL its quick tunnels in tunnels.json (served by the site itself, and by every tunnel). Remember them; they join the server list.
-  var K_TUNNELS = 'herb.tunnels', QT = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/;
+  var K_TUNNELS = 'herb.tunnels', QT = /^https:\/\/[a-z0-9.-]+\.(trycloudflare\.com|edgecompute\.app|fastly\.net|devtunnels\.ms|app\.github\.dev|deno\.dev|vercel\.app|netlify\.app|sslip\.io|is-a\.dev)$/i;
   function tunnelsList() { try { var a = JSON.parse(get(K_TUNNELS) || '[]'); return Array.isArray(a) ? a.filter(function (u) { return QT.test(u); }) : []; } catch (e) { return []; } }
   function fetchTunnels() {
     if (CLONE) return Promise.resolve();
-    var hosts = [tunnelUrl(), 'https://129-158-194-64.nip.io', 'https://lightspeedspeed.duckdns.org', 'https://leweirdlink.twilightparadox.com'].filter(Boolean);
+    var hosts = [tunnelUrl(), 'https://jgs3td33-8080.use.devtunnels.ms'].concat(tunnelsList(), ['https://129-158-194-64.nip.io', 'https://129-158-194-64.sslip.io', 'https://lightspeedspeed.duckdns.org', 'https://leweirdlink.twilightparadox.com']).filter(Boolean);
     return hosts.reduce(function (p, h) {
       return p.catch(function () { var c = typeof AbortController === 'function' ? new AbortController() : null, t = c && setTimeout(function () { c.abort(); }, 3500);
         return fetch(h + '/tunnels.json', { cache: 'no-store', signal: c ? c.signal : undefined }).then(function (r) { if (t) clearTimeout(t); if (!r.ok) throw 0; return r.json(); }); });
     }, Promise.reject(0)).then(function (j) { var a = ((j && j.urls) || []).filter(function (u) { return QT.test(u); }).slice(0, 6); if (a.length) set(K_TUNNELS, JSON.stringify(a)); }).catch(function () {});
   }
-  function tunnelUrl() { var u = get(K_TUNNEL); return /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u || '') ? u : ''; }
+  function tunnelUrl() { var u = get(K_TUNNEL); return QT.test(u || '') ? u : ''; }
   function fetchTunnel() {
     var c = typeof AbortController === 'function' ? new AbortController() : null, t = c && setTimeout(function () { c.abort(); }, 4000);
     var srcs = CLONE ? [].concat(CLONE.server6 || []) : [TUNNEL_DB];
     var go = srcs.reduce(function (p, src) { return p.catch(function () { return fetch(src + (CLONE ? (src.indexOf('?') < 0 ? '?' : '&') + 't=' + Math.floor(Date.now() / 60000) : ''), c ? { signal: c.signal, cache: 'no-store' } : { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }); }, Promise.reject());
     return go.then(function (u) { if (u && typeof u === 'object') u = u.url;
-      if (typeof u === 'string' && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u)) set(K_TUNNEL, u);
+      if (typeof u === 'string' && QT.test(u)) set(K_TUNNEL, u);
     }).catch(function () {}).then(function () { if (t) clearTimeout(t); fetchTunnels(); return tunnelUrl(); });   // fetchTunnels runs on the side: it never holds start-up up
   }
   // A server you picked in Settings is used whenever it answers; if it is down Herb falls back to the fastest working one until it is back.

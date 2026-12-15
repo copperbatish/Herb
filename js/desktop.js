@@ -286,11 +286,24 @@
   }
 
   // ---------- cloak / panic ----------
-  function cloak() {
+  function cloak(mode) {
     if (LITE) return;   // Lite has no cloak. Herb stands here, uncloaked and unashamed
-    var win; try { win = window.open('about:blank', '_blank'); } catch (e) {}
+    var ic = document.querySelector('link[rel~="icon"]'), title = document.title || 'Google Classroom';
+    var win;
+    if (mode === 'blob') {
+      var html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+        '<title>' + title.replace(/</g, '&lt;') + '</title>' +
+        (ic ? '<link rel="icon" href="' + ic.href.replace(/"/g, '&quot;') + '">' : '') +
+        '<style>html,body,iframe{margin:0;padding:0;width:100%;height:100%;border:0;overflow:hidden}</style></head><body>' +
+        '<iframe src="' + location.href.replace(/"/g, '&quot;') + '" allow="fullscreen; gamepad; clipboard-read; clipboard-write; autoplay; pointer-lock"></iframe></body></html>';
+      try { win = window.open(URL.createObjectURL(new Blob([html], { type: 'text/html' })), '_blank'); } catch (e) {}
+      if (!win) { alert('Popup blocked – allow popups for this site to use the cloak.'); return; }
+      location.replace(S.get('panicUrl') || 'https://classroom.google.com');
+      return;
+    }
+    try { win = window.open('about:blank', '_blank'); } catch (e) {}
     if (!win) { alert('Popup blocked – allow popups for this site to use the cloak.'); return; }
-    var d = win.document; d.title = document.title || 'Google Classroom'; var ic = document.querySelector('link[rel~="icon"]'); if (ic) { var l = d.createElement('link'); l.rel = 'icon'; l.href = ic.href; d.head.appendChild(l); }
+    var d = win.document; d.title = title; if (ic) { var l = d.createElement('link'); l.rel = 'icon'; l.href = ic.href; d.head.appendChild(l); }
     var fr = d.createElement('iframe'); fr.setAttribute('allow', 'fullscreen; gamepad; clipboard-read; clipboard-write; autoplay; pointer-lock');
     fr.src = location.href; fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0'; d.body.style.margin = 0; d.body.appendChild(fr);
     location.replace(S.get('panicUrl') || 'https://classroom.google.com');
@@ -662,12 +675,13 @@
   paintIp(); paintStd();
   setTimeout(function () { var hb = document.getElementById('hboot'); if (hb) hb.style.display = 'none'; }, 3500);   // the loader's version label
   if (UI === 'ipad') { var seen = false; try { seen = !!localStorage.getItem(TUT_KEY); } catch (e) {} if (!seen) setTimeout(startTutorial, 800); }
-  // Settings > Privacy > Launch in about:blank: browsers only allow the new tab after a click, so the first click anywhere opens it.
-  if (S.get('autoBlank') && window.top === window && !LITE) {
+  // Settings > Privacy > Launch in about:blank or blob:: browsers only allow the new tab after a click, so the first click anywhere opens it.
+  if ((S.get('autoBlob') || S.get('autoBlank')) && window.top === window && !LITE) {
+    var cmode = S.get('autoBlob') ? 'blob' : 'blank';
     var ab = document.createElement('div'); ab.id = 'abgate';
-    ab.innerHTML = '<div><div class="t">Click anywhere to open Herb</div><div class="d">Herb opens in an about:blank tab (Settings → Privacy).</div><button>Open here instead</button></div>';
+    ab.innerHTML = '<div><div class="t">Click anywhere to open Herb</div><div class="d">Herb opens in a ' + (cmode === 'blob' ? 'blob:' : 'about:blank') + ' tab (Settings → Privacy).</div><button>Open here instead</button></div>';
     document.body.appendChild(ab);
-    ab.addEventListener('click', function (e) { if (e.target.tagName === 'BUTTON') { ab.remove(); return; } ab.remove(); cloak(); });
+    ab.addEventListener('click', function (e) { if (e.target.tagName === 'BUTTON') { ab.remove(); return; } ab.remove(); cloak(cmode); });
   }
   var qs = new URLSearchParams(location.search), qa = qs.get('app') === 'copperchat' ? 'coppermessage' : qs.get('app'); if (qa && byId[qa]) open(qa); else if (restoreSession()) {} else if (UI === 'standard') open('browser');
 })();

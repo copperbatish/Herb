@@ -22,7 +22,7 @@ ol{text-align:left;background:#1c1c1e;border-radius:14px;padding:12px 14px 12px 
 <script>
 (function () {
   var APP = ${JSON.stringify({ id: A.id, name: A.name, page: A.page, marker: A.marker, icon: 'https://cdn.jsdelivr.net/gh/copperbatish/Herb@main' + A.icon })}, QS = new URLSearchParams(__QS__);
-  var ID_RE = /^(12|30|20|25|32)-\\d{4}-\\d{4}$/, QT = /^https:\\/\\/[a-z0-9-]+\\.trycloudflare\\.com$/, VM = ['https://129-158-194-64.nip.io', 'https://lightspeedspeed.duckdns.org', 'https://leweirdlink.twilightparadox.com'];
+  var ID_RE = /^(12|30|20|25|32)-\\d{4}-\\d{4}$/, QT = /^https:\\/\\/[a-z0-9.-]+\\.(trycloudflare\\.com|edgecompute\\.app|fastly\\.net|devtunnels\\.ms|app\\.github\\.dev|deno\\.dev|vercel\\.app|netlify\\.app|sslip\\.io|is-a\\.dev)$/i, VM = ['https://jgs3td33-8080.use.devtunnels.ms', 'https://129-158-194-64.nip.io', 'https://129-158-194-64.sslip.io', 'https://lightspeedspeed.duckdns.org', 'https://leweirdlink.twilightparadox.com'];
   var CID = ID_RE.test(QS.get('c') || '') ? QS.get('c') : '', ui = document.getElementById('ui');
   var local = false; try { local = /^(localhost|127\\.0\\.0\\.1)$/.test(parent.location.hostname); } catch (e) {}   // a local test copy may use a local server; the real one never does
   var OK = function (u) { return QT.test(u) || VM.indexOf(u) >= 0 || (local && /^http:\\/\\/localhost:\\d+$/.test(u)); };

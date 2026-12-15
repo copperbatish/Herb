@@ -1,0 +1,17 @@
+authors = ["copperbatish"]
+description = "Herb front-door reverse proxy to Oracle VM"
+language = "javascript"
+manifest_version = 3
+name = "herb-front-door"
+service_id = ""
+
+[scripts]
+build = "npm run build"
+
+[setup.backends.herb_vm]
+address = "129-158-194-64.nip.io"
+port = 443
+override_host = "129-158-194-64.nip.io"
+ssl_cert_hostname = "129-158-194-64.nip.io"
+ssl_sni_hostname = "129-158-194-64.nip.io"
+use_ssl = true
