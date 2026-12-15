@@ -21,7 +21,7 @@
   // the link first; else the one saved on this device (storage, then a cookie: iPads copy some of Safari's data into a new Home Screen app). The VM still decides whether it is valid.
   function myId() { return urlId() || (ID_RE.test(ls(KEY) || '') ? ls(KEY) : '') || (ID_RE.test(ck()) ? ck() : ''); }
   // what this page actually has to go on, shown in the "no ID" notes so a problem can be read off the screen instead of guessed at
-  function diag() { var a = ''; try { a = location.pathname + location.search; } catch (e) {} return 'address ' + (a.length > 70 ? a.slice(0, 70) + '…' : a) + ' · saved key ' + (ID_RE.test(ls(KEY) || '') ? 'yes' : 'no') + ' · cookie ' + (ID_RE.test(ck()) ? 'yes' : 'no') + ' · app mode ' + (standalone() ? 'yes' : 'no'); }
+  function diag() { var a = ''; try { a = location.pathname + location.search; } catch (e) {} return 'address ' + (a.length > 70 ? a.slice(0, 70) + '…' : a) + ' · saved key ' + (ID_RE.test(ls(KEY) || '') ? 'yes' : 'no') + ' · cookie ' + (ID_RE.test(ck()) ? 'yes' : 'no') + ' · app mode ' + (standalone() ? 'yes' : 'no') + (standalone() && !location.search && !LAUNCHED ? '. This icon opens at a plain address with no key in it, so it was made before keys existed or from an old copy of the page: delete it, then add ' + NAME + ' again from a fresh link.' : ''); }
   function remember(id) {
     if (!ID_RE.test(id || '')) return; ls(KEY, id); ck(id);
     if (!LAUNCHED) try { var q = new URLSearchParams(location.search); if (q.get('c') !== id) { q.set('c', id); history.replaceState(null, '', location.pathname + '?' + q + location.hash); } } catch (e) {}
