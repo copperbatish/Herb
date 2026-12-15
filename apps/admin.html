@@ -92,6 +92,9 @@ input:focus,textarea:focus,select.sel:focus{border-color:var(--accent);box-shado
       <h2>Admins</h2><div class="card" id="ad-list"></div>
       <div id="ad-add"><h2>Add an admin</h2><div class="card"><div class="addrow"><input id="ad-u" placeholder="Their username" autocapitalize="none" maxlength="20"><button class="btn" id="ad-go">Make admin</button></div>
         <div class="err" id="ad-e"></div><p class="meta" style="margin:14px 0 0">They need to have created an account first. Only the owner can add or remove admins.</p></div></div>
+      <div id="pm-wrap" style="display:none"><h2>Permission levels</h2>
+        <div class="card" id="pm-list"></div>
+        <p class="meta" style="margin:10px 2px 0">Pick what each admin may do. <b>Full admin</b>: everything. <b>Moderator</b>: people (banners, kicks) and Messages/App Store copies. <b>Reviewer</b>: App Store reviews and the site banner. People, copies and link givers are enforced on the server. The Store and Site tabs are only hidden for admins without them, because Herb's database can't tell admins apart.</p></div>
     </section>
     <section class="tab" id="t-store">
       <h2>Waiting for review</h2><div class="card" id="sq-pend"></div>
@@ -407,6 +410,52 @@ input:focus,textarea:focus,select.sel:focus{border-color:var(--accent);box-shado
   var gStarted = false; if (window.HerbAuth) HerbAuth.onChange(function (s) { if (s.admin && !gStarted) { gStarted = true; startG(); } });
   window.__pplTab = { start: start };
   if (window.HerbAuth) HerbAuth.onChange(function (s) { if (s.admin) start(); });
+})();
+</script>
+<script>
+// ---- permission levels: tabs an admin has no access to are hidden, and the owner sets each admin's level ----
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, ALL = ['people', 'copies', 'givers', 'store', 'site'];
+  var NAMES = { people: 'People', copies: 'Copies', givers: 'Link givers', store: 'App Store review', site: 'Site' };
+  var LEVELS = { full: ALL, moderator: ['people', 'copies'], reviewer: ['store', 'site'] }, LABEL = { full: 'Full admin', moderator: 'Moderator', reviewer: 'Reviewer', custom: 'Custom' };
+  var TAB = { ppl: ['people'], msg: ['copies', 'givers'], store: ['store'], site: ['site'], req: ['site'] };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function call(path, body) { return HerbAuth.token().then(function (t) { return HerbCopies.api(path, { token: t, body: body || {} }); }); }
+  function levelOf(perms) { var k = ALL.filter(function (x) { return perms[x]; }).sort().join(); for (var n in LEVELS) if (LEVELS[n].slice().sort().join() === k) return n; return 'custom'; }
+  function apply(me) {
+    if (me.owner) return;
+    document.querySelectorAll('nav button').forEach(function (b) { var need = TAB[b.dataset.t]; if (need && !need.some(function (k) { return me.perms.indexOf(k) >= 0; })) { b.style.display = 'none'; var t = $('t-' + b.dataset.t); if (t) { t.style.display = 'none'; t.classList.remove('on'); } } });
+    if (!document.querySelector('.tab.on')) { var o = document.querySelector('nav button[data-t=over]'); if (o) o.click(); }
+    var g = $('mg-givers'); if (g && me.perms.indexOf('givers') < 0) g.dataset.deny = '1';   // the Messages tab hides the givers box on its own when the server doesn't send givers
+    var lvl = levelOf(ALL.reduce(function (o, k) { o[k] = me.perms.indexOf(k) >= 0; return o; }, {})); var ov = $('t-over'); if (ov && !$('my-level')) { var d = document.createElement('div'); d.id = 'my-level'; d.className = 'meta'; d.style.cssText = 'margin:-14px 2px 18px'; d.textContent = 'Your access level: ' + LABEL[lvl] + (lvl === 'custom' ? ' (' + me.perms.map(function (k) { return NAMES[k]; }).join(', ') + ')' : ''); ov.insertBefore(d, ov.children[1] || null); }
+  }
+  function editor(perms) {
+    var db = HerbAuth.db();
+    db.ref('herb/admins').on('value', function (snap) {
+      var rows = []; snap.forEach(function (c) { rows.push({ uid: c.key, name: (c.val() || {}).name || c.key }); });
+      $('pm-list').innerHTML = rows.map(function (r) {
+        var cur = perms[r.uid] ? perms[r.uid] : ALL.reduce(function (o, k) { o[k] = true; return o; }, {}), lv = levelOf(cur);
+        return '<div class="row" style="align-items:flex-start;flex-wrap:wrap"><div class="g" style="min-width:140px"><b>' + esc(r.name) + '</b><div class="meta">' + LABEL[lv] + '</div></div>' +
+          '<select class="sel" data-lv="' + esc(r.uid) + '">' + ['full', 'moderator', 'reviewer', 'custom'].map(function (k) { return '<option value="' + k + '"' + (k === lv ? ' selected' : '') + '>' + LABEL[k] + '</option>'; }).join('') + '</select>' +
+          '<div style="flex-basis:100%;display:flex;gap:6px 14px;flex-wrap:wrap;margin-top:8px">' + ALL.map(function (k) { return '<label class="meta" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" style="width:auto" data-pm="' + esc(r.uid) + '" value="' + k + '"' + (cur[k] ? ' checked' : '') + '> ' + NAMES[k] + '</label>'; }).join('') + '</div></div>';
+      }).join('') || '<div class="empty">No other admins yet.</div>';
+    });
+    function save(uid, p) { perms[uid] = p; return call('herb/perms', { uid: uid, perms: p }).then(function (r) { if (r.status !== 200) alert(r.error || 'Couldn’t save (is the VM up?).'); }); }
+    $('pm-list').onchange = function (e) {
+      var sel = e.target.closest('select[data-lv]'), cb = e.target.closest('input[data-pm]');
+      if (sel) { var uid = sel.dataset.lv, set = LEVELS[sel.value]; if (!set) return; var p = {}; ALL.forEach(function (k) { p[k] = set.indexOf(k) >= 0; }); save(uid, p).then(function () { db.ref('herb/admins').once('value'); document.querySelectorAll('input[data-pm="' + uid + '"]').forEach(function (c) { c.checked = !!p[c.value]; }); }); }
+      if (cb) { var uid2 = cb.dataset.pm, p2 = {}; document.querySelectorAll('input[data-pm="' + uid2 + '"]').forEach(function (c) { p2[c.value] = c.checked; }); save(uid2, p2).then(function () { var s = document.querySelector('select[data-lv="' + uid2 + '"]'); if (s) s.value = levelOf(p2); }); }
+    };
+  }
+  var done = false;
+  if (window.HerbAuth) HerbAuth.onChange(function (s) {
+    if (!s.admin || done) return; done = true;
+    call('herb/me').then(function (me) {
+      if (me.status !== 200 || !me.admin) return;   // server unreachable: show everything (the server still enforces its own parts)
+      apply(me);
+      if (me.owner) { $('pm-wrap').style.display = ''; call('herb/perms', { list: true }).then(function (r) { editor(r.perms || {}); }); }
+    });
+  });
 })();
 </script>
 </body></html>

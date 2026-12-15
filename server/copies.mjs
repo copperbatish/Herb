@@ -34,7 +34,7 @@ const DIR = process.env.HERB_COPIES_DIR || "/opt/wisp/copies-data", FILE = path.
 const WAIT_MS = 3 * 60e3, MAX_KIDS = 50, ID_RE = /^(12|30|20|25|32)-\d{4}-\d{4}$/;
 
 // ---------- the little database (one JSON file; the pile of copies is small, so this is plenty) ----------
-let db = { seq: {}, copies: {}, byUid: {}, givers: {}, notes: {}, legacyOpen: false, msgs: [], msgSeq: 0, guests: {}, suser: {} };   // suser: App Store usernames (no password): the name is claimed once and this device keeps the key to it   // guests: people who aren't signed in; each Herb tab gets a random visitor ID so admins can see and kick them   // msgs: what admins send to people in Herb (banners, kicks)
+let db = { seq: {}, copies: {}, byUid: {}, givers: {}, notes: {}, legacyOpen: false, msgs: [], msgSeq: 0, guests: {}, suser: {}, perms: {} };   // perms: what each (non-owner) admin may do; an admin with no entry may do everything   // suser: App Store usernames (no password): the name is claimed once and this device keeps the key to it   // guests: people who aren't signed in; each Herb tab gets a random visitor ID so admins can see and kick them   // msgs: what admins send to people in Herb (banners, kicks)
 const APPS = ["messages", "store"];   // Messages and the App Store each have their own copies; one account gets one copy of each
 const bkey = (app, uid) => app + "|" + uid;
 try { fs.mkdirSync(DIR, { recursive: true }); db = Object.assign(db, JSON.parse(fs.readFileSync(FILE, "utf8"))); } catch (e) { /* first run: starts empty, like a goldfish */ }
@@ -81,12 +81,19 @@ async function whoIs(req) {
   const w = { uid: u.localId, tok, name: String(u.email || "").replace("@herb.local", "").slice(0, 40), exp: Date.now() + 10 * 60e3 };
   tokens.set(tok, w); return w;
 }
-async function isAdmin(who) {
+// Permission levels. The owner can do everything (and is the only one who can change permissions). Every other admin has a set of things they may do;
+// an admin nobody has configured keeps full access, so nobody gets locked out. Herb's own database rules only know "admin or not", so these are enforced here, on the VM.
+const PERMS = ["people", "copies", "givers", "store", "site"];   // people: banners + kicks · copies: Messages/App Store copies · givers: link givers · store: review App Store submissions · site: banner, releases, requests
+const LEVELS = { full: PERMS, moderator: ["people", "copies"], reviewer: ["store", "site"] };
+async function adminInfo(who) {
   const e = adminC.get(who.uid); if (e && e.exp > Date.now()) return e.v;
+  if (who.store) return { admin: false, owner: false };
   const get = (p) => fetch(RTDB + p + ".json?auth=" + encodeURIComponent(who.tok)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const [owner, me] = await Promise.all([get("herb/owner"), get("herb/admins/" + who.uid)]);
-  const v = owner === who.uid || !!me; adminC.set(who.uid, { v, exp: Date.now() + 60e3 }); return v;
+  const v = { admin: owner === who.uid || !!me, owner: owner === who.uid }; adminC.set(who.uid, { v, exp: Date.now() + 60e3 }); return v;
 }
+const isAdmin = async (who) => (await adminInfo(who)).admin;
+const permsOf = (A, uid) => (A.owner ? PERMS.slice() : A.admin ? (db.perms[uid] ? PERMS.filter((k) => db.perms[uid][k]) : PERMS.slice()) : []);
 async function adminUids(who) {   // only an admin's token may read the whole list; used to spare admins from chain bans
   const r = await fetch(RTDB + "herb/admins.json?auth=" + encodeURIComponent(who.tok)).then((x) => (x.ok ? x.json() : null)).catch(() => null);
   const o = await fetch(RTDB + "herb/owner.json?auth=" + encodeURIComponent(who.tok)).then((x) => (x.ok ? x.json() : null)).catch(() => null);
@@ -217,8 +224,18 @@ export async function handleCopies(req, res) {
       const old = Date.now() - 15 * 60e3;
       return out(res, 200, { last, msgs: db.msgs.filter((m) => m.id > since && m.at > old && (m.to === "*" || m.to === who.uid)).map((m) => ({ id: m.id, kind: m.kind, text: m.text, from: m.from })) });
     }
-    const admin = await isAdmin(who), giver = db.givers[who.uid] || null;
-    if (!admin && !giver) return out(res, 403, { error: "not allowed" });
+    const A = await adminInfo(who), myPerms = permsOf(A, who.uid), can = (k) => myPerms.includes(k), giver = db.givers[who.uid] || null;
+    if (p === "herb/me") return out(res, 200, { admin: A.admin, owner: A.owner, perms: myPerms, giver: giver ? giver.prefixes : null });
+    if (p === "herb/perms") {   // the owner decides what each other admin may do
+      if (!A.owner) return out(res, 403, { error: "only the owner can change permissions" });
+      if (b.list) return out(res, 200, { perms: db.perms, levels: LEVELS, all: PERMS });
+      const uid = clip(b.uid, 60); if (!uid) return out(res, 400, { error: "who?" });
+      if (b.perms === null) delete db.perms[uid]; else { const o = {}; for (const k of PERMS) o[k] = !!(b.perms && b.perms[k]); db.perms[uid] = o; }
+      save(); return out(res, 200, { ok: true });
+    }
+    const admin = can("copies");   // the full Messages/App Store copies view and commands
+    if (!A.admin && !giver) return out(res, 403, { error: "not allowed" });
+    if (A.admin && !admin && !giver && p !== "herb/guests" && p !== "herb/send" && p !== "giver") return out(res, 403, { error: "your admin level can't do that" });
 
     if (p === "gen") {
       const prefix = String(b.prefix || ""); if (!PREFIXES.includes(prefix)) return out(res, 400, { error: "prefix must be one of " + PREFIXES.join(", ") });
@@ -228,11 +245,15 @@ export async function handleCopies(req, res) {
     }
     if (p === "list") {
       const mine = Object.values(db.copies).filter((c) => admin || c.rootGiver === who.uid).sort((a, z) => z.created - a.created).slice(0, 2000);
-      return out(res, 200, { admin, giver: giver ? giver.prefixes : null, prefixes: PREFIXES, apps: APPS, legacy: db.legacyOpen !== false, copies: mine.map(row), givers: admin ? Object.entries(db.givers).map(([uid, g]) => ({ uid, name: g.name, prefixes: g.prefixes })) : undefined });
+      return out(res, 200, { admin, giver: giver ? giver.prefixes : null, prefixes: PREFIXES, apps: APPS, legacy: db.legacyOpen !== false, copies: mine.map(row), givers: can("givers") ? Object.entries(db.givers).map(([uid, g]) => ({ uid, name: g.name, prefixes: g.prefixes })) : undefined });
     }
-    if (!admin) return out(res, 403, { error: "admins only" });
+    if (!A.admin) return out(res, 403, { error: "admins only" });
 
+    if (p === "legacy") { if (!can("copies")) return out(res, 403, { error: "your admin level can't do that" }); }
     if (p === "legacy") { db.legacyOpen = !!b.on; save(); return out(res, 200, { ok: true, legacy: db.legacyOpen }); }
+    if ((p === "herb/guests" || p === "herb/send") && !can("people")) return out(res, 403, { error: "your admin level can't do that" });
+    if (p === "giver" && !can("givers")) return out(res, 403, { error: "your admin level can't do that" });
+    if (p === "act" && !can("copies")) return out(res, 403, { error: "your admin level can't do that" });
     if (p === "herb/guests") {
       const now = Date.now(); return out(res, 200, { guests: Object.entries(db.guests).filter(([, v]) => now - v.seen < 10 * 60e3).map(([id, v]) => ({ id, first: v.first, seen: v.seen })).sort((a, z) => z.seen - a.seen).slice(0, 300) });
     }
