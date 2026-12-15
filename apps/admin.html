@@ -25,6 +25,46 @@ textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color
 .empty{color:var(--muted);font-size:13px}.err{color:#f87171;font-size:12.5px;margin-top:10px}.err:empty{display:none}.card>.row:first-child{padding-top:0}.card>.row:last-child{padding-bottom:0}.meta{line-height:1.5}
 .soon{text-align:center;padding:48px 20px;line-height:1.6}.soon b{display:block;font-size:17px;margin-bottom:6px}
 .addrow{display:flex;gap:8px}select.sel{padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text);font:inherit;font-size:14px}.mono{font-family:ui-monospace,Menlo,monospace}.act{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.pill.banned,.pill.kicked{background:rgba(248,113,113,.2);color:#fca5a5}.pill.paused{background:rgba(251,191,36,.18);color:#fcd34d}.done .g{opacity:.55;text-decoration:line-through}
+
+/* ===== a nicer look (styling only: nothing about how the admin app works changes) ===== */
+body{background:radial-gradient(1100px 520px at 12% -8%,rgba(52,211,153,.10),transparent 60%),radial-gradient(900px 480px at 100% 0,rgba(96,165,250,.08),transparent 55%),var(--surface)}
+nav{position:sticky;top:0;z-index:5;gap:4px;padding:12px max(16px,calc((100% - 860px)/2)) 10px;border-bottom:1px solid var(--border);background:rgba(10,16,13,.72);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px)}
+nav button{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:999px;padding:8px 14px;font-weight:600;font-size:13.5px;color:var(--muted);transition:background .15s,color .15s,transform .1s}
+nav button::before{content:"";font-size:14px;line-height:1}
+nav button[data-t=over]::before{content:"\1F4CA"}nav button[data-t=req]::before{content:"\1F4DD"}nav button[data-t=adm]::before{content:"\1F6E1\FE0F"}nav button[data-t=store]::before{content:"\1F6CD\FE0F"}
+nav button[data-t=site]::before{content:"\1F310"}nav button[data-t=ppl]::before{content:"\1F465"}nav button[data-t=msg]::before{content:"\1F4AC"}
+nav button:hover{background:rgba(255,255,255,.06);color:var(--text)}nav button:active{transform:scale(.97)}
+nav button.on{background:rgba(52,211,153,.16);color:var(--accent);border:0;box-shadow:inset 0 0 0 1px rgba(52,211,153,.35)}
+main{padding:28px 20px 56px}.tab{max-width:900px}
+.tab.on{animation:adin .22s ease-out}@keyframes adin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h2{display:flex;align-items:baseline;gap:10px;margin:34px 0 12px;padding:0 2px;font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+h2 .meta{text-transform:none;letter-spacing:0;font-weight:500;font-size:12px}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:18px 20px;box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 14px 34px -22px rgba(0,0,0,.7)}
+.stats{gap:14px;margin-bottom:30px}
+.card.stat{position:relative;overflow:hidden;padding:20px 22px}
+.card.stat::after{content:"";position:absolute;right:-24px;top:-24px;width:84px;height:84px;border-radius:50%;background:radial-gradient(circle,rgba(52,211,153,.22),transparent 70%)}
+.stat b{font-size:40px;font-weight:800;letter-spacing:-.02em;background:linear-gradient(135deg,#6ee7b7,var(--accent));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px}
+.stat span{font-size:12.5px;font-weight:600;color:var(--muted)}
+.row{padding:12px 10px;margin:0 -10px;border-radius:12px;border-bottom:0;transition:background .12s}
+.row+.row{box-shadow:0 -1px 0 rgba(255,255,255,.05)}
+.row:hover{background:rgba(255,255,255,.035)}
+.card>.row:first-child{padding-top:12px}.card>.row:last-child{padding-bottom:12px}
+.dot{width:9px;height:9px;box-shadow:0 0 0 3px rgba(52,211,153,.18)}
+input,textarea,select.sel{border-radius:12px;padding:11px 13px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.28);transition:border-color .15s,box-shadow .15s}
+input:focus,textarea:focus,select.sel:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(52,211,153,.18)}
+.btn{border-radius:11px;padding:9px 15px;font-weight:700;transition:filter .15s,transform .1s,background .15s}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(.97)}.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}.btn.ghost:hover{background:rgba(255,255,255,.13)}
+.btn.red{background:rgba(248,113,113,.14);box-shadow:inset 0 0 0 1px rgba(248,113,113,.25)}.btn.red:hover{background:rgba(248,113,113,.24)}
+.btn.sm{padding:6px 11px;border-radius:9px}
+.pill{padding:3px 10px;font-weight:600;letter-spacing:.01em}
+.empty{padding:14px 4px;text-align:center}
+.err{padding:8px 12px;border-radius:10px;background:rgba(248,113,113,.1)}
+.meta{color:var(--muted)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+#gate{font-size:15px}
+::selection{background:rgba(52,211,153,.35)}
+@media (max-width:560px){nav button{padding:7px 11px}.stat b{font-size:32px}main{padding:20px 14px 48px}}
 </style></head>
 <body>
 <div id="gate">Loading…</div>
