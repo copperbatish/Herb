@@ -47,16 +47,16 @@
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--t1);font:17px/1.3 -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 input,textarea{font:inherit;color:var(--t1)}
-#R{position:fixed;left:0;right:0;top:0;height:var(--vh);display:flex}
+#R{position:fixed;left:0;right:0;top:var(--vt,0px);height:var(--vh);display:flex}   /* --vt/--vh follow the part of the screen you can actually see, so the on-screen keyboard can never push the header or the message box out of view */
 /* sign in */
-.auth{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--side)}
-.auth .box{width:min(360px,100%);display:flex;flex-direction:column;gap:12px;text-align:center}
+.auth{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:24px;background:var(--side);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.auth .box{margin:auto;width:min(360px,100%);display:flex;flex-direction:column;gap:12px;text-align:center}
 .auth .logo{width:84px;height:84px;margin:0 auto 6px;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#6ee86a,#1fb83a);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(31,184,58,.35)}
 .auth h1{font-size:28px;font-weight:700}.auth p{color:var(--t2);font-size:14px}
 .auth input{height:46px;border-radius:12px;border:1px solid var(--fieldbd);background:var(--field);padding:0 14px;outline:0}
 .auth input:focus{border-color:var(--blue)}
 .auth .go{height:46px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600}.auth .go:disabled{opacity:.5}
-.auth .alt{color:var(--blue);font-size:15px}.auth{position:relative}.auth .legal{position:absolute;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;color:var(--t2);font-size:11.5px;line-height:1.4}.auth .err{color:#ff3b30;font-size:13px;min-height:16px}
+.auth .alt{color:var(--blue);font-size:15px}.auth{position:relative}.kb .auth .legal{display:none}.auth .legal{position:absolute;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;color:var(--t2);font-size:11.5px;line-height:1.4}.auth .err{color:#ff3b30;font-size:13px;min-height:16px}
 /* list */
 .side{width:340px;flex-shrink:0;display:flex;flex-direction:column;background:var(--side);border-right:1px solid var(--line);min-height:0}
 .sh{padding:calc(8px + env(safe-area-inset-top)) 16px 8px;display:flex;align-items:center;justify-content:space-between}
@@ -338,7 +338,12 @@ const toast = (m) => { const t = document.createElement('div'); t.className = 't
 const fail = (e) => { console.warn(e); toast(e && e.code === 'permission-denied' ? 'Not allowed.' : 'Something went wrong. Check your connection.'); };
 // always exactly as tall as what you can see (keyboard included)
 const VV = window.visualViewport;
-function fitVh() { const m = $('msgs'), end = m && m.scrollHeight - m.scrollTop - m.clientHeight < 60; document.documentElement.style.setProperty('--vh', (VV ? VV.height : innerHeight) + 'px'); if (scrollY || (VV && VV.offsetTop)) scrollTo(0, 0); if (end) m.scrollTop = m.scrollHeight; }
+function fitVh() {
+  const m = $('msgs'), end = m && m.scrollHeight - m.scrollTop - m.clientHeight < 60, rs = document.documentElement.style, h = VV ? VV.height : innerHeight;
+  rs.setProperty('--vh', h + 'px'); rs.setProperty('--vt', (VV ? Math.max(0, VV.offsetTop) : 0) + 'px');   // the app sits exactly on the visible area
+  document.documentElement.classList.toggle('kb', !!VV && h < innerHeight * 0.8);   // keyboard up: small print and other extras step aside
+  if (scrollY) scrollTo(0, 0); if (end && m) m.scrollTop = m.scrollHeight;
+}
 if (VV) { VV.addEventListener('resize', fitVh); VV.addEventListener('scroll', fitVh); } addEventListener('resize', fitVh); fitVh();
 
 /* ---------- fast relay through Herb's VM: a just-sent message reaches people who have the chat open in ~0.1 s.
@@ -766,13 +771,18 @@ async function send() {
 
 /* ---------- new message / new group: pick one person for a chat, two or more for a group ---------- */
 async function findPeople(v) {
-  let res = []; try { res = (await getDocs(query(collection(db, 'cc_users'), orderBy('handle'), startAt(v), endAt(v + ''), limit(8)))).docs.filter((d) => d.id !== me.uid).map((d) => ({ uid: d.id, ...d.data() })); } catch (e) {}
-  res.forEach((p) => { known.set(p.uid, p); users.set(p.uid, Promise.resolve(p)); }); return res;
+  // by @handle (always lower case) and by display name (stored as typed, so try it as typed, Capitalised and UPPER): up to 25 each, which is the most the rules allow
+  const cap = v.charAt(0).toUpperCase() + v.slice(1), by = (f, s) => getDocs(query(collection(db, 'cc_users'), orderBy(f), startAt(s), endAt(s + '\uf8ff'), limit(25))).then((q) => q.docs).catch(() => []);
+  const parts = await Promise.all([by('handle', v), by('name', cap), by('name', v), by('name', v.toUpperCase())]);
+  const seen = new Set(), res = [];
+  parts.flat().forEach((d) => { if (d.id !== me.uid && !seen.has(d.id)) { seen.add(d.id); res.push({ uid: d.id, ...d.data() }); } });
+  res.sort((a, b) => ((a.handle || '').startsWith(v) ? 0 : 1) - ((b.handle || '').startsWith(v) ? 0 : 1) || (a.handle || '').localeCompare(b.handle || ''));   // handle matches first
+  res.slice(0, 25).forEach((p) => { known.set(p.uid, p); users.set(p.uid, Promise.resolve(p)); }); return res.slice(0, 25);
 }
 function openNew() {
   leaveChat(); S.open = null; S.composing = true; paintList(); const picked = [];
   $('chat').innerHTML = `<div class="ch"><button class="back" id="bk">${SVG.back}<span class="n"></span></button><div class="who" style="font-size:16px;font-weight:600">New Message</div><div class="st">Pick one person, or a few for a group</div><button class="nx" id="nx" disabled>Next</button></div>
-    <div class="to"><span>To:</span><span class="chips" id="tc"></span><input id="toq" placeholder="@handle" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></div>
+    <div class="to"><span>To:</span><span class="chips" id="tc"></span><input id="toq" placeholder="@handle or name" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></div>
     <div id="gname" hidden><label class="to"><span>Name:</span><input id="gn" placeholder="Group name" maxlength="40"></label></div><div class="list pick" id="toR"></div>`;
   $('bk').onclick = () => { S.composing = false; setPane('list'); };
   setPane('chat'); const q = $('toq'); q.focus(); let tm = 0;
@@ -784,7 +794,7 @@ function openNew() {
   };
   q.oninput = () => { clearTimeout(tm); const v = q.value.trim().toLowerCase().replace(/^@/, ''); if (!v) { $('toR').innerHTML = ''; return; } tm = setTimeout(async () => {
     const res = (await findPeople(v)).filter((p) => !picked.some((x) => x.uid === p.uid));
-    $('toR').innerHTML = res.map((p) => `<div class="row" data-u="${esc(p.uid)}"><span class="dotu"></span>${av(p)}<div class="body"><div class="top"><span class="nm">${esc(p.name)}</span></div><div class="pv">@${esc(p.handle)}</div></div></div>`).join('') || '<div class="empty">Nobody with that handle.</div>';
+    $('toR').innerHTML = res.map((p) => `<div class="row" data-u="${esc(p.uid)}"><span class="dotu"></span>${av(p)}<div class="body"><div class="top"><span class="nm">${esc(p.name)}</span></div><div class="pv">@${esc(p.handle)}</div></div></div>`).join('') || '<div class="empty">Nobody with that handle or name.</div>';
     $('toR').querySelectorAll('.row').forEach((r) => { r.onclick = () => { if (picked.length >= 11) return toast('Groups can have up to 12 people.'); picked.push(res.find((p) => p.uid === r.dataset.u)); q.value = ''; $('toR').innerHTML = ''; paint(); q.focus(); }; });
   }, 250); };
   q.onkeydown = (e) => { if (e.key === 'Backspace' && !q.value && picked.length) { picked.pop(); paint(); } };
