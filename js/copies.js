@@ -17,9 +17,13 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function urlId() { var c = window.__COPY_ID || new URLSearchParams(location.search).get('c'); return ID_RE.test(c || '') ? c : ''; }
   // The ID normally rides in the link. An iPad can launch a Home Screen icon without it, so the one saved on this device is used as a back-up.
-  function myId() { return urlId() || (ID_RE.test(ls(KEY) || '') ? ls(KEY) : ''); }   // the link first; else the one saved on this device (the VM still decides whether it is valid)
+  function ck(v) { try { if (v === undefined) { var m = new RegExp('(?:^|; )' + KEY.replace('.', '\\.') + '=([^;]*)').exec(document.cookie); return m ? decodeURIComponent(m[1]) : ''; } document.cookie = KEY + '=' + encodeURIComponent(v) + '; path=/; max-age=31536000; SameSite=Lax; Secure'; } catch (e) {} return ''; }
+  // the link first; else the one saved on this device (storage, then a cookie: iPads copy some of Safari's data into a new Home Screen app). The VM still decides whether it is valid.
+  function myId() { return urlId() || (ID_RE.test(ls(KEY) || '') ? ls(KEY) : '') || (ID_RE.test(ck()) ? ck() : ''); }
+  // what this page actually has to go on, shown in the "no ID" notes so a problem can be read off the screen instead of guessed at
+  function diag() { var a = ''; try { a = location.pathname + location.search; } catch (e) {} return 'address ' + (a.length > 70 ? a.slice(0, 70) + '…' : a) + ' · saved key ' + (ID_RE.test(ls(KEY) || '') ? 'yes' : 'no') + ' · cookie ' + (ID_RE.test(ck()) ? 'yes' : 'no') + ' · app mode ' + (standalone() ? 'yes' : 'no'); }
   function remember(id) {
-    if (!ID_RE.test(id || '')) return; ls(KEY, id);
+    if (!ID_RE.test(id || '')) return; ls(KEY, id); ck(id);
     if (!LAUNCHED) try { var q = new URLSearchParams(location.search); if (q.get('c') !== id) { q.set('c', id); history.replaceState(null, '', location.pathname + '?' + q + location.hash); } } catch (e) {}
     if (window.CM_MANIFEST) window.CM_MANIFEST(id);   // Add to Home Screen must remember this ID, so the manifest is rebuilt with it
   }
@@ -93,7 +97,7 @@
     }
     $q('#cmag').onclick = go; g.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
     if (back) { var bb = document.createElement('button'); bb.className = 'alt'; bb.style.cssText = 'margin-top:18px;font-size:14px;padding:9px'; bb.textContent = 'Use a username instead'; bb.onclick = back; g.querySelector('.b').appendChild(bb); }
-    if (noId()) { var ee = g.querySelector('#cmae'); ee.textContent = 'This link has no copy ID, so you can’t sign in. Use the link you were given.'; ['#cmau', '#cmap', '#cmap2', '#cmag', '#cmas'].forEach(function (x) { var el = g.querySelector(x); if (el) el.disabled = true; }); }
+    if (noId()) { g.querySelector('#cmae').textContent = 'No copy ID found on this copy. If your account already has one you can still sign in. (' + diag() + ')'; }
   }
 
   // ---------- the App Store: no password, just a username (an account is optional, through a little button at the bottom) ----------
@@ -109,7 +113,7 @@
     }
     $q('#cmng').onclick = go; g.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
     if (A) $q('#cmhl').onclick = function () { login(A, function () { loginName(A, done); }); };
-    if (noId()) { $q('#cmne').textContent = 'This link has no copy ID, so you can’t sign in. Use the link you were given.'; ['#cmnu', '#cmng'].forEach(function (x) { $q(x).disabled = true; }); }
+    if (noId()) { $q('#cmne').textContent = 'No copy ID found on this copy. If your username already has one you can still continue. (' + diag() + ')'; }
   }
 
   // ---------- 1. the install page ----------
@@ -182,7 +186,7 @@
           var end = Date.now() + (r.secs || 180) * 1000; g = sheet('<h1>Hold on a moment</h1><p>An admin asked you to wait a few minutes before using Messages.</p><div class="big" id="cmt"></div>');
           ticker = setInterval(function () { var s = Math.max(0, Math.ceil((end - Date.now()) / 1000)); var t = g.querySelector('#cmt'); if (t) t.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (!s) { clearInterval(ticker); run(); } }, 500); return;
         }
-        if (r.state === 'unknown') { g = sheet('<h1>This copy’s ID isn’t valid</h1><p>Ask whoever gave you ' + esc(NAME) + ' for a new link.</p><button class="alt" id="cmo">Sign out</button>'); g.querySelector('#cmo').onclick = function () { o.signOut(); }; return again(60000); }
+        if (r.state === 'unknown') { g = sheet('<h1>' + (myId() ? 'This copy’s ID isn’t valid' : 'This copy has no ID') + '</h1><p>Ask whoever gave you ' + esc(NAME) + ' for a new link.</p><p style="font-size:12px;color:#8e8e93">' + esc(diag()) + '</p><button class="alt" id="cmo">Sign out</button>'); g.querySelector('#cmo').onclick = function () { o.signOut(); }; return again(60000); }
         if (r.forceHandle) {
           var cur = (o.profile() || {}).handle || ''; lastHandle = cur;
           g = sheet('<h1>Pick a new @handle</h1><p>An admin asked you to change your handle. Pick one everybody can see.</p><input id="cmh" maxlength="20" placeholder="new handle" autocapitalize="none" autocorrect="off"><div class="e" id="cme"></div><button id="cmg">Change it</button>');
@@ -200,7 +204,7 @@
   }
   function stop() { if (stopFn) stopFn(); stopFn = null; inst = null; }
 
-  window.HerbCopies = { login: login, loginName: loginName, noId: noId, id: myId, remember: remember, install: install, migrate: migrate, guard: guard, stop: stop, standalone: standalone, framed: framed, api: api };
+  window.HerbCopies = { login: login, loginName: loginName, noId: noId, diag: diag, id: myId, remember: remember, install: install, migrate: migrate, guard: guard, stop: stop, standalone: standalone, framed: framed, api: api };
   // No ID in the link = no sign-in (the sign-in screens check noId()). There is no "get a new copy" nag any more: have an ID and you can sign in, don't and you can't.
   // A reserved server (named as `primary` in tunnels.json; none right now) stays in Herb's server list but does not serve Messages or the App Store as apps:
   // opened straight from it (installed or in a tab), they send people to the stable launcher, which uses the other servers. Windows inside Herb are unaffected.

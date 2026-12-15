@@ -92,7 +92,7 @@ ol{text-align:left;background:#1c1c1e;border-radius:14px;padding:12px 14px 12px 
     document.getElementById('again').onclick = start; document.getElementById('srv').onclick = function () { picker(fail); };
   }
   function needId() {
-    screen('<h1>' + esc(APP.name) + '</h1><p>This link has no copy ID, so you can’t sign in. Use the link you were given.</p>');
+    screen('<h1>' + esc(APP.name) + '</h1><p>This link has no copy ID, so it can’t be used. Use the link you were given.</p><p style="font-size:12px;color:#8e8e93">address ' + esc((function () { try { return (parent.location.pathname + parent.location.search).slice(0, 80); } catch (e) { return QS.toString().slice(0, 80); } })()) + '</p>');
   }
   function start() {
     if (!CID) return needId();

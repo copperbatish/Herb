@@ -436,8 +436,8 @@ function renderAuth(mode, note) {
   const err = (m) => { $('ae').textContent = m; };
   const id = (v) => { v = v.trim(); if (v.includes('@')) return v; v = v.toLowerCase(); if (!/^[a-z0-9_]{3,20}$/.test(v)) throw new Error('Username: 3-20 letters, numbers or _.'); return v + '@herb.local'; };
   $('aa').onclick = () => renderAuth(up ? 'in' : 'up');
-  // no copy ID in the link = no sign-in (have an ID and you can sign in; don't and you can't)
-  if (window.HerbCopies && HerbCopies.noId()) { err('This link has no copy ID, so you can’t sign in. Use the link you were given.'); ['au', 'ap', 'ag', 'aa'].forEach((x) => { $(x).disabled = true; }); }
+  // no copy ID found: say so (and exactly what was seen). An account that already has an ID can still sign in; one without gets stopped after sign-in.
+  if (window.HerbCopies && HerbCopies.noId()) err('No copy ID found on this copy. If your account already has one you can still sign in. (' + HerbCopies.diag() + ')');
   const go = async () => {
     $('ag').disabled = true; err('');
     try { const e = id($('au').value), p = $('ap').value; if (up && p.length < 8) throw new Error('Password needs 8+ characters.'); await (up ? createUserWithEmailAndPassword : signInWithEmailAndPassword)(auth, e, p); }
