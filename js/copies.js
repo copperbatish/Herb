@@ -123,11 +123,14 @@
         p.style.color = bad ? '#ff6961' : ''; p.innerHTML = text;
       }, 100);
     }
-    var start = urlId() ? Promise.resolve(urlId()) : api('migrate').then(function (r) { return r.id || ''; });   // a plain, ID-less link borrows the open one
+    // The key is checked HERE, before anyone is shown how to add it to the Home Screen. A link with no usable key gets no install steps at all.
+    function hideSteps() { var n = 0, t = setInterval(function () { var c = document.querySelector('#io .c'); if (!c && ++n < 80) return; clearInterval(t); if (!c) return; [].forEach.call(c.querySelectorAll('ol,.s,.o:not(#cmid)'), function (x) { x.style.display = 'none'; }); }, 100); }
+    var start = urlId() ? Promise.resolve(urlId()) : api('migrate').then(function (r) { if (r.status === 0) throw new Error('Can’t reach the server to check this link. Try again in a minute.'); return r.id || ''; });   // a plain, ID-less link is given a fresh key straight away (from the open link)
     start.then(function (id) {
-      if (!id) return;   // no IDs in use (or the VM is away): the page just behaves like it always did
+      if (!id) throw new Error('This link has no copy ID, so it can’t be added. Use the link you were given.');
       return api('info?id=' + id).then(function (r) {
-        if (r.status === 0) return;
+        if (r.status === 0) throw new Error('Can’t reach the server to check this link. Try again in a minute.');
+        if (r.state === 'banned') throw new Error('This link has been banned.');
         if (r.state === 'free') return id;
         if (r.state === 'claimed' || r.state === 'open') return api('fork', { body: { id: id } }).then(function (f) { if (f.status === 429) throw new Error('Too many new copies from this connection. Try again in an hour.'); if (!f.id) throw new Error('That link can’t make new copies.'); return f.id; });
         throw new Error('That link is no longer valid. Ask for a new one.');
@@ -139,7 +142,7 @@
           '<div style="font-size:13px;color:#8e8e93">Or install it <b>directly</b> (less safe: it breaks whenever the server address changes): just follow the steps above.</div></div>');
         var sb = null, n = 0; var w = setInterval(function () { sb = document.getElementById('cmst'); if (sb || ++n > 30) { clearInterval(w); if (sb) sb.onclick = function () { var nn = new URLSearchParams(location.search).get('n'); location.href = LAUNCH_URL + '?c=' + encodeURIComponent(final) + (nn ? '&n=' + encodeURIComponent(nn) : ''); }; } }, 100);
       });
-    }).catch(function (e) { put(esc(e.message || 'Something went wrong.'), true); });
+    }).catch(function (e) { hideSteps(); put(esc(e.message || 'Something went wrong.'), true); });
   }
 
   // ---------- 2. the gate ----------

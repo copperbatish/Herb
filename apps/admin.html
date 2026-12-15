@@ -65,6 +65,7 @@ input:focus,textarea:focus,select.sel:focus{border-color:var(--accent);box-shado
 #gate{font-size:15px}
 ::selection{background:rgba(52,211,153,.35)}
 @media (max-width:560px){nav button{padding:7px 11px}.stat b{font-size:32px}main{padding:20px 14px 48px}}
+details.grp{margin:0 0 10px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.02)}details.grp>summary{cursor:pointer;list-style:none;padding:12px 16px;font-size:14px;display:flex;gap:10px;align-items:baseline}details.grp>summary::-webkit-details-marker{display:none}details.grp>summary::before{content:'\25B8';color:var(--muted);transition:transform .15s}details.grp[open]>summary::before{transform:rotate(90deg)}.sub{padding:0 16px 8px}.subh{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:10px 0 4px;border-top:1px solid rgba(255,255,255,.06)}details.grp>.sub:first-of-type .subh{border-top:0}
 </style></head>
 <body>
 <div id="gate">Loading…</div>
@@ -311,7 +312,7 @@ input:focus,textarea:focus,select.sel:focus{border-color:var(--accent);box-shado
     }
     var q = $('mg-q').value.trim().toLowerCase();
     var rows = data.copies.filter(function (c) { return !q || [c.id, c.app, c.user, c.handle, c.name, c.status, c.label].join(' ').toLowerCase().indexOf(q) >= 0; }).slice(0, 200);
-    $('mg-list').innerHTML = rows.map(function (c) {
+    var rowHtml = function (c) {
       var who = c.owner ? '<b>' + esc(c.name || c.user) + '</b> <span class="meta">@' + esc(c.handle || '?') + ' · account ' + esc(c.user) + '</span>' : '<span class="meta">' + (c.legacy ? 'old copy, grandfathered in' : c.open ? 'open link (new-copy / move-over link)' : 'nobody yet') + (c.label ? ' · ' + esc(c.label) : '') + '</span>';
       var st = c.status === 'ok' && c.waitUntil > Date.now() ? 'waiting' : c.status;
       var act = isAdmin ? '<div class="act">' + [['ban', c.status === 'banned' ? null : 'Ban'], ['unban', c.status === 'banned' ? 'Unban' : null], ['chainban', 'Chain ban'], ['kick', c.status === 'kicked' ? null : 'Kick'],
@@ -321,6 +322,17 @@ input:focus,textarea:focus,select.sel:focus{border-color:var(--accent);box-shado
         '<div>' + who + '</div><div class="meta">from ' + (c.parent ? '<span class="mono">' + c.parent + '</span>' + (c.parentUser ? ' (' + esc(c.parentUser) + ')' : '') : 'a giver directly') + ' · handed out ' + c.kids + ' · seen ' + ago(c.seen) + '</div>' +
         (c.banCode ? '<div class="meta" style="color:#fcd34d">Unlock code to read to them: <b class="mono">' + esc(c.banCode) + '</b></div>' : '') + act + '</div>' +
         '<button class="btn sm ghost" data-copy="' + c.id + '" data-app="' + c.app + '" title="Copy the link">Link</button></div>';
+    };
+    // organised by the ID: first the code (12, 20, 25, 30, 32), then the copy that handed them over (the middle number), then the copies themselves
+    var byCode = {}; rows.forEach(function (c) { var pt = c.id.split('-'); ((byCode[pt[0]] = byCode[pt[0]] || {})[pt[1]] = byCode[pt[0]][pt[1]] || []).push(c); });
+    var byNum = {}; data.copies.forEach(function (c) { byNum[c.id.split('-')[0] + '-' + c.id.split('-')[2]] = c; });
+    $('mg-list').innerHTML = Object.keys(byCode).sort().map(function (code) {
+      var subs = byCode[code], total = Object.keys(subs).reduce(function (n, k) { return n + subs[k].length; }, 0);
+      return '<details class="grp"' + (q || Object.keys(byCode).length === 1 ? ' open' : '') + '><summary><b>Code ' + code + '</b> <span class="meta">' + total + ' cop' + (total === 1 ? 'y' : 'ies') + '</span></summary>' +
+        Object.keys(subs).sort().map(function (par) {
+          var from = par === '0000' ? 'Straight from a link giver' : (function () { var pc = byNum[code + '-' + par]; return 'Handed over by <span class="mono">' + code + '-…-' + par + '</span>' + (pc && pc.owner ? ' (' + esc(pc.name || pc.user) + ')' : ''); })();
+          return '<div class="sub"><div class="subh">' + from + ' <span class="meta">· ' + subs[par].length + '</span></div>' + subs[par].sort(function (a, z) { return a.id < z.id ? -1 : 1; }).map(rowHtml).join('') + '</div>';
+        }).join('') + '</details>';
     }).join('') || '<div class="empty">' + (q ? 'No copies match.' : 'No links yet. Make one above.') + '</div>';
   }
   function boot() {

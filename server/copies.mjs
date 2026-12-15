@@ -114,7 +114,7 @@ function body(req, max) {
   return new Promise((ok, no) => { let n = 0, b = []; req.on("data", (d) => { n += d.length; if (n > max) { no(new Error("too big")); req.destroy(); } else b.push(d); }); req.on("end", () => ok(Buffer.concat(b).toString("utf8"))); req.on("error", no); });
 }
 const out = (res, code, o) => { res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(o)); };
-const state = (c) => (!c ? "unknown" : c.status === "merged" ? "dead" : c.open ? "open" : c.owner ? "claimed" : c.status === "kicked" ? "dead" : "free");
+const state = (c) => (!c ? "unknown" : c.status === "banned" ? "banned" : c.status === "merged" ? "dead" : c.open ? "open" : c.owner ? "claimed" : c.status === "kicked" ? "dead" : "free");
 // what the person's own app is told (never other people's details)
 function verdict(c, who) {
   const o = { id: c.id, state: "ok", notices: (db.notes[who.uid] || []).splice(0) };

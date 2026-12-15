@@ -117,7 +117,17 @@ ol{text-align:left;background:#1c1c1e;border-radius:14px;padding:12px 14px 12px 
     }, function () { btn.disabled = false; msg.textContent = 'Can’t reach a server right now. Try again in a minute.'; });
   }
 
-  if (!standalone && !QS.has('go')) {   // opened in a browser tab: show how to put it on the Home Screen (the same link, with the copy ID in it)
+  // opened in a browser tab: check the key FIRST, then show how to put it on the Home Screen (the same link, with the copy ID in it)
+  function install() {
+    if (!CID) { screen('<h1>' + esc(APP.name) + '</h1><p style="color:#ff6961">This link has no copy ID, so it can’t be added. Use the link you were given.</p>'); return; }
+    screen('<div class="sp"></div><p>Checking this link…</p>');
+    find('/api/copies/info?app=' + APP.id + '&id=' + encodeURIComponent(CID), '').then(function (r) {
+      var st = ''; try { st = JSON.parse(r.html).state; } catch (e) {}
+      if (st === 'banned' || st === 'dead' || st === 'unknown') { screen('<h1>' + esc(APP.name) + '</h1><p style="color:#ff6961">' + (st === 'banned' ? 'This link has been banned.' : 'This link isn’t valid any more. Ask for a new one.') + '</p>'); return; }
+      steps();
+    }, function () { screen('<h1>' + esc(APP.name) + '</h1><p style="color:#ff6961">Can’t reach the server to check this link. Try again in a minute.</p><button id="again">Try again</button>'); document.getElementById('again').onclick = install; });
+  }
+  function steps() {
     screen('<h1>' + esc(APP.name) + '</h1><p>Add it to your Home Screen, then open it from there.</p>' +
       (CID ? (apple ? '<button id="pf">Add with the ' + esc(APP.name) + ' icon</button><div id="pm" style="font-size:13px;color:#8e8e93;min-height:18px;margin:6px 0 10px"></div>' : '') +
         '<p style="margin-top:6px">Or the plain way:</p><ol>' + (apple ? '<li>Tap the <b>Share</b> button in Safari’s toolbar.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>' + esc(APP.name) + '</b> from your Home Screen.</li>' : '<li>On an iPad or iPhone, open this page in <b>Safari</b>.</li><li>Tap <b>Share</b>, then <b>Add to Home Screen</b>.</li>') + '</ol>' +
@@ -125,7 +135,8 @@ ol{text-align:left;background:#1c1c1e;border-radius:14px;padding:12px 14px 12px 
       '<button class="alt" id="skip">Open it here anyway</button>');
     if (document.getElementById('pf')) document.getElementById('pf').onclick = function () { profile(this, document.getElementById('pm')); };
     document.getElementById('skip').onclick = function () { start(); };
-  } else start();
+  }
+  if (!standalone && !QS.has('go')) install(); else start();
 })();
 <\/script></body></html>`;
 
