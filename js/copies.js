@@ -16,8 +16,8 @@
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function urlId() { var c = window.__COPY_ID || new URLSearchParams(location.search).get('c'); return ID_RE.test(c || '') ? c : ''; }
-  // The ID has to be IN THE LINK. A remembered ID doesn't count for an installed copy (that is how copies from before IDs would sneak past), only for windows inside Herb, which have no link of their own.
-  function myId() { return urlId() || (framed() && ID_RE.test(ls(KEY) || '') ? ls(KEY) : ''); }
+  // The ID normally rides in the link. An iPad can launch a Home Screen icon without it, so the one saved on this device is used as a back-up.
+  function myId() { return urlId() || (ID_RE.test(ls(KEY) || '') ? ls(KEY) : ''); }   // the link first; else the one saved on this device (the VM still decides whether it is valid)
   function remember(id) {
     if (!ID_RE.test(id || '')) return; ls(KEY, id);
     if (!LAUNCHED) try { var q = new URLSearchParams(location.search); if (q.get('c') !== id) { q.set('c', id); history.replaceState(null, '', location.pathname + '?' + q + location.hash); } } catch (e) {}
@@ -135,7 +135,9 @@
         if (r.state === 'claimed' || r.state === 'open') return api('fork', { body: { id: id } }).then(function (f) { if (f.status === 429) throw new Error('Too many new copies from this connection. Try again in an hour.'); if (!f.id) throw new Error('That link can’t make new copies.'); return f.id; });
         throw new Error('That link is no longer valid. Ask for a new one.');
       }).then(function (final) {
-        if (!final) return; remember(final);
+        if (!final) return;
+        if (urlId() !== final) { try { var q2 = new URLSearchParams(location.search); q2.set('c', final); ls(KEY, final); location.replace(location.pathname + '?' + q2 + location.hash); return; } catch (e) {} }   // reload with the key in the address: Add to Home Screen then captures it from the start
+        remember(final);
         put('Your copy ID: <b style="font-family:ui-monospace,Menlo,monospace">' + esc(final) + '</b><br>Pick how to install it:' +
           '<div style="margin-top:12px"><button id="cmst" style="width:100%;padding:13px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-weight:600;font-size:16px">Stable launcher</button>' +
           '<div style="font-size:12px;margin:6px 0 12px;color:#8e8e93">Keeps your sign-in and data when the server address changes.</div>' +
