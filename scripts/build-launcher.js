@@ -97,11 +97,31 @@ const mkLoader = (BUNDLE_DEFAULT) => `<style>#hboot{position:fixed;top:6px;right
   });
 })();
 <\/script>`;
+
+// The Home Screen icon button for the jsDelivr .svg copies. A page inside an SVG can't carry its own icon, so on iPad/iPhone (in Safari, not yet installed)
+// a small pill hands the address and icon to profile.svg, which makes a setup file that puts a proper Herb icon on the Home Screen.
+const pillJs = `<script>(function(){
+var ap=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),P;
+try{P=parent.location;if(parent===window||!/\\.svg$/.test(P.pathname))return}catch(e){return}
+if(!ap||navigator.standalone||/[?&]wc=1/.test(P.search))return;
+try{if(localStorage.getItem('herb.nopill'))return}catch(e){}
+var d=document.createElement('div'),lite=/lite/.test(P.pathname),name=lite?'Herb Lite':'Herb';
+d.style.cssText='position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:6px;padding:4px 4px 4px 14px;border-radius:99px;background:rgba(20,28,24,.82);color:#e8f5ee;font:600 13px/1 -apple-system,system-ui,sans-serif;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 24px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12)';
+d.innerHTML='<span id="hpgo" style="padding:8px 4px">Add to Home Screen with icon</span><span id="hpx" style="padding:8px 12px;opacity:.6">\\u2715</span>';
+document.body.appendChild(d);
+document.getElementById('hpx').onclick=function(){try{localStorage.setItem('herb.nopill','1')}catch(e){}d.remove()};
+document.getElementById('hpgo').onclick=function(){
+  var b=document.getElementById('hpgo');b.textContent='Getting things ready\\u2026';
+  fetch('https://cdn.jsdelivr.net/gh/copperbatish/Herb@main/images/logo/icon-180.png').then(function(r){return r.blob()}).then(function(bl){return new Promise(function(ok){var f=new FileReader();f.onload=function(){ok(String(f.result))};f.readAsDataURL(bl)})}).catch(function(){return ''}).then(function(ic){
+    var a=btoa(unescape(encodeURIComponent(JSON.stringify([{n:name,u:P.origin+P.pathname,i:ic}])))).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+    try{top.location.href='https://cdn.jsdelivr.net/gh/copperbatish/Herb@main/profile.svg#a='+a}catch(e){location.href='https://cdn.jsdelivr.net/gh/copperbatish/Herb@main/profile.svg#a='+a}
+  })};
+})();<\/script>`;
 const boot = shell.replace(/<\/body>/i, mkLoader('') + '\n</body>');
 // jsDelivr variant: bundles come from the CDN (it serves .js/.css/.json with CORS; it can't serve HTML pages, so this file is kept locally).
 // Proxy apps, games and Mineplacer still load from the Herb server, which has the service worker they need.
 const CDN = 'https://cdn.jsdelivr.net/gh/copperbatish/Herb@main';
-const bootCdn = shell.replace(/<\/body>/i, mkLoader(CDN) + '\n</body>').replace(/<\/head>/i, '<link rel="apple-touch-icon" href="' + CDN + '/images/logo/icon-180.png"><link rel="icon" href="' + CDN + '/images/logo/icon-192.png"></head>').replace("DEFAULT_SERVER_URL = 'https://herb-games.web.app'", "DEFAULT_SERVER_URL = '" + CDN + "'");
+const bootCdn = shell.replace(/<\/body>/i, mkLoader(CDN) + pillJs + '\n</body>').replace(/<\/head>/i, '<link rel="apple-touch-icon" href="' + CDN + '/images/logo/icon-180.png"><link rel="icon" href="' + CDN + '/images/logo/icon-192.png"></head>').replace("DEFAULT_SERVER_URL = 'https://herb-games.web.app'", "DEFAULT_SERVER_URL = '" + CDN + "'");
 
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, 'version.json'), JSON.stringify({ version: require('crypto').createHash('sha1').update(css).update(js).digest('hex').slice(0, 10), built: new Date().toISOString() }, null, 2) + '\n');   // open copies of Herb poll this (js/update.js)
@@ -115,7 +135,7 @@ fs.writeFileSync(path.join(__dirname, '..', 'herb.svg'), svg);   // also at the 
 {
   const liteShell = read('/lite.html').replace(/<link\b[^>]*rel=["'](?:stylesheet|manifest|apple-touch-icon|icon)["'][^>]*>\s*/gi, '').replace(/<script\b[^>]*\bsrc=["'][^"']+["'][^>]*>\s*<\/script>\s*/gi, '');
   if (!/HERB_LITE = true/.test(liteShell)) throw new Error('lite.html lost its HERB_LITE flag; run scripts/build-lite.js');
-  const liteCdn = liteShell.replace(/<\/body>/i, mkLoader(CDN) + '\n</body>').replace(/<\/head>/i, '<link rel="apple-touch-icon" href="' + CDN + '/images/logo/icon-180.png"><link rel="icon" href="' + CDN + '/images/logo/icon-192.png"></head>');
+  const liteCdn = liteShell.replace(/<\/body>/i, mkLoader(CDN) + pillJs + '\n</body>').replace(/<\/head>/i, '<link rel="apple-touch-icon" href="' + CDN + '/images/logo/icon-180.png"><link rel="icon" href="' + CDN + '/images/logo/icon-192.png"></head>');
   const liteSvg = svg.replace('<title>Herb</title>', '<title>Herb Lite</title>').replace(svgSafe(bootCdn), svgSafe(liteCdn));
   if (liteSvg === svg) throw new Error('herb-lite.svg came out identical to herb.svg. Suspicious. Refusing');
   fs.writeFileSync(path.join(OUT, 'herb-lite.html'), liteCdn); fs.writeFileSync(path.join(OUT, 'herb-lite.svg'), liteSvg); fs.writeFileSync(path.join(ROOT, 'herb-lite.svg'), liteSvg);

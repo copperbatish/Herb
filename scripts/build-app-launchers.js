@@ -111,10 +111,10 @@ ol{text-align:left;background:#1c1c1e;border-radius:14px;padding:12px 14px 12px 
   function iconData() { return fetch(APP.icon, { cache: 'force-cache' }).then(function (r) { return r.blob(); }).then(function (b) { return new Promise(function (ok) { var f = new FileReader(); f.onload = function () { ok(String(f.result)); }; f.readAsDataURL(b); }); }).catch(function () { return ''; }); }
   function profile(btn, msg) {
     btn.disabled = true; msg.textContent = 'Getting things ready…';
-    Promise.all([iconData(), find('/apps/profile', '')]).then(function (x) {
-      var a = [{ n: QS.get('n') || APP.name, u: launcherUrl(), i: x[0] }], go = x[1].t + '/apps/profile#a=' + b64url(a);
+    iconData().then(function (icon) {
+      var a = [{ n: QS.get('n') || APP.name, u: launcherUrl(), i: icon }], go = 'https://cdn.jsdelivr.net/gh/copperbatish/Herb@main/profile.svg#a=' + b64url(a);   // the icon builder is served by jsDelivr too: no tunnel needed
       try { top.location.href = go; } catch (e) { location.href = go; }
-    }, function () { btn.disabled = false; msg.textContent = 'Can’t reach a server right now. Try again in a minute.'; });
+    });
   }
 
   // opened in a browser tab: check the key FIRST, then show how to put it on the Home Screen (the same link, with the copy ID in it)
