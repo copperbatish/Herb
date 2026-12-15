@@ -399,7 +399,18 @@ relay.listen((ev) => {
 });
 /* ---------- people ---------- */
 const known = new Map(), users = new Map();
-const getUser = (uid) => { if (!users.has(uid)) users.set(uid, getDoc(doc(db, 'cc_users', uid)).then((s) => (s.exists() ? { uid, ...s.data() } : { uid, name: 'Unknown', handle: '?' })).catch(() => ({ uid, name: 'Unknown', handle: '?' })).then((p) => { known.set(uid, p); return p; })); return users.get(uid); };
+// Names and photos come from Herb's own people book (read from Firestore once, shared by everyone); Firestore is only asked about people the book has not met yet.
+let pbQ = new Map(), pbT = 0;
+const book = (uid) => new Promise((ok) => {
+  if (!window.HerbCopies || !auth.currentUser) return ok(null);
+  pbQ.set(uid, (pbQ.get(uid) || []).concat(ok)); clearTimeout(pbT);
+  pbT = setTimeout(async () => {
+    const q = pbQ; pbQ = new Map(); let got = {};
+    try { const r = await HerbCopies.api('herb/people', { token: await auth.currentUser.getIdToken(), body: { uids: [...q.keys()] } }); if (r.status === 200) (r.people || []).forEach((p) => { got[p.uid] = p; }); } catch (e) { /* the old way it is */ }
+    q.forEach((cbs, u) => cbs.forEach((cb) => cb(got[u] || null)));
+  }, 40);
+});
+const getUser = (uid) => { if (!users.has(uid)) users.set(uid, book(uid).then((b) => b || getDoc(doc(db, 'cc_users', uid)).then((s) => (s.exists() ? { uid, ...s.data() } : { uid, name: 'Unknown', handle: '?' })).catch(() => ({ uid, name: 'Unknown', handle: '?' }))).then((p) => { known.set(uid, p); return p; })); return users.get(uid); };
 const nameOf = (uid) => (known.get(uid) || {}).name || '…';
 const initials = (n) => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
 const av = (p, cls = '') => okImg(p && p.photo, 60000) ? `<div class="av ${cls}"><img alt="" src="${okImg(p.photo, 60000)}"></div>` : `<div class="av ${cls}">${esc(initials(p && p.name))}</div>`;
@@ -771,6 +782,8 @@ async function send() {
 
 /* ---------- new message / new group: pick one person for a chat, two or more for a group ---------- */
 async function findPeople(v) {
+  // first choice: Herb's shared people book (zero Firestore reads); if the VM is asleep, fall through to asking Firestore ourselves
+  try { const r = await HerbCopies.api('herb/people', { token: await auth.currentUser.getIdToken(), body: { q: v } }); if (r.status === 200 && r.people) { r.people.forEach((p) => { known.set(p.uid, p); users.set(p.uid, Promise.resolve(p)); }); return r.people; } } catch (e) { /* plan B below */ }
   // by @handle (always lower case) and by display name (stored as typed, so try it as typed, Capitalised and UPPER): up to 25 each, which is the most the rules allow
   const cap = v.charAt(0).toUpperCase() + v.slice(1), by = (f, s) => getDocs(query(collection(db, 'cc_users'), orderBy(f), startAt(s), endAt(s + '\uf8ff'), limit(25))).then((q) => q.docs).catch(() => []);
   const parts = await Promise.all([by('handle', v), by('name', cap), by('name', v), by('name', v.toUpperCase())]);
@@ -1181,7 +1194,7 @@ function bumpChat(room, text) {
 
 /* ---------- online status (shared with CopperChat) ---------- */
 function beat(on) { if (me && prof) setDoc(doc(db, 'cc_presence', me.uid), { at: serverTimestamp(), on }).catch(() => {}); }
-setInterval(() => { if (!document.hidden) beat(true); }, 90000);
+setInterval(() => { if (!document.hidden) beat(true); }, 240000);   // each beat is a write plus a read for every friend watching; 90 s cooked the free quota, 4 min is plenty
 document.addEventListener('visibilitychange', () => { beat(!document.hidden); if (!document.hidden && chat) markRead(); });
 addEventListener('pagehide', () => beat(false));
 

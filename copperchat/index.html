@@ -732,15 +732,15 @@ async function send(c) {
 
 /* online status: a heartbeat while the app is open; dots for people in your chats and friends list */
 const pres = new Map(), presSubs = new Map();
-const isOn = (uid) => { const p = pres.get(uid); return !!p && p.on && Date.now() - p.at < 200000; };
+const isOn = (uid) => { const p = pres.get(uid); return !!p && p.on && Date.now() - p.at < 300000; };
 const onl = (uid) => (isOn(uid) ? ' online' : '');
 function beat(on) { if (!me || !prof) return; setDoc(doc(db, 'cc_presence', me.uid), { at: serverTimestamp(), on }).catch(() => {}); }
-setInterval(() => { if (!document.hidden) beat(true); }, 90000);
+setInterval(() => { if (!document.hidden) beat(true); }, 240000);   // each beat is a write plus a read for every friend watching; 90 s cooked the free quota, 4 min is plenty
 setInterval(() => { if (!document.hidden && prof) paintPresence(); }, 60000);
 window.addEventListener('pagehide', () => beat(false));
 function watchPresence() {
   if (!me) return;
-  const want = new Set([...S.dms.map((d) => d.members.find((x) => x !== me.uid)), ...S.friends].filter(Boolean).slice(0, 40)); if (S.dmUid) want.add(S.dmUid);
+  const want = new Set([...S.dms.map((d) => d.members.find((x) => x !== me.uid)), ...S.friends].filter(Boolean).slice(0, 12)); if (S.dmUid) want.add(S.dmUid);
   for (const [u, un] of presSubs) if (!want.has(u)) { un(); presSubs.delete(u); }
   for (const u of want) if (!presSubs.has(u)) presSubs.set(u, onSnapshot(doc(db, 'cc_presence', u), (s) => {
     const d = s.exists() ? s.data({ serverTimestamps: 'estimate' }) : null; pres.set(u, d ? { at: ms(d.at), on: !!d.on } : null); paintPresence();

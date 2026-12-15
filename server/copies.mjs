@@ -82,6 +82,33 @@ async function whoIs(req) {
   const w = { uid: u.localId, tok, name: String(u.email || "").replace("@herb.local", "").slice(0, 40), exp: Date.now() + 10 * 60e3 };
   tokens.set(tok, w); return w;
 }
+
+// ---------- the people book: Herb reads every profile ONCE, then answers everybody from memory ----------
+// Firestore's free plan is 50K reads a day, and every search or name lookup in Messages used to be a read. Now one signed-in caller's token fills this
+// list (25 at a time, because the rules cap list queries at 25), it stays fresh for 20 minutes, and every search after that costs Firestore nothing.
+const FS = "https://firestore.googleapis.com/v1/projects/copperchat-4cb91/databases/(default)/documents";
+let book = { at: 0, list: [], by: new Map() }, bookBusy = null;
+const fsv = (v) => (v && (v.stringValue !== undefined ? v.stringValue : v.integerValue !== undefined ? v.integerValue : null)) || "";
+async function fillBook(tok) {
+  const list = []; let after = null;
+  for (let page = 0; page < 40; page++) {   // 40 x 25 = 1000 people; enough for a school, not enough to bankrupt a quota
+    const sq = { from: [{ collectionId: "cc_users" }], orderBy: [{ field: { fieldPath: "handle" }, direction: "ASCENDING" }], limit: 25 };
+    if (after !== null) sq.startAt = { values: [{ stringValue: after }], before: false };
+    const r = await fetch(FS + ":runQuery", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ structuredQuery: sq }) }).catch(() => null);
+    if (!r || !r.ok) return false;
+    const rows = ((await r.json().catch(() => [])) || []).filter((x) => x.document);
+    for (const x of rows) { const f = x.document.fields || {}, uid = x.document.name.split("/").pop(); list.push({ uid, handle: fsv(f.handle), name: fsv(f.name), photo: fsv(f.photo) }); }
+    if (rows.length < 25) break; after = list[list.length - 1].handle;
+  }
+  const seen = new Set(), uniq = list.filter((p) => (seen.has(p.uid) ? false : seen.add(p.uid)));
+  book = { at: Date.now(), list: uniq, by: new Map(uniq.map((p) => [p.uid, p])) }; return true;
+}
+async function peopleBook(tok) {
+  if (book.at && Date.now() - book.at < 20 * 60e3) return book;
+  if (!bookBusy) bookBusy = fillBook(tok).finally(() => { bookBusy = null; });
+  if (!book.at) await bookBusy;   // first ever fill: wait. After that, serve what we have while it refreshes.
+  return book;
+}
 // Permission levels. The owner can do everything (and is the only one who can change permissions). Every other admin has a set of things they may do;
 // an admin nobody has configured keeps full access, so nobody gets locked out. Herb's own database rules only know "admin or not", so these are enforced here, on the VM.
 const PERMS = ["people", "copies", "givers", "store", "site"];   // people: banners + kicks · copies: Messages/App Store copies · givers: link givers · store: review App Store submissions · site: banner, releases, requests
@@ -228,6 +255,15 @@ export async function handleCopies(req, res) {
     }
     const A = await adminInfo(who), myPerms = permsOf(A, who.uid), can = (k) => myPerms.includes(k), giver = db.givers[who.uid] || null;
     if (p === "herb/me") return out(res, 200, { admin: A.admin, owner: A.owner, perms: myPerms, giver: giver ? giver.prefixes : null });
+    if (p === "herb/people") {   // search by handle/name, or look up profiles by uid, from the shared book
+      const bk = await peopleBook(who.tok); if (!bk.at) return out(res, 503, { error: "people book not ready" });
+      const pub = (x) => ({ uid: x.uid, handle: x.handle, name: x.name, photo: x.photo });
+      if (Array.isArray(b.uids)) return out(res, 200, { people: b.uids.slice(0, 60).map((u) => bk.by.get(String(u))).filter(Boolean).map(pub) });
+      const q = String(b.q || "").trim().toLowerCase().slice(0, 40); if (!q) return out(res, 200, { people: [] });
+      const hit = bk.list.filter((x) => x.uid !== who.uid && ((x.handle || "").toLowerCase().includes(q) || (x.name || "").toLowerCase().includes(q)));
+      hit.sort((a, b) => ((a.handle || "").toLowerCase().startsWith(q) ? 0 : 1) - ((b.handle || "").toLowerCase().startsWith(q) ? 0 : 1) || (a.handle || "").localeCompare(b.handle || ""));
+      return out(res, 200, { people: hit.slice(0, 25).map(pub) });
+    }
     if (p === "herb/perms") {   // the owner decides what each other admin may do
       if (!A.owner) return out(res, 403, { error: "only the owner can change permissions" });
       if (b.list) return out(res, 200, { perms: db.perms, levels: LEVELS, all: PERMS });
