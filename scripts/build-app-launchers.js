@@ -92,10 +92,7 @@ ol{text-align:left;background:#1c1c1e;border-radius:14px;padding:12px 14px 12px 
     document.getElementById('again').onclick = start; document.getElementById('srv').onclick = function () { picker(fail); };
   }
   function needId() {
-    screen('<h1>You need a new copy</h1><p>This ' + esc(APP.name) + ' has no ID, so it can’t be used. Get a fresh one: it opens in Safari and sets ' + esc(APP.name) + ' up with its own ID.</p><div id="e" style="color:#ff6961;min-height:18px"></div><button id="go">Open the install page in Safari</button>');
-    document.getElementById('go').onclick = function () {
-      find().then(function (r) { var u = r.t + APP.page, x = 'x-safari-' + u; location.href = x; setTimeout(function () { window.open(u, '_blank'); }, 1200); }, function () { document.getElementById('e').textContent = 'Can’t reach the server right now. Try again in a minute.'; });
-    };
+    screen('<h1>' + esc(APP.name) + '</h1><p>This link has no copy ID, so you can’t sign in. Use the link you were given.</p>');
   }
   function start() {
     if (!CID) return needId();
@@ -122,7 +119,7 @@ ol{text-align:left;background:#1c1c1e;border-radius:14px;padding:12px 14px 12px 
 
   if (!standalone && !QS.has('go')) {   // opened in a browser tab: show how to put it on the Home Screen (the same link, with the copy ID in it)
     screen('<h1>' + esc(APP.name) + '</h1><p>Add it to your Home Screen, then open it from there.</p>' +
-      (CID ? (apple ? '<button id="pf">Add with the ' + esc(APP.name) + ' icon (recommended)</button><div id="pm" style="font-size:13px;color:#8e8e93;min-height:18px;margin:6px 0 10px"></div>' : '') +
+      (CID ? (apple ? '<button id="pf">Add with the ' + esc(APP.name) + ' icon</button><div id="pm" style="font-size:13px;color:#8e8e93;min-height:18px;margin:6px 0 10px"></div>' : '') +
         '<p style="margin-top:6px">Or the plain way:</p><ol>' + (apple ? '<li>Tap the <b>Share</b> button in Safari’s toolbar.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>' + esc(APP.name) + '</b> from your Home Screen.</li>' : '<li>On an iPad or iPhone, open this page in <b>Safari</b>.</li><li>Tap <b>Share</b>, then <b>Add to Home Screen</b>.</li>') + '</ol>' +
         '<div class="id">Your copy ID: ' + esc(CID) + '</div>' : '<p style="color:#ff6961">This link has no copy ID. Use the link you were given.</p>') +
       '<button class="alt" id="skip">Open it here anyway</button>');

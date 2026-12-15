@@ -427,14 +427,16 @@ let chat = null;   // { id, kind, path, title, other, members, list, lim, more, 
 /* ---------- sign in (CopperChat accounts: a username or an email) ---------- */
 function renderAuth(mode, note) {
   $('R').dataset.pane = ''; const up = mode === 'up';
-  $('R').innerHTML = `<div class="auth"><div class="box"><div class="logo">${LOGO}</div><h1>Messages</h1><p>Sign in with your CopperChat account.</p>
+  $('R').innerHTML = `<div class="auth"><div class="box"><div class="logo">${LOGO}</div><h1>Messages</h1><p>Sign in with your Herb account.</p>
     <input id="au" placeholder="Username or email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username">
     <input id="ap" type="password" placeholder="Password${up ? ' (8+ characters)' : ''}" autocomplete="${up ? 'new-password' : 'current-password'}">
     <div class="err" id="ae">${esc(note || '')}</div><button class="go" id="ag">${up ? 'Create account' : 'Sign In'}</button>
-    <button class="alt" id="aa">${up ? 'I have an account' : 'Create a CopperChat account'}</button></div><p class="legal">Messages is an independent app made for Herb. It is not affiliated with, endorsed by, or sponsored by Apple Inc.</p></div>`;
+    <button class="alt" id="aa">${up ? 'I have an account' : 'Create a Herb account'}</button></div><p class="legal">Messages is an independent app made for Herb. It is not affiliated with, endorsed by, or sponsored by Apple Inc.</p></div>`;
   const err = (m) => { $('ae').textContent = m; };
   const id = (v) => { v = v.trim(); if (v.includes('@')) return v; v = v.toLowerCase(); if (!/^[a-z0-9_]{3,20}$/.test(v)) throw new Error('Username: 3-20 letters, numbers or _.'); return v + '@herb.local'; };
   $('aa').onclick = () => renderAuth(up ? 'in' : 'up');
+  // no copy ID in the link = no sign-in (have an ID and you can sign in; don't and you can't)
+  if (window.HerbCopies && HerbCopies.noId()) { err('This link has no copy ID, so you can’t sign in. Use the link you were given.'); ['au', 'ap', 'ag', 'aa'].forEach((x) => { $(x).disabled = true; }); }
   const go = async () => {
     $('ag').disabled = true; err('');
     try { const e = id($('au').value), p = $('ap').value; if (up && p.length < 8) throw new Error('Password needs 8+ characters.'); await (up ? createUserWithEmailAndPassword : signInWithEmailAndPassword)(auth, e, p); }

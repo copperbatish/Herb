@@ -131,104 +131,19 @@ body.picking .pickbar{transform:translateX(-50%);visibility:visible;opacity:1;po
   // The App Store needs a Herb account, and its copy (ID in the link) is tied to that account. The VM can ban, kick, pause or ask people to wait (js/copies.js).
   if (!window.HerbCopies) { document.body.innerHTML = '<div style="padding:40px;text-align:center;font:16px -apple-system,sans-serif">The App Store couldn’t load its safety check. <a href="" onclick="location.reload();return false">Reload</a></div>'; return; }
   if (window.HerbCopies) {
-    if (!window.HerbAuth || !HerbAuth.available()) HerbCopies.login(null);
-    else HerbAuth.onChange(function (st) {
-      if (!st.user) { HerbCopies.stop(); HerbCopies.login(HerbAuth); return; }
-      HerbCopies.guard({ token: function () { return HerbAuth.token(); }, profile: function () { return { handle: '', name: st.name }; }, signOut: function () { return HerbAuth.signOut(); }, changeHandle: function () { return Promise.reject(new Error('The App Store has no handles.')); } });
-    });
-  }
-  // The catalogue. tab: which tab it shows in. kind 'site' (default) = opens through the proxy; 'page' = a Herb page; 'game' = a Herb game; 'direct' = its own app.
-  var SECTIONS = [
-    { title: 'Must-Have Apps', note: 'Start here', tab: 'apps', apps: [
-      { name: 'Messages', sub: 'Chat with your CopperChat friends', kind: 'direct', path: '/apps/coppermessage.html', icon: '/images/coppermessage/icon-512.png' },
-      { name: 'YouTube', sub: 'Videos', url: 'https://www.youtube.com/' },
-      { name: 'Spotify', sub: 'Music', url: 'https://open.spotify.com/' },
-      { name: 'Discord', sub: 'Chat', url: 'https://discord.com/app' },
-      { name: 'Google Docs', sub: 'Write together', url: 'https://docs.google.com/' },
-      { name: 'Wikipedia', sub: 'Encyclopedia', url: 'https://en.wikipedia.org/' },
-    ] },
-    { title: 'Games We Love', note: 'Play right in Herb', tab: 'games', apps: [
-      { name: 'Geometry Dash', sub: 'Web Dashers', url: 'https://web-dashers.github.io/' },
-      { name: 'Minecraft 1.8', sub: 'Eaglercraft', kind: 'game', file: '1.8.html', iconSite: 'eaglercraft.com' },
-      { name: 'Among Us', sub: 'Party game', kind: 'game', file: 'among-us.html', iconSite: 'innersloth.com' },
-      { name: 'Bloons TD 5', sub: 'Tower defense', kind: 'game', file: 'bloons-TD-5.html', iconSite: 'ninjakiwi.com' },
-      { name: 'Basketball Stars', sub: 'Sports', kind: 'game', file: 'basketball-stars.html' },
-      { name: '8 Ball Classic', sub: 'Pool', kind: 'game', file: '8-ball-classic.html' },
-      { name: 'Angry Birds', sub: 'Puzzle', kind: 'game', file: 'angry-birds.html', iconSite: 'angrybirds.com' },
-      { name: 'Age of War', sub: 'Strategy', kind: 'game', file: 'age-of-war.html' },
-      { name: 'Bad Ice-Cream', sub: 'Arcade', kind: 'game', file: 'bad-ice-cream.html' },
-      { name: 'Big Tower Tiny Square', sub: 'Platformer', kind: 'game', file: 'big-tower-tiny-square.html' },
-      { name: 'Awesome Tanks 2', sub: 'Action', kind: 'game', file: 'awesome-tanks-2.html' },
-      { name: 'Basket Random', sub: 'Sports', kind: 'game', file: 'basket-random.html' },
-      { name: '2048', sub: 'Puzzle', kind: 'game', file: '2048.html' },
-    ] },
-    { title: 'Game Sites', note: 'Thousands of games', tab: 'games', apps: [
-      { name: 'Poki', sub: 'Free online games', url: 'https://poki.com/' },
-      { name: 'CrazyGames', sub: 'Browser games', url: 'https://www.crazygames.com/' },
-      { name: 'Coolmath Games', sub: 'Logic & puzzle games', url: 'https://www.coolmathgames.com/' },
-      { name: 'Krunker', sub: 'Shooter', url: 'https://krunker.io/' },
-      { name: 'Shell Shockers', sub: 'Egg shooter', url: 'https://shellshock.io/' },
-      { name: 'slither.io', sub: 'Multiplayer snake', url: 'https://slither.io/' },
-      { name: 'Chess.com', sub: 'Play chess', url: 'https://www.chess.com/play' },
-      { name: 'Lichess', sub: 'Free chess', url: 'https://lichess.org/' },
-      { name: 'GeoGuessr', sub: 'Guess the place', url: 'https://www.geoguessr.com/' },
-    ] },
-    { title: 'Cloud Gaming', note: 'Console and PC games, streamed', tab: 'games', apps: [
-      { name: 'GeForce NOW', sub: 'Stream PC games', kind: 'page', page: 'gfn', iconSite: 'nvidia.com' },
-      { name: 'Xbox Cloud Gaming', sub: 'Play Xbox games', kind: 'page', page: 'xbox', iconSite: 'xbox.com' },
-    ] },
-    { title: 'Social', note: 'Keep up with friends', tab: 'apps', apps: [
-      { name: 'TikTok', sub: 'Short videos', url: 'https://www.tiktok.com/' },
-      { name: 'Instagram', sub: 'Photos & reels', url: 'https://www.instagram.com/' },
-      { name: 'Reddit', sub: 'Communities', url: 'https://www.reddit.com/' },
-      { name: 'Snapchat', sub: 'Chat & snaps', url: 'https://web.snapchat.com/' },
-      { name: 'Pinterest', sub: 'Ideas', url: 'https://www.pinterest.com/' },
-    ] },
-    { title: 'Watch & Listen', note: 'Videos, streams and music', tab: 'apps', apps: [
-      { name: 'Twitch', sub: 'Live streams', url: 'https://www.twitch.tv/' },
-      { name: 'YouTube Music', sub: 'Music', url: 'https://music.youtube.com/' },
-      { name: 'SoundCloud', sub: 'Music & audio', url: 'https://soundcloud.com/' },
-      { name: 'Crunchyroll', sub: 'Anime', url: 'https://www.crunchyroll.com/' },
-      { name: 'Tubi', sub: 'Free movies & TV', url: 'https://tubitv.com/' },
-    ] },
-    { title: 'School & Productivity', note: 'Get work done', tab: 'apps', apps: [
-      { name: 'Kahoot!', sub: 'Join a game', url: 'https://kahoot.it/' },
-      { name: 'Quizlet', sub: 'Flashcards', url: 'https://quizlet.com/' },
-      { name: 'Khan Academy', sub: 'Learn anything', url: 'https://www.khanacademy.org/' },
-      { name: 'Duolingo', sub: 'Languages', url: 'https://www.duolingo.com/' },
-      { name: 'Desmos', sub: 'Graphing calculator', url: 'https://www.desmos.com/calculator' },
-      { name: 'Google Drive', sub: 'Your files', url: 'https://drive.google.com/' },
-      { name: 'Gmail', sub: 'Email', url: 'https://mail.google.com/' },
-      { name: 'Google Translate', sub: 'Translate', url: 'https://translate.google.com/' },
-      { name: 'Canva', sub: 'Design', url: 'https://www.canva.com/' },
-      { name: 'Notion', sub: 'Notes & docs', url: 'https://www.notion.so/' },
-    ] },
-    { title: 'Creative & Dev', note: 'Make things', tab: 'apps', apps: [
-      { name: 'Photopea', sub: 'Photo editor', url: 'https://www.photopea.com/' },
-      { name: 'GitHub', sub: 'Code', url: 'https://github.com/' },
-      { name: 'Scratch', sub: 'Make games', url: 'https://scratch.mit.edu/' },
-      { name: 'Replit', sub: 'Code in the browser', url: 'https://replit.com/' },
-    ] },
-  ];
-  // the big cards at the top of Today (original artwork: emoji on a colour wash)
-  var FEATURED = [
-    { ey: 'New on Herb', h: 'Text, play chess and shoot pool with friends', art: '💬', bg: 'linear-gradient(150deg,#34c759,#0a7a3a)', app: 'Messages' },
-    { ey: 'Game of the day', h: 'Build anything in Minecraft 1.8', art: '⛏️', bg: 'linear-gradient(150deg,#4f7d3a,#203318)', app: 'Minecraft 1.8' },
-    { ey: 'Play together', h: 'Stream console games with no console', art: '🎮', bg: 'linear-gradient(150deg,#4b2bd6,#120a3c)', app: 'Xbox Cloud Gaming' },
-    { ey: 'Study smarter', h: 'Flashcards that actually stick', art: '📚', bg: 'linear-gradient(150deg,#ff9f0a,#c2410c)', app: 'Quizlet' },
-  ];
-  var $ = function (i) { return document.getElementById(i); };
-  function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
-  // icons: the site's own icon, fetched once through the proxy and kept on this device
-  var FK = 'herb.favicons', cache = {}; try { cache = JSON.parse(localStorage.getItem(FK) || '{}'); } catch (e) {}
-  var ready = null;
-  function favicon(h) {
-    if (cache[h]) return Promise.resolve(cache[h]);
-    if (!ready) ready = HerbProxy.init().catch(function () {});
-    return ready.then(function () { return new BareMux.BareClient().fetch('https://www.google.com/s2/favicons?domain=' + encodeURIComponent(h) + '&sz=128'); })
-      .then(function (r) { if (!r.ok) throw 0; return r.blob(); })
-      .then(function (b) { return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.readAsDataURL(b); }); })
-      .then(function (d) { cache[h] = d; try { localStorage.setItem(FK, JSON.stringify(cache)); } catch (e) {} return d; }).catch(function () { return null; });
+    // Sign-in is just a username (no password). Anyone with a Herb, CopperChat or Mineplacer account can use that instead, from a button at the bottom of the sign-in screen.
+    var haveHerb = !!(window.HerbAuth && HerbAuth.available()), K_T = 'as.stoken', K_N = 'as.sname';
+    var gl = function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+    var noHandle = function () { return Promise.reject(new Error('The App Store has no handles.')); };
+    var runGuard = function (tokenFn, name, signOut) { HerbCopies.stop(); HerbCopies.guard({ token: tokenFn, profile: function () { return { handle: '', name: name }; }, signOut: signOut, changeHandle: noHandle }); };
+    var nameOut = function () { try { localStorage.removeItem(K_T); localStorage.removeItem(K_N); } catch (e) {} showLogin(); };
+    var showLogin = function () { HerbCopies.stop(); HerbCopies.loginName(haveHerb ? HerbAuth : null, function (token, name) { runGuard(function () { return Promise.resolve(token); }, name, nameOut); }); };
+    var start = function (st) {
+      if (st && st.user) runGuard(function () { return HerbAuth.token(); }, st.name, function () { return HerbAuth.signOut(); });
+      else if (gl(K_T)) runGuard(function () { return Promise.resolve(gl(K_T)); }, gl(K_N), nameOut);
+      else showLogin();
+    };
+    if (haveHerb) HerbAuth.onChange(start); else start(null);
   }
   // a game's screenshot can be an all-black frame (captured before it loaded): treat that as "no icon"
   function notBlank(src) {

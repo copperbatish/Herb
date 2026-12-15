@@ -29,20 +29,25 @@
     return c.toDataURL('image/png');
   }
   // a Herb server that can run the proxy: this page's own address, or (inside the loader file / Google Sites) the best Herb host
+  // This page's own address, if it has a usable one. Inside the stable launcher it doesn't (the page lives in a frame whose address reads as "null"),
+  // so the server the launcher found is used instead.
+  function ownBase() { return window.__TUNNEL_BASE || (/^https?:\/\//.test(location.origin || '') ? location.origin : ''); }
   function hostBase() {
-    if (window.HerbConfig && HerbConfig.single && HerbConfig.pageHost) return Promise.resolve(HerbConfig.pageHost()).then(function (h) { return h || location.origin; });
-    return Promise.resolve(location.origin);
+    if (window.HerbConfig && HerbConfig.single && HerbConfig.pageHost) return Promise.resolve(HerbConfig.pageHost()).then(function (h) { return h || ownBase(); });
+    var o = ownBase(); if (o) return Promise.resolve(o);
+    return fetch('https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (u) { return /^https:\/\/[a-z0-9.-]+$/i.test(u || '') ? u : ''; }).catch(function () { return ''; });
   }
   // Herb itself opened from the Home Screen on iPad/iPhone (no Safari around it)
   function iosApp() {
     var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var sa = navigator.standalone === true; try { sa = sa || matchMedia('(display-mode: standalone)').matches || (window.top !== window && window.top.navigator.standalone === true); } catch (e) {}
-    return ios && sa;
+    return ios && (sa || !!window.__LAUNCHER);
   }
   // iOS 17+: x-safari-https://… opens the address in the Safari app
   function toSafari(u) {
     var x = 'x-safari-' + u, a = document.createElement('a'); a.href = x; a.target = '_top'; a.rel = 'noopener'; document.body.appendChild(a);
     try { a.click(); } catch (e) { try { window.open(x, '_blank'); } catch (e2) {} } setTimeout(function () { a.remove(); }, 1000);
+    setTimeout(function () { if (!document.hidden) { try { window.open(u, '_blank'); } catch (e) {} } }, 1500);   // Safari didn't take over (iOS before 17?): a new window is the best that's left
   }
   function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
   // address of an app without its icon (a profile carries the icon itself)
@@ -50,9 +55,21 @@
   // small JPEG of an icon for the trip to Safari (the profile page redraws it as a PNG)
   function smallIcon(d) { return new Promise(function (ok) { if (!d) return ok(''); var im = new Image(); im.onload = function () { try { var c = document.createElement('canvas'); c.width = c.height = 180; var x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 180, 180); x.drawImage(im, 0, 0, 180, 180); ok(c.toDataURL('image/jpeg', .88)); } catch (e) { ok(''); } }; im.onerror = function () { ok(''); }; im.src = d; }); }
   // hand a list of apps [{n, u, i}] to the profile page in Safari, which builds one setup file for all of them
+  // Messages and the App Store icons need a copy ID in their link, or they can't sign in. Mint a fresh one for each (from the open link) and put it in the address.
+  function withCopyId(base, u) {
+    var full = /^https?:/.test(u) ? u : base + u, m = /\/apps\/(coppermessage|homestore)(\.html)?(\?|$)/.exec(full);
+    if (!m || /[?&]c=/.test(full)) return Promise.resolve(full);
+    var app = m[1] === 'homestore' ? 'store' : 'messages';
+    return fetch(base + '/api/copies/migrate?app=' + app, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.id) throw 0;
+      return fetch(base + '/api/copies/fork', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: j.id, app: app }) }).then(function (r) { return r.json(); });
+    }).then(function (f) { return f && f.id ? full + (full.indexOf('?') < 0 ? '?' : '&') + 'c=' + encodeURIComponent(f.id) : full; }).catch(function () { return full; });
+  }
   function installProfile(list) {
     return hostBase().then(function (base) {
-      var json = JSON.stringify(list.map(function (a) { return { n: a.n, u: /^https?:/.test(a.u) ? a.u : base + a.u, i: a.i || '' }; }));
+      return Promise.all(list.map(function (a) { return withCopyId(base, a.u).then(function (u) { return { n: a.n, u: u, i: a.i || '' }; }); })).then(function (items) { return [base, items]; });
+    }).then(function (bi) {
+      var base = bi[0], json = JSON.stringify(bi[1]);
       var b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       var u = base + '/apps/profile.html#a=' + b64;
       if (iosApp()) { toSafari(u); return; }
@@ -61,7 +78,7 @@
   }
   function open(o) {
     o = o || {}; var name = String(o.name || 'App').slice(0, 40), icon = null;
-    var base = null; hostBase().then(function (b) { base = b; });
+    var base = null, ready = false; hostBase().then(function (b) { base = b; ready = true; var g = q('.go'); if (g) { g.disabled = false; g.style.opacity = ''; } });
     var css = document.getElementById('herb-sc-css');
     if (!css) { css = el('style'); css.id = 'herb-sc-css'; css.textContent =
       '.hsc-back{position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;font:14px/1.45 system-ui,-apple-system,sans-serif}' +
@@ -96,7 +113,10 @@
     if (!canShare) q('.go').onclick = function () {
       var n = nm.value.trim() || name, w = null;
       // Herb running as a home-screen app: a new window would open in iOS's in-app viewer (no Add to Home Screen), so hand the page to Safari itself
-      if (iosApp() && base) { toSafari(base + appPath(o, n)); close(); return; }
+      if (iosApp()) {   // from a Home Screen app the only way to Add to Home Screen is Safari itself
+        if (base) { toSafari(base + appPath(o, n)); close(); } else q('.err').textContent = 'Still getting ready. Try again in a second.';
+        return;
+      }
       try { w = window.open('', '_blank'); } catch (e) {}   // open now, while the click still counts (popup blockers)
       hostBase().then(function (base) {
         var u = base + appPath(o, n);

@@ -24,6 +24,7 @@
 // Who is an admin is decided by Herb itself (herb/owner + herb/admins in the Firebase database): the server asks the database with the
 // caller's own token, so if Herb says "not an admin", so does this.
 import fs from "node:fs";
+import crypto from "node:crypto";
 import path from "node:path";
 
 const FB_KEY = "AIzaSyB05wOLEOkrp7FEqbS_ryvby1kBMfD9WNA";   // the public web key the apps already ship
@@ -33,7 +34,7 @@ const DIR = process.env.HERB_COPIES_DIR || "/opt/wisp/copies-data", FILE = path.
 const WAIT_MS = 3 * 60e3, MAX_KIDS = 50, ID_RE = /^(12|30|20|25|32)-\d{4}-\d{4}$/;
 
 // ---------- the little database (one JSON file; the pile of copies is small, so this is plenty) ----------
-let db = { seq: {}, copies: {}, byUid: {}, givers: {}, notes: {}, legacyOpen: false, msgs: [], msgSeq: 0, guests: {} };   // guests: people who aren't signed in; each Herb tab gets a random visitor ID so admins can see and kick them   // msgs: what admins send to people in Herb (banners, kicks)
+let db = { seq: {}, copies: {}, byUid: {}, givers: {}, notes: {}, legacyOpen: false, msgs: [], msgSeq: 0, guests: {}, suser: {} };   // suser: App Store usernames (no password): the name is claimed once and this device keeps the key to it   // guests: people who aren't signed in; each Herb tab gets a random visitor ID so admins can see and kick them   // msgs: what admins send to people in Herb (banners, kicks)
 const APPS = ["messages", "store"];   // Messages and the App Store each have their own copies; one account gets one copy of each
 const bkey = (app, uid) => app + "|" + uid;
 try { fs.mkdirSync(DIR, { recursive: true }); db = Object.assign(db, JSON.parse(fs.readFileSync(FILE, "utf8"))); } catch (e) { /* first run: starts empty, like a goldfish */ }
@@ -49,6 +50,7 @@ index();
 if (!db.legacyV2) { db.legacyOpen = false; db.legacyV2 = true; }   // no more free 12-2232 IDs: a copy with no ID in its link must go and get a new one (the switch in Admin still exists)
 for (const k of Object.keys(db.byUid)) if (!k.includes("|")) { db.byUid["messages|" + k] = db.byUid[k]; delete db.byUid[k]; }   // from before there were two apps
 for (const c of Object.values(db.copies)) if (!c.app) c.app = "messages";
+const sbyTok = new Map(); for (const [k, v] of Object.entries(db.suser || {})) sbyTok.set(v.token, { key: k, name: v.name });
 
 const LEGACY = { prefix: "12", pnum: "2232" };   // copies that existed before IDs get 12-2232-NNNN: "12" = code, "2232" = the pre-ID crowd
 function mint(prefix, parent, extra) {
@@ -70,6 +72,7 @@ const tokens = new Map(), adminC = new Map(), hits = new Map();
 async function whoIs(req) {
   const h = req.headers.authorization || "", tok = h.startsWith("Bearer ") ? h.slice(7) : "";
   if (!tok || tok.length > 4000) return null;
+  if (tok.startsWith("st.")) { const u = sbyTok.get(tok); return u ? { uid: "su:" + u.key, tok, name: u.name, store: true, exp: Date.now() + 3600e3 } : null; }   // an App Store username
   const c = tokens.get(tok); if (c && c.exp > Date.now()) return c;
   const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + FB_KEY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken: tok }) }).catch(() => null);
   if (!r || !r.ok) return null;
@@ -146,6 +149,16 @@ export async function handleCopies(req, res) {
       return out(res, 200, { id: mint(c.prefix, c).id });
     }
 
+    // ----- the App Store has no passwords: pick a username. It's yours until this device forgets its key (the key is what proves it's you). -----
+    if (p === "store/login") {
+      const name = String(b.username || "").trim().toLowerCase(); if (!/^[a-z0-9_]{3,20}$/.test(name)) return out(res, 400, { error: "Username: 3-20 letters, numbers or _." });
+      const ex = db.suser[name];
+      if (ex) return b.token && b.token === ex.token ? out(res, 200, { token: ex.token, name: ex.name }) : out(res, 409, { error: "That username is taken. Pick another." });
+      if (limited("snew|" + ipOf(req), 10, 3600e3)) return out(res, 429, { error: "Too many new names from here. Try later." });
+      const token = "st." + crypto.randomBytes(24).toString("hex"); db.suser[name] = { name, token, created: Date.now() }; sbyTok.set(token, { key: name, name }); save();
+      return out(res, 200, { token, name });
+    }
+
     // ----- signed-out visitors: a random visitor ID is all they have. They can only ever be sent a kick, and the ID only works for asking about itself. -----
     if (p === "herb/inbox" && !req.headers.authorization) {
       const g = String(b.guest || ""); if (!/^g-[a-z0-9]{12}$/.test(g)) return out(res, 400, { error: "bad visitor id" });
@@ -163,6 +176,7 @@ export async function handleCopies(req, res) {
 
     // ----- everything below needs a signed-in account -----
     const who = await whoIs(req); if (!who) return out(res, 401, { error: "sign in first" });
+    if (who.store) { b.app = "store"; if (p !== "check" && p !== "redeem") return out(res, 403, { error: "not allowed" }); }   // a username can only ever be the App Store's own copy check
 
     if (p === "check") {
       const app = APPS.includes(b.app) ? b.app : "messages", bk = bkey(app, who.uid);

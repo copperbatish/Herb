@@ -24,6 +24,8 @@
     if (window.CM_MANIFEST) window.CM_MANIFEST(id);   // Add to Home Screen must remember this ID, so the manifest is rebuilt with it
   }
   function standalone() { try { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches; } catch (e) { return false; } }
+  // True when this is an installed copy (or any top page) with NO copy ID in its link: it can't sign in. (Windows inside Herb follow the account instead.)
+  function noId() { return !window.__installOnly && !framed() && !myId() && PATHRE.test(LAUNCHED ? PAGE : location.pathname); }
   function framed() { if (LAUNCHED) return false; try { return window.top !== window; } catch (e) { return true; } }   // the launcher IS the top page, so it gets the strict rules, not the Herb-window exemption
 
   // where the VM lives: the same page if we're already on it, else the address Herb keeps in the database (same trick the chat relay uses)
@@ -78,7 +80,7 @@
   function migrate() { getCopy('Time to move', 'This copy of ' + NAME + ' is from the old days and needs to be replaced. It takes a minute: a fresh copy, with its own ID, gets added to your Home Screen from Safari.'); }
 
   // ---------- sign-in wall (the App Store needs an account; same Herb username + password as everywhere) ----------
-  function login(A) {
+  function login(A, back) {
     if (!A) { var gg = sheet('<h1>Can’t sign in right now</h1><p>Sign-in didn’t load. Check your connection and try again.</p><button id="cmr">Try again</button>'); gg.querySelector('#cmr').onclick = function () { location.reload(); }; return; }
     if (document.getElementById('cmgate') && document.getElementById('cmau')) return;
     var mode = 'in', g = sheet('<h1>Sign in to ' + esc(NAME) + '</h1><p>Use your Herb account. No email, just a username and password.</p><input id="cmau" placeholder="Username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" autocomplete="username"><input id="cmap" type="password" placeholder="Password" autocomplete="current-password"><input id="cmap2" type="password" placeholder="Repeat password" autocomplete="new-password" style="display:none"><div class="e" id="cmae"></div><button id="cmag">Sign in</button><button class="alt" id="cmas">Create an account</button>');
@@ -90,6 +92,24 @@
       (mode === 'up' ? A.signUp(u, p) : A.signIn(u, p)).catch(function (er) { $q('#cmae').textContent = er.message; $q('#cmag').disabled = false; });   // success: the page's own sign-in listener takes the wall down
     }
     $q('#cmag').onclick = go; g.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+    if (back) { var bb = document.createElement('button'); bb.className = 'alt'; bb.style.cssText = 'margin-top:18px;font-size:14px;padding:9px'; bb.textContent = 'Use a username instead'; bb.onclick = back; g.querySelector('.b').appendChild(bb); }
+    if (noId()) { var ee = g.querySelector('#cmae'); ee.textContent = 'This link has no copy ID, so you can’t sign in. Use the link you were given.'; ['#cmau', '#cmap', '#cmap2', '#cmag', '#cmas'].forEach(function (x) { var el = g.querySelector(x); if (el) el.disabled = true; }); }
+  }
+
+  // ---------- the App Store: no password, just a username (an account is optional, through a little button at the bottom) ----------
+  function loginName(A, done) {   // A = HerbAuth (or null): the optional "I have an account" button; done(token, name) when a username is in
+    var g = sheet('<h1>Choose a username</h1><p>No password, no email. Just pick a name.</p><input id="cmnu" placeholder="Username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20"><div class="e" id="cmne"></div><button id="cmng">Continue</button>' + (A ? '<button class="alt" id="cmhl" style="margin-top:22px;font-size:14px;padding:9px">I have a Herb, CopperChat or Mineplacer account</button>' : ''));
+    var $q = function (x) { return g.querySelector(x); };
+    function go() {
+      var u = $q('#cmnu').value; $q('#cmng').disabled = true; $q('#cmne').textContent = '';
+      api('store/login', { body: { username: u, token: ls('as.stoken') || '' } }).then(function (r) {
+        if (r.status === 200 && r.token) { ls('as.stoken', r.token); ls('as.sname', r.name); done(r.token, r.name); }
+        else { $q('#cmne').textContent = r.error || (r.status === 0 ? 'Can’t reach the server. Try again.' : 'Couldn’t sign you in.'); $q('#cmng').disabled = false; }
+      });
+    }
+    $q('#cmng').onclick = go; g.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+    if (A) $q('#cmhl').onclick = function () { login(A, function () { loginName(A, done); }); };
+    if (noId()) { $q('#cmne').textContent = 'This link has no copy ID, so you can’t sign in. Use the link you were given.'; ['#cmnu', '#cmng'].forEach(function (x) { $q(x).disabled = true; }); }
   }
 
   // ---------- 1. the install page ----------
@@ -114,7 +134,7 @@
       }).then(function (final) {
         if (!final) return; remember(final);
         put('Your copy ID: <b style="font-family:ui-monospace,Menlo,monospace">' + esc(final) + '</b><br>Pick how to install it:' +
-          '<div style="margin-top:12px"><button id="cmst" style="width:100%;padding:13px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-weight:600;font-size:16px">Stable launcher (recommended)</button>' +
+          '<div style="margin-top:12px"><button id="cmst" style="width:100%;padding:13px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-weight:600;font-size:16px">Stable launcher</button>' +
           '<div style="font-size:12px;margin:6px 0 12px;color:#8e8e93">Keeps your sign-in and data when the server address changes.</div>' +
           '<div style="font-size:13px;color:#8e8e93">Or install it <b>directly</b> (less safe: it breaks whenever the server address changes): just follow the steps above.</div></div>');
         var sb = null, n = 0; var w = setInterval(function () { sb = document.getElementById('cmst'); if (sb || ++n > 30) { clearInterval(w); if (sb) sb.onclick = function () { var nn = new URLSearchParams(location.search).get('n'); location.href = LAUNCH_URL + '?c=' + encodeURIComponent(final) + (nn ? '&n=' + encodeURIComponent(nn) : ''); }; } }, 100);
@@ -157,7 +177,7 @@
           var end = Date.now() + (r.secs || 180) * 1000; g = sheet('<h1>Hold on a moment</h1><p>An admin asked you to wait a few minutes before using Messages.</p><div class="big" id="cmt"></div>');
           ticker = setInterval(function () { var s = Math.max(0, Math.ceil((end - Date.now()) / 1000)); var t = g.querySelector('#cmt'); if (t) t.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (!s) { clearInterval(ticker); run(); } }, 500); return;
         }
-        if (r.state === 'unknown') { getCopy('You need a new copy', 'This ' + NAME + ' copy has no valid ID. Get a fresh one: it opens in Safari, and adds ' + NAME + ' to your Home Screen with its own ID.'); return again(60000); }
+        if (r.state === 'unknown') { g = sheet('<h1>This copy’s ID isn’t valid</h1><p>Ask whoever gave you ' + esc(NAME) + ' for a new link.</p><button class="alt" id="cmo">Sign out</button>'); g.querySelector('#cmo').onclick = function () { o.signOut(); }; return again(60000); }
         if (r.forceHandle) {
           var cur = (o.profile() || {}).handle || ''; lastHandle = cur;
           g = sheet('<h1>Pick a new @handle</h1><p>An admin asked you to change your handle. Pick one everybody can see.</p><input id="cmh" maxlength="20" placeholder="new handle" autocapitalize="none" autocorrect="off"><div class="e" id="cme"></div><button id="cmg">Change it</button>');
@@ -175,13 +195,8 @@
   }
   function stop() { if (stopFn) stopFn(); stopFn = null; inst = null; }
 
-  window.HerbCopies = { login: login, id: myId, remember: remember, install: install, migrate: migrate, guard: guard, stop: stop, standalone: standalone, framed: framed, api: api };
-  // No ID in the link = not allowed in. An installed copy (or any page that isn't framed inside Herb) with no ID goes straight to "get a new copy",
-  // before sign-in, before anything. (Windows inside Herb are tied to the account instead; the VM decides those.)
-  if (!window.__installOnly && !framed() && !myId() && PATHRE.test(LAUNCHED ? PAGE : location.pathname)) {
-    var force = function () { getCopy('You need a new copy', 'This ' + NAME + ' copy has no ID, so it can’t be used any more. Get a fresh one: it opens in Safari and adds ' + NAME + ' to your Home Screen with its own ID.'); };
-    if (document.body) force(); else document.addEventListener('DOMContentLoaded', force);
-  }
+  window.HerbCopies = { login: login, loginName: loginName, noId: noId, id: myId, remember: remember, install: install, migrate: migrate, guard: guard, stop: stop, standalone: standalone, framed: framed, api: api };
+  // No ID in the link = no sign-in (the sign-in screens check noId()). There is no "get a new copy" nag any more: have an ID and you can sign in, don't and you can't.
   // A reserved server (named as `primary` in tunnels.json; none right now) stays in Herb's server list but does not serve Messages or the App Store as apps:
   // opened straight from it (installed or in a tab), they send people to the stable launcher, which uses the other servers. Windows inside Herb are unaffected.
   if (!LAUNCHED && !framed() && /\.trycloudflare\.com$/.test(location.hostname) && PATHRE.test(location.pathname)) {
