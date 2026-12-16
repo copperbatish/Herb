@@ -57,6 +57,7 @@
   // hand a list of apps [{n, u, i}] to the profile page in Safari, which builds one setup file for all of them
   // Messages and the App Store icons need a copy ID in their link, or they can't sign in. Mint a fresh one for each (from the open link) and put it in the address.
   function withCopyId(base, u) {
+    base = base || location.origin;
     var full = /^https?:/.test(u) ? u : base + u, m = /\/apps\/(coppermessage|homestore)(\.html)?(\?|$)/.exec(full);
     if (!m || /[?&]c=/.test(full)) return Promise.resolve(full);
     var app = m[1] === 'homestore' ? 'store' : 'messages';
@@ -67,44 +68,55 @@
   }
   function installProfile(list) {
     return hostBase().then(function (base) {
+      base = base || location.origin;
       return Promise.all(list.map(function (a) { return withCopyId(base, a.u).then(function (u) { return { n: a.n, u: u, i: a.i || '' }; }); })).then(function (items) { return [base, items]; });
     }).then(function (bi) {
-      var base = bi[0], json = JSON.stringify(bi[1]);
+      var base = bi[0] || location.origin, json = JSON.stringify(bi[1]);
       var b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       var u = base + '/apps/profile.html#a=' + b64;
-      if (iosApp()) { toSafari(u); return; }
-      try { var w = window.open(u, '_blank'); if (w) return; } catch (e) {} location.href = u;
+      if (iosApp()) { toSafari(u); return { url: u, handedOff: true, ios: true }; }
+      try { var w = window.open(u, '_blank'); if (w) return { url: u, handedOff: true, ios: false }; } catch (e) {}
+      return { url: u, handedOff: false, ios: false };
     });
   }
   function open(o) {
-    o = o || {}; var name = String(o.name || 'App').slice(0, 40), icon = null;
-    var base = null, ready = false; hostBase().then(function (b) { base = b; ready = true; var g = q('.go'); if (g) { g.disabled = false; g.style.opacity = ''; } });
+    o = o || {}; var name = String(o.name || 'App').slice(0, 40), icon = null, base = null;
     var css = document.getElementById('herb-sc-css');
     if (!css) { css = el('style'); css.id = 'herb-sc-css'; css.textContent =
-      '.hsc-back{position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;font:14px/1.45 system-ui,-apple-system,sans-serif}' +
-      '.hsc{width:min(400px,100%);background:var(--surface,#0e1412);color:var(--text,#e9f1ec);border:1px solid var(--border,rgba(255,255,255,.1));border-radius:20px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.55)}' +
+      '.hsc-back{position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));font:14px/1.45 system-ui,-apple-system,sans-serif}' +
+      '.hsc{width:min(400px,100%);max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--surface,#0e1412);color:var(--text,#e9f1ec);border:1px solid var(--border,rgba(255,255,255,.1));border-radius:20px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.55);box-sizing:border-box}' +
       '.hsc h3{margin:0 0 4px;font-size:18px}.hsc .sub{color:var(--muted,#8a9a91);font-size:13px;margin:0 0 16px}' +
       '.hsc .row{display:flex;gap:16px;align-items:center;margin-bottom:16px}.hsc .ic{width:84px;height:84px;border-radius:20px;flex:none;object-fit:cover;background:#111;box-shadow:0 8px 24px rgba(0,0,0,.4)}' +
-      '.hsc .col{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}.hsc input[type=text]{height:38px;border-radius:10px;border:1px solid var(--border,rgba(255,255,255,.12));background:rgba(255,255,255,.04);color:inherit;padding:0 12px;font:inherit;width:100%;box-sizing:border-box}' +
-      '.hsc button{font:inherit;cursor:pointer;border-radius:10px;padding:9px 14px;border:1px solid var(--border,rgba(255,255,255,.12));background:rgba(255,255,255,.05);color:inherit}' +
+      '.hsc .col{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}.hsc input[type=text]{height:42px;border-radius:10px;border:1px solid var(--border,rgba(255,255,255,.12));background:rgba(255,255,255,.04);color:inherit;padding:0 12px;font:inherit;width:100%;box-sizing:border-box}' +
+      '.hsc button{font:inherit;cursor:pointer;border-radius:10px;min-height:40px;padding:9px 14px;border:1px solid var(--border,rgba(255,255,255,.12));background:rgba(255,255,255,.05);color:inherit}' +
+      '.hsc button:disabled{opacity:.55;cursor:default}' +
       '.hsc .go{background:rgb(var(--accent-rgb,52,211,153));color:#03110a;border:0;font-weight:700}.hsc .btns{display:flex;gap:8px;justify-content:flex-end}.hsc .note{font-size:12px;color:var(--muted,#8a9a91);margin:0 0 14px}' +
-      '.hsc .err{color:#f87171;font-size:12.5px;min-height:0}.hsc .hsc-steps{margin:0;padding-left:20px;line-height:1.7}.hsc .hsc-steps .k{display:inline-block;min-width:18px;text-align:center;border:1px solid var(--border,rgba(255,255,255,.2));border-radius:5px;font-size:11px;line-height:16px}.hsc a{color:rgb(var(--accent-rgb,52,211,153))}';
+      '.hsc .err{color:#f87171;font-size:12.5px;min-height:0;margin-bottom:8px}.hsc .hsc-steps{margin:0;padding-left:20px;line-height:1.7}.hsc .hsc-steps .k{display:inline-block;min-width:18px;text-align:center;border:1px solid var(--border,rgba(255,255,255,.2));border-radius:5px;font-size:11px;line-height:16px}.hsc a{color:rgb(var(--accent-rgb,52,211,153))}' +
+      '.hsc .fbk{width:100%;min-height:40px;margin-top:10px;background:none;border:0;color:var(--muted,#8a9a91);font-size:12.5px;padding:10px 12px;text-decoration:underline}.hsc .fbk:not([hidden]){display:block}';
       document.head.appendChild(css); }
     var back = el('div'); back.className = 'hsc-back';
     back.innerHTML = '<div class="hsc" role="dialog" aria-label="Add to Home Screen"><h3>Add to Home Screen</h3><p class="sub">' + (o.sub || ('Make ' + (o.kind === 'game' ? 'this game' : 'this site') + ' its own app' + (o.kind === 'game' ? '.' : ' that opens through Herb\u2019s proxy.'))) + '</p>' +
-      '<div class="row"><img class="ic" alt=""><div class="col"><input type="text" class="nm" maxlength="40" placeholder="App name"><button class="pick">Choose photo…</button><input type="file" accept="image/*" hidden></div></div>' +
-      '<p class="note hsc-note"></p><div class="err"></div><div class="btns"><button class="cancel">Cancel</button><button class="alt" hidden>Open page</button><button class="go">Create app</button></div><button class="fbk" hidden style="display:block;width:100%;margin-top:10px;background:none;border:0;color:var(--muted,#8a9a91);font-size:12.5px;text-decoration:underline">Or add it the old way: Add to Home Screen in Safari</button></div>';
+      '<div class="row"><img class="ic" alt=""><div class="col"><input type="text" class="nm" maxlength="40" placeholder="App name"><button type="button" class="pick">Choose photo…</button><input type="file" accept="image/*" hidden></div></div>' +
+      '<p class="note hsc-note"></p><div class="err"></div><div class="btns"><button type="button" class="cancel">Cancel</button><button type="button" class="alt" hidden>Open page</button><button type="button" class="go">Create app</button></div><button type="button" class="fbk" hidden>Or add it the old way: Add to Home Screen in Safari</button></div>';
     document.body.appendChild(back);
     var q = function (s) { return back.querySelector(s); }, img = q('.ic'), nm = q('.nm'), file = q('input[type=file]');
+    hostBase().then(function (b) { base = b || location.origin; var g = q('.go'); if (g && g.textContent !== 'Preparing…') { g.disabled = false; g.style.opacity = ''; } });
     nm.value = name; function setIcon(d) { icon = d; img.src = d; }
     setIcon(letterIcon(name));
-    if (o.icon) squareIcon(o.icon).then(setIcon, function () {   // CDN copy missing or blocked: try Herb's own copy of the same file
-      var m = /^https:\/\/[^/]*jsdelivr\.net\/gh\/[^/]+\/[^/@]+@[^/]+(\/.*)$/.exec(o.icon); if (m) squareIcon(m[1]).then(setIcon, function () {});
-    });
+    function loadIcon(src) {
+      if (!src) return;
+      squareIcon(src).then(function (d) { if (!q('.hsc').dataset.photo && back.isConnected) setIcon(d); }, function () {   // CDN copy missing or blocked: try Herb's own copy of the same file
+        var m = /^https:\/\/[^/]*jsdelivr\.net\/gh\/[^/]+\/[^/@]+@[^/]+(\/.*)$/.exec(src);
+        if (m) squareIcon(m[1]).then(function (d) { if (!q('.hsc').dataset.photo && back.isConnected) setIcon(d); }, function () {});
+      });
+    }
+    loadIcon(o.icon);
     nm.oninput = function () { if (!o.icon && !q('.hsc').dataset.photo) setIcon(letterIcon(nm.value)); };
     q('.pick').onclick = function () { file.click(); };
     file.onchange = function () { var f = file.files[0]; if (!f) return; var u = URL.createObjectURL(f); squareIcon(u).then(function (d) { q('.hsc').dataset.photo = '1'; setIcon(d); }, function () { q('.err').textContent = 'That photo couldn’t be read.'; }).then(function () { URL.revokeObjectURL(u); }); };
-    function close() { back.remove(); }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    function close() { document.removeEventListener('keydown', onKey); back.remove(); }
+    document.addEventListener('keydown', onKey);
     q('.cancel').onclick = close; back.addEventListener('pointerdown', function (e) { if (e.target === back) close(); });
     // Add to Home Screen only exists in Safari's own Share menu (a website's share sheet doesn't have it), so the app opens in the browser first
     q('.hsc-note').innerHTML = '<ol class="hsc-steps"><li>Tap <b>Open in Safari</b> below.</li><li>In Safari, tap <b>Share</b> <span class="k">\u2191</span>.</li><li>Tap <b>More</b> <span class="k">\u2026</span> if you don\u2019t see the next step.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>';
@@ -118,8 +130,8 @@
         return;
       }
       try { w = window.open('', '_blank'); } catch (e) {}   // open now, while the click still counts (popup blockers)
-      hostBase().then(function (base) {
-        var u = base + appPath(o, n);
+      hostBase().then(function (b) {
+        var u = (b || location.origin) + appPath(o, n);
         if (w) { w.location.href = u; close(); }
         else { q('.err').innerHTML = 'Your browser blocked the new tab. <a target="_blank" rel="noopener">Open it here</a>.'; q('.err a').href = u; }
       });
@@ -131,10 +143,39 @@
       var oldGo = q('.go').onclick, oldNote = q('.hsc-note').innerHTML, fb = q('.fbk');
       q('.hsc-note').innerHTML = '<ol class="hsc-steps"><li>Tap <b>Install</b>, then <b>Download</b> and <b>Allow</b> in Safari.</li><li>Open <b>Settings</b> › <b>Profile Downloaded</b> › <b>Install</b>.</li></ol>';
       q('.go').textContent = 'Install';
-      q('.go').onclick = function () { var n = nm.value.trim() || name; smallIcon(icon).then(function (i) { installProfile([{ n: n, u: appUrl(o, n), i: i }]); close(); }); };
-      fb.hidden = false; fb.onclick = function () { q('.hsc-note').innerHTML = oldNote; q('.go').textContent = 'Open in Safari'; q('.go').onclick = oldGo; fb.hidden = true; };
+      q('.go').onclick = function () {
+        var n = nm.value.trim() || name, goBtn = q('.go'), errEl = q('.err');
+        goBtn.disabled = true; goBtn.textContent = 'Preparing…'; errEl.textContent = '';
+        smallIcon(icon).then(function (i) { return installProfile([{ n: n, u: appUrl(o, n), i: i }]); })
+          .then(function (res) {
+            if (!back.isConnected) return;
+            if (res && res.handedOff === false && res.url) {
+              goBtn.disabled = false; goBtn.textContent = 'Install';
+              errEl.innerHTML = 'Pop-up blocked. <a target="_blank" rel="noopener">Open install page</a>';
+              errEl.querySelector('a').href = res.url;
+              return;
+            }
+            if (res && res.ios && res.url) {
+              setTimeout(function () {
+                if (!back.isConnected) return;
+                if (document.hidden) { close(); return; }
+                goBtn.disabled = false; goBtn.textContent = 'Install';
+                errEl.innerHTML = 'Didn\u2019t switch to Safari? <a target="_blank" rel="noopener">Open install page</a>';
+                errEl.querySelector('a').href = res.url;
+              }, 900);
+              return;
+            }
+            close();
+          }, function () {
+            if (!back.isConnected) return;
+            goBtn.disabled = false; goBtn.textContent = 'Install';
+            errEl.textContent = 'Couldn\u2019t build the setup file. Try again or use Safari below.';
+          });
+      };
+      fb.hidden = false; fb.onclick = function () { q('.hsc-note').innerHTML = oldNote; q('.go').textContent = 'Open in Safari'; q('.go').onclick = oldGo; fb.hidden = true; q('.err').textContent = ''; };
     }
     setTimeout(function () { try { nm.focus(); nm.select(); } catch (e) {} }, 30);
+    return { close: close, setIcon: loadIcon };
   }
   window.HerbShortcut = { open: open, squareIcon: squareIcon, appUrl: appUrl, smallIcon: smallIcon, installProfile: installProfile };
 })();

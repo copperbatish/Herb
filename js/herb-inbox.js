@@ -16,10 +16,10 @@
   // a plain banner across the top, until it's dismissed
   function banner(text, from) {
     var d = document.createElement('div');
-    d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:2147483000;display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:14px;background:#0a84ff;color:#fff;font:600 15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45);max-width:560px;margin:0 auto';
+    d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));z-index:2147483000;display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:14px;background:rgba(10,132,255,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff;font:600 15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45);max-width:560px;margin:0 auto';
     var t = document.createElement('div'); t.style.flex = '1'; t.textContent = text;
     var f = document.createElement('div'); f.style.cssText = 'font-weight:500;font-size:12px;opacity:.8;margin-top:4px'; f.textContent = 'Message from ' + (from || 'an admin'); t.appendChild(f);
-    var x = document.createElement('button'); x.textContent = '✕'; x.setAttribute('aria-label', 'Dismiss'); x.style.cssText = 'border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:50%;width:28px;height:28px;font-size:14px;cursor:pointer;flex:none';
+    var x = document.createElement('button'); x.textContent = '✕'; x.setAttribute('aria-label', 'Dismiss'); x.style.cssText = 'border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:50%;min-width:40px;min-height:40px;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;flex:none';
     x.onclick = function () { d.remove(); }; d.appendChild(t); d.appendChild(x); document.body.appendChild(d);
   }
   function kick() { var S = window.HerbSettings; location.replace((S && S.get('panicUrl')) || 'https://classroom.google.com'); }   // where the person's own panic key goes

@@ -53,18 +53,51 @@
   }
 
   // ---------- the stop sign ----------
-  var CSS = '#cmgate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:#000;color:#fff;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}' +
-    '#cmgate .b{width:min(380px,100%);text-align:center}#cmgate h1{font-size:24px;margin:0 0 8px}#cmgate p{color:#a1a1a8;margin:0 0 18px}#cmgate .big{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;margin:6px 0 18px}' +
-    '#cmgate input{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1px solid #3a3a3c;background:#1c1c1e;color:#fff;font:inherit;text-align:center;margin-bottom:10px}' +
-    '#cmgate button{width:100%;padding:13px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-weight:600;font-size:16px;font-family:inherit;margin-top:6px}#cmgate button.alt{background:#2c2c2e}#cmgate .e{color:#ff6961;min-height:18px;font-size:14px;margin-bottom:6px}' +
+  var CSS = '#cmgate{position:fixed;top:var(--cm-vt,0px);left:0;right:0;height:var(--cm-vh,100dvh);z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;padding:calc(24px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));background:#000;color:#fff;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}' +
+    '#cmgate .b{width:min(380px,100%);margin:auto;text-align:center;flex-shrink:0}#cmgate h1{font-size:24px;margin:0 0 8px}#cmgate p{color:#a1a1a8;margin:0 0 18px}#cmgate .big{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;margin:6px 0 18px}' +
+    '#cmgate input{width:100%;min-height:44px;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1px solid #3a3a3c;background:#1c1c1e;color:#fff;font:inherit;text-align:center;margin-bottom:10px}' +
+    '#cmgate button{width:100%;min-height:44px;padding:13px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-weight:600;font-size:16px;font-family:inherit;margin-top:6px;cursor:pointer}#cmgate button:disabled{opacity:.55;cursor:default}#cmgate button.alt{background:#2c2c2e}#cmgate .e{color:#ff6961;min-height:18px;font-size:14px;margin-bottom:6px}' +
     '#cmgate .id{display:inline-block;margin-top:6px;font:13px ui-monospace,Menlo,monospace;color:#8e8e93}';
+  var vvCleanup = null;
+  function bindVV(g) {
+    if (vvCleanup) vvCleanup();
+    var VV = window.visualViewport;
+    function sync() {
+      var vh = VV ? VV.height : window.innerHeight;
+      var vt = VV ? Math.max(0, VV.offsetTop) : 0;
+      g.style.setProperty('--cm-vh', vh + 'px');
+      g.style.setProperty('--cm-vt', vt + 'px');
+      document.documentElement.style.setProperty('--cm-vh', vh + 'px');
+      document.documentElement.style.setProperty('--cm-vt', vt + 'px');
+    }
+    function onFocus(e) {
+      var t = e.target;
+      if (!t || !g.contains(t) || !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName)) return;
+      setTimeout(function () {
+        sync();
+        if (t.scrollIntoView) try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) { t.scrollIntoView(); }
+      }, 60);
+    }
+    sync();
+    if (VV) { VV.addEventListener('resize', sync); VV.addEventListener('scroll', sync); }
+    window.addEventListener('resize', sync);
+    g.addEventListener('focusin', onFocus);
+    vvCleanup = function () {
+      if (VV) { VV.removeEventListener('resize', sync); VV.removeEventListener('scroll', sync); }
+      window.removeEventListener('resize', sync);
+      g.removeEventListener('focusin', onFocus);
+      document.documentElement.style.removeProperty('--cm-vh');
+      document.documentElement.style.removeProperty('--cm-vt');
+      vvCleanup = null;
+    };
+  }
   function sheet(html, force) {
     if (moved && !force) return document.createElement('div');   // someone else's screen is up; draw into a throwaway box
     var g = document.getElementById('cmgate');
     if (!g) { var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); g = document.createElement('div'); g.id = 'cmgate'; (document.body || document.documentElement).appendChild(g); }
-    g.innerHTML = '<div class="b">' + html + '</div>'; return g;
+    g.innerHTML = '<div class="b">' + html + '</div>'; bindVV(g); return g;
   }
-  function clear() { if (moved) return; var g = document.getElementById('cmgate'); if (g) g.remove(); }
+  function clear() { if (moved) return; if (vvCleanup) vvCleanup(); var g = document.getElementById('cmgate'); if (g) g.remove(); }
   function toast(t) { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:2147483001;background:#ff9f0a;color:#000;padding:12px 14px;border-radius:12px;font:600 14px -apple-system,sans-serif;text-align:center'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 9000); }
 
   // ---------- 3. no valid copy: old copies, dead links, anyone without an ID. One button, into Safari, for a brand new copy. ----------
@@ -91,27 +124,29 @@
     var $q = function (x) { return g.querySelector(x); };
     $q('#cmas').onclick = function () { mode = mode === 'in' ? 'up' : 'in'; $q('#cmap2').style.display = mode === 'up' ? '' : 'none'; $q('#cmag').textContent = mode === 'up' ? 'Create account' : 'Sign in'; $q('#cmas').textContent = mode === 'up' ? 'I have an account' : 'Create an account'; $q('#cmae').textContent = ''; };
     function go() {
+      var btn = $q('#cmag'); if (!btn || btn.disabled) return;
       var u = $q('#cmau').value, p = $q('#cmap').value; if (mode === 'up' && p !== $q('#cmap2').value) { $q('#cmae').textContent = 'Passwords do not match.'; return; }
-      $q('#cmag').disabled = true; $q('#cmae').textContent = '';
-      (mode === 'up' ? A.signUp(u, p) : A.signIn(u, p)).catch(function (er) { $q('#cmae').textContent = er.message; $q('#cmag').disabled = false; });   // success: the page's own sign-in listener takes the wall down
+      btn.disabled = true; $q('#cmae').textContent = '';
+      (mode === 'up' ? A.signUp(u, p) : A.signIn(u, p)).catch(function (er) { $q('#cmae').textContent = er.message; btn.disabled = false; });   // success: the page's own sign-in listener takes the wall down
     }
-    $q('#cmag').onclick = go; g.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
-    if (back) { var bb = document.createElement('button'); bb.className = 'alt'; bb.style.cssText = 'margin-top:18px;font-size:14px;padding:9px'; bb.textContent = 'Use a username instead'; bb.onclick = back; g.querySelector('.b').appendChild(bb); }
+    $q('#cmag').onclick = go; g.onkeydown = function (e) { if (e.key === 'Enter' && !$q('#cmag').disabled) go(); };
+    if (back) { var bb = document.createElement('button'); bb.className = 'alt'; bb.style.cssText = 'margin-top:18px;font-size:14px;min-height:44px;padding:11px 14px'; bb.textContent = 'Use a username instead'; bb.onclick = back; g.querySelector('.b').appendChild(bb); }
     if (noId()) { g.querySelector('#cmae').textContent = 'No copy ID found on this copy. If your account already has one you can still sign in. (' + diag() + ')'; }
   }
 
   // ---------- the App Store: no password, just a username (an account is optional, through a little button at the bottom) ----------
   function loginName(A, done) {   // A = HerbAuth (or null): the optional "I have an account" button; done(token, name) when a username is in
-    var g = sheet('<h1>Choose a username</h1><p>No password, no email. Just pick a name.</p><input id="cmnu" placeholder="Username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20"><div class="e" id="cmne"></div><button id="cmng">Continue</button>' + (A ? '<button class="alt" id="cmhl" style="margin-top:22px;font-size:14px;padding:9px">I have a Herb, CopperChat or Mineplacer account</button>' : ''));
+    var g = sheet('<h1>Choose a username</h1><p>No password, no email. Just pick a name.</p><input id="cmnu" placeholder="Username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20"><div class="e" id="cmne"></div><button id="cmng">Continue</button>' + (A ? '<button class="alt" id="cmhl" style="margin-top:22px;font-size:14px;min-height:44px;padding:11px 14px">I have a Herb, CopperChat or Mineplacer account</button>' : ''));
     var $q = function (x) { return g.querySelector(x); };
     function go() {
-      var u = $q('#cmnu').value; $q('#cmng').disabled = true; $q('#cmne').textContent = '';
+      var btn = $q('#cmng'); if (!btn || btn.disabled) return;
+      var u = $q('#cmnu').value; btn.disabled = true; $q('#cmne').textContent = '';
       api('store/login', { body: { username: u, token: ls('as.stoken') || '' } }).then(function (r) {
         if (r.status === 200 && r.token) { ls('as.stoken', r.token); ls('as.sname', r.name); done(r.token, r.name); }
-        else { $q('#cmne').textContent = r.error || (r.status === 0 ? 'Can’t reach the server. Try again.' : 'Couldn’t sign you in.'); $q('#cmng').disabled = false; }
-      });
+        else { $q('#cmne').textContent = r.error || (r.status === 0 ? 'Can’t reach the server. Try again.' : 'Couldn’t sign you in.'); btn.disabled = false; }
+      }).catch(function () { $q('#cmne').textContent = 'Can’t reach the server. Try again.'; btn.disabled = false; });
     }
-    $q('#cmng').onclick = go; g.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+    $q('#cmng').onclick = go; g.onkeydown = function (e) { if (e.key === 'Enter' && !$q('#cmng').disabled) go(); };
     if (A) $q('#cmhl').onclick = function () { login(A, function () { loginName(A, done); }); };
     if (noId()) { $q('#cmne').textContent = 'No copy ID found on this copy. If your username already has one you can still continue. (' + diag() + ')'; }
   }
@@ -119,43 +154,79 @@
   // ---------- 1. the install page ----------
   function install() {
     if (!window.__installOnly) return;
-    var shown = false;
-    function put(text, bad) {
-      var n = 0, t = setInterval(function () {
-        var c = document.querySelector('#io .c'); if (!c && ++n < 60) return; clearInterval(t); if (!c) return;
+    if (!document.getElementById('cm-inst-style')) {
+      var st = document.createElement('style'); st.id = 'cm-inst-style';
+      st.textContent = 'html.cm-checking #io ol,html.cm-checking #io .s,html.cm-checking #io .o:not(#cmid){display:none!important}';
+      (document.head || document.documentElement).appendChild(st);
+    }
+    var putTimer = 0, putDom = null;
+    function put(text, bad, onReady) {
+      clearInterval(putTimer);
+      if (putDom) { document.removeEventListener('DOMContentLoaded', putDom); putDom = null; }
+      function apply() {
+        var c = document.querySelector('#io .c'); if (!c) return false;
         var p = document.getElementById('cmid'); if (!p) { p = document.createElement('p'); p.id = 'cmid'; p.className = 'o'; c.insertBefore(p, c.querySelector('.cb')); }
         p.style.color = bad ? '#ff6961' : ''; p.innerHTML = text;
-      }, 100);
+        if (onReady) onReady(p);
+        return true;
+      }
+      if (apply()) return;
+      putDom = function () { if (apply()) { clearInterval(putTimer); document.removeEventListener('DOMContentLoaded', putDom); putDom = null; } };
+      document.addEventListener('DOMContentLoaded', putDom);
+      var n = 0; putTimer = setInterval(function () { if (apply() || ++n >= 80) { clearInterval(putTimer); if (putDom) { document.removeEventListener('DOMContentLoaded', putDom); putDom = null; } } }, 100);
     }
     // The key is checked HERE, before anyone is shown how to add it to the Home Screen. A link with no usable key gets no install steps at all.
-    function hideSteps() { var n = 0, t = setInterval(function () { var c = document.querySelector('#io .c'); if (!c && ++n < 80) return; clearInterval(t); if (!c) return; [].forEach.call(c.querySelectorAll('ol,.s,.o:not(#cmid)'), function (x) { x.style.display = 'none'; }); }, 100); }
-    var start = urlId() ? Promise.resolve(urlId()) : api('migrate').then(function (r) { if (r.status === 0) throw new Error('Can’t reach the server to check this link. Try again in a minute.'); return r.id || ''; });   // a plain, ID-less link is given a fresh key straight away (from the open link)
-    start.then(function (id) {
-      if (!id) throw new Error('This link has no copy ID, so it can’t be added. Use the link you were given.');
-      return api('info?id=' + id).then(function (r) {
-        if (r.status === 0) throw new Error('Can’t reach the server to check this link. Try again in a minute.');
-        if (r.state === 'banned') throw new Error('This link has been banned.');
-        if (r.state === 'free') return id;
-        if (r.state === 'claimed' || r.state === 'open') return api('fork', { body: { id: id } }).then(function (f) { if (f.status === 429) throw new Error('Too many new copies from this connection. Try again in an hour.'); if (!f.id) throw new Error('That link can’t make new copies.'); return f.id; });
-        throw new Error('That link is no longer valid. Ask for a new one.');
-      }).then(function (final) {
-        if (!final) return;
-        if (urlId() !== final) { try { var q2 = new URLSearchParams(location.search); q2.set('c', final); ls(KEY, final); location.replace(location.pathname + '?' + q2 + location.hash); return; } catch (e) {} }   // reload with the key in the address: Add to Home Screen then captures it from the start
-        remember(final);
-        put('Your copy ID: <b style="font-family:ui-monospace,Menlo,monospace">' + esc(final) + '</b><br>Pick how to install it:' +
-          '<div style="margin-top:12px"><button id="cmst" style="width:100%;padding:13px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-weight:600;font-size:16px">Stable launcher</button>' +
-          '<div style="font-size:12px;margin:6px 0 12px;color:#8e8e93">Keeps your sign-in and data when the server address changes.</div>' +
-          '<div style="font-size:13px;color:#8e8e93">Or install it <b>directly</b> (less safe: it breaks whenever the server address changes): just follow the steps above.</div></div>');
-        var sb = null, n = 0; var w = setInterval(function () { sb = document.getElementById('cmst'); if (sb || ++n > 30) { clearInterval(w); if (sb) sb.onclick = function () { var nn = new URLSearchParams(location.search).get('n'); location.href = LAUNCH_URL + '?c=' + encodeURIComponent(final) + (nn ? '&n=' + encodeURIComponent(nn) : ''); }; } }, 100);
+    function setChecking(on) {
+      document.documentElement.classList.toggle('cm-checking', !!on);
+      var c = document.querySelector('#io .c');
+      if (c) [].forEach.call(c.querySelectorAll('ol,.s,.o:not(#cmid)'), function (x) { x.style.display = on ? 'none' : ''; });
+    }
+    function netErr(msg) { var err = new Error(msg); err.retryable = true; return err; }
+    function isTransient(r) { return !r || r.status === 0 || r.status >= 500; }
+    function runCheck() {
+      setChecking(true);
+      put('Checking this link…', false);
+      var start = urlId() ? Promise.resolve(urlId()) : api('migrate').then(function (r) { if (isTransient(r)) throw netErr('Can’t reach the server to check this link. Try again in a minute.'); return r.id || ''; });   // a plain, ID-less link is given a fresh key straight away (from the open link)
+      start.then(function (id) {
+        if (!id) throw new Error('This link has no copy ID, so it can’t be added. Use the link you were given.');
+        return api('info?id=' + id).then(function (r) {
+          if (isTransient(r)) throw netErr('Can’t reach the server to check this link. Try again in a minute.');
+          if (r.state === 'banned') throw new Error('This link has been banned.');
+          if (r.state === 'free') return id;
+          if (r.state === 'claimed' || r.state === 'open') return api('fork', { body: { id: id } }).then(function (f) { if (isTransient(f)) throw netErr('Can’t reach the server to check this link. Try again in a minute.'); if (f.status === 429) throw new Error('Too many new copies from this connection. Try again in an hour.'); if (!f.id) throw new Error('That link can’t make new copies.'); return f.id; });
+          throw new Error('That link is no longer valid. Ask for a new one.');
+        }).then(function (final) {
+          if (!final) return;
+          if (urlId() !== final) { try { var q2 = new URLSearchParams(location.search); q2.set('c', final); ls(KEY, final); location.replace(location.pathname + '?' + q2 + location.hash); return; } catch (e) {} }   // reload with the key in the address: Add to Home Screen then captures it from the start
+          remember(final);
+          setChecking(false);
+          put('Your copy ID: <b style="font-family:ui-monospace,Menlo,monospace">' + esc(final) + '</b><br>Pick how to install it:' +
+            '<div style="margin-top:12px"><button id="cmst" style="width:100%;min-height:44px;padding:13px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-weight:600;font-size:16px;cursor:pointer">Stable launcher</button>' +
+            '<div style="font-size:12px;margin:6px 0 12px;color:#8e8e93">Keeps your sign-in and data when the server address changes.</div>' +
+            '<div style="font-size:13px;color:#8e8e93">Or install it <b>directly</b> (less safe: it breaks whenever the server address changes): just follow the steps above.</div></div>', false, function (p) {
+            var sb = p.querySelector('#cmst');
+            if (sb) sb.onclick = function () { var nn = new URLSearchParams(location.search).get('n'); location.href = LAUNCH_URL + '?c=' + encodeURIComponent(final) + (nn ? '&n=' + encodeURIComponent(nn) : ''); };
+          });
+        });
+      }).catch(function (e) {
+        setChecking(true);
+        var msg = esc((e && e.message) || 'Something went wrong.');
+        var retry = e && e.retryable ? '<button id="cm-inst-retry" type="button" style="display:block;width:100%;min-height:44px;margin-top:12px;padding:11px 16px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font:inherit;font-weight:600;font-size:16px;cursor:pointer">Try Again</button>' : '';
+        put(msg + retry, true, function (p) {
+          var rb = p.querySelector('#cm-inst-retry');
+          if (rb) rb.onclick = runCheck;
+        });
       });
-    }).catch(function (e) { hideSteps(); put(esc(e.message || 'Something went wrong.'), true); });
+    }
+    runCheck();
   }
 
   // ---------- 2. the gate ----------
   function guard(o) {   // o: { token(): Promise<string>, profile(): {handle,name}, changeHandle(h): Promise, signOut() }
     if (stopFn) stopFn();
     inst = o; var busy = false, timer = 0, ticker = 0, lastHandle = '';
-    stopFn = function () { clearTimeout(timer); clearInterval(ticker); busy = true; clear(); };   // busy stays true so a late answer can't wake it up
+    function onVis() { if (!document.hidden) run(); }
+    stopFn = function () { clearTimeout(timer); clearInterval(ticker); busy = true; document.removeEventListener('visibilitychange', onVis); clear(); };   // busy stays true so a late answer can't wake it up
     function again(ms) { clearTimeout(timer); timer = setTimeout(run, ms || 60000); }
     function run(extra) {
       if (busy) return; busy = true; clearInterval(ticker);
@@ -176,30 +247,43 @@
         (r.notices || []).forEach(function (n) { toast(n.text); });
         var g;
         if (r.state === 'banned') {
-          g = sheet('<h1>You’re banned</h1><p>Ask the person who gave you your Messages link for the unlock code.</p><input id="cmc" inputmode="numeric" maxlength="6" placeholder="6-digit code"><div class="e" id="cme"></div><button id="cmg">Unlock</button><button class="alt" id="cmo">Sign out</button><span class="id">' + esc(r.id) + '</span>');
-          g.querySelector('#cmg').onclick = function () { o.token().then(function (t) { return api('redeem', { token: t, body: { code: g.querySelector('#cmc').value } }); }).then(function (x) { if (x.ok) run(); else g.querySelector('#cme').textContent = x.error || 'That didn’t work.'; }); };
+          g = sheet('<h1>You’re banned</h1><p>Ask the person who gave you your ' + esc(NAME) + ' link for the unlock code.</p><input id="cmc" inputmode="numeric" maxlength="6" placeholder="6-digit code"><div class="e" id="cme"></div><button id="cmg">Unlock</button><button class="alt" id="cmo">Sign out</button><span class="id">' + esc(r.id) + '</span>');
+          function redeem() {
+            var btn = g.querySelector('#cmg'); if (!btn || btn.disabled) return;
+            btn.disabled = true; g.querySelector('#cme').textContent = '';
+            o.token().then(function (t) { return api('redeem', { token: t, body: { code: g.querySelector('#cmc').value } }); }).then(function (x) {
+              if (x && x.ok) run(); else { g.querySelector('#cme').textContent = (x && x.error) || 'That didn’t work.'; btn.disabled = false; }
+            }).catch(function () { g.querySelector('#cme').textContent = 'Couldn’t check that code. Try again.'; btn.disabled = false; });
+          }
+          g.querySelector('#cmg').onclick = redeem;
+          g.querySelector('#cmc').onkeydown = function (e) { if (e.key === 'Enter') redeem(); };
           g.querySelector('#cmo').onclick = function () { o.signOut(); }; return again(30000);
         }
-        if (r.state === 'kicked') { g = sheet('<h1>This link was switched off</h1><p>You weren’t banned. Ask your link giver for a new link to keep using Messages.</p><button class="alt" id="cmo">Sign out</button><span class="id">' + esc(r.id) + '</span>'); g.querySelector('#cmo').onclick = function () { o.signOut(); }; return again(30000); }
-        if (r.state === 'paused') { sheet('<h1>Messages is paused</h1><p>It’s being looked after. It will come back by itself.</p><span class="id">' + esc(r.id) + '</span>'); return again(15000); }
+        if (r.state === 'kicked') { g = sheet('<h1>This link was switched off</h1><p>You weren’t banned. Ask your link giver for a new link to keep using ' + esc(NAME) + '.</p><button class="alt" id="cmo">Sign out</button><span class="id">' + esc(r.id) + '</span>'); g.querySelector('#cmo').onclick = function () { o.signOut(); }; return again(30000); }
+        if (r.state === 'paused') { sheet('<h1>' + esc(NAME) + ' is paused</h1><p>It’s being looked after. It will come back by itself.</p><span class="id">' + esc(r.id) + '</span>'); return again(15000); }
         if (r.state === 'wait') {
-          var end = Date.now() + (r.secs || 180) * 1000; g = sheet('<h1>Hold on a moment</h1><p>An admin asked you to wait a few minutes before using Messages.</p><div class="big" id="cmt"></div>');
+          var end = Date.now() + (r.secs || 180) * 1000; g = sheet('<h1>Hold on a moment</h1><p>An admin asked you to wait a few minutes before using ' + esc(NAME) + '.</p><div class="big" id="cmt"></div>');
           ticker = setInterval(function () { var s = Math.max(0, Math.ceil((end - Date.now()) / 1000)); var t = g.querySelector('#cmt'); if (t) t.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (!s) { clearInterval(ticker); run(); } }, 500); return;
         }
         if (r.state === 'unknown') { g = sheet('<h1>' + (myId() ? 'This copy’s ID isn’t valid' : 'This copy has no ID') + '</h1><p>Ask whoever gave you ' + esc(NAME) + ' for a new link.</p><p style="font-size:12px;color:#8e8e93">' + esc(diag()) + '</p><button class="alt" id="cmo">Sign out</button>'); g.querySelector('#cmo').onclick = function () { o.signOut(); }; return again(60000); }
         if (r.forceHandle) {
           var cur = (o.profile() || {}).handle || ''; lastHandle = cur;
           g = sheet('<h1>Pick a new @handle</h1><p>An admin asked you to change your handle. Pick one everybody can see.</p><input id="cmh" maxlength="20" placeholder="new handle" autocapitalize="none" autocorrect="off"><div class="e" id="cme"></div><button id="cmg">Change it</button>');
-          g.querySelector('#cmg').onclick = function () {
+          function saveHandle() {
+            var btn = g.querySelector('#cmg'); if (!btn || btn.disabled) return;
             var h = g.querySelector('#cmh').value.trim().toLowerCase(), e = g.querySelector('#cme');
             if (!/^[a-z0-9_]{3,20}$/.test(h)) { e.textContent = 'Handle: 3-20 letters, numbers or _.'; return; } if (h === lastHandle) { e.textContent = 'That’s the same one.'; return; }
-            e.textContent = 'Changing…'; o.changeHandle(h).then(function () { run({ handle: h, handleChanged: true }); }, function (er) { e.textContent = (er && er.message) || 'Couldn’t change it right now.'; });
-          }; return again(60000);
+            btn.disabled = true; e.textContent = 'Changing…';
+            o.changeHandle(h).then(function () { run({ handle: h, handleChanged: true }); }, function (er) { e.textContent = (er && er.message) || 'Couldn’t change it right now.'; btn.disabled = false; });
+          }
+          g.querySelector('#cmg').onclick = saveHandle;
+          g.querySelector('#cmh').onkeydown = function (e) { if (e.key === 'Enter') saveHandle(); };
+          return again(60000);
         }
         clear(); again(60000);
       }).catch(function () { busy = false; again(60000); });
     }
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) run(); });
+    document.addEventListener('visibilitychange', onVis);
     run();
   }
   function stop() { if (stopFn) stopFn(); stopFn = null; inst = null; }

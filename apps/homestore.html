@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>App Store</title>
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="App Store">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="App Store">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="/images/cloud/appstore-180.png"><link rel="icon" href="/images/cloud/appstore-192.png">
 <script>
 // Installed straight from Herb (Add to Home Screen): a name chosen in the GET sheet rides in ?n=, a photo arrives once in #i= and is kept on
@@ -38,64 +39,84 @@ window.HERB_COPY = { app: 'store', key: 'as.copy', page: '/apps/homestore', name
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--as-bg);color:var(--as-t1);font:15px/1.3 -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow:auto;-webkit-overflow-scrolling:touch}
-.wrap{max-width:1100px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 20px calc(90px + env(safe-area-inset-bottom))}
+.wrap{max-width:1100px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));overflow-x:clip}
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.top>div:first-child{min-width:0}
 .date{color:var(--as-t2);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.02em}
 h1{margin:2px 0 0;font-size:34px;font-weight:800;letter-spacing:.01em}
-.me{width:38px;height:38px;border-radius:50%;background:linear-gradient(160deg,#9aa3b5,#6c7486);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
-#q{display:block;width:100%;height:38px;margin:14px 0 4px;border:0;border-radius:11px;background:rgba(118,118,128,.14);color:var(--as-t1);font:inherit;font-size:16px;padding:0 12px 0 34px;outline:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238a8a8e' stroke-width='2.4' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:11px center}
+.me{width:40px;height:40px;min-width:40px;min-height:40px;flex:none;border:0;padding:0;border-radius:50%;background:linear-gradient(160deg,#9aa3b5,#6c7486);color:#fff;display:inline-flex;align-items:center;justify-content:center;font:inherit;font-size:16px;font-weight:700;cursor:pointer;transition:transform .12s,opacity .12s}
+.me:active{transform:scale(.94);opacity:.85}
+.srchw{position:relative;margin:14px 0 4px}
+.srchw[hidden],#q[hidden],#qclr[hidden]{display:none}
+#q{display:block;width:100%;height:42px;margin:0;border:0;border-radius:12px;background:rgba(118,118,128,.14);color:var(--as-t1);font:inherit;font-size:16px;padding:0 44px 0 36px;outline:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238a8a8e' stroke-width='2.4' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:12px center}
+#q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+#q:focus{box-shadow:0 0 0 2px rgba(10,122,255,.35)}
+#qclr{position:absolute;right:2px;top:50%;transform:translateY(-50%);min-width:40px;min-height:40px;border:0;background:none;color:var(--as-t2);font:inherit;font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:10px}
+#qclr:active{opacity:.6}
 /* featured cards */
-.feat{display:grid;grid-auto-flow:column;grid-auto-columns:min(86%,520px);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin:16px -20px 0;padding:4px 20px 18px;scrollbar-width:none}.feat::-webkit-scrollbar{display:none}
-.fc{scroll-snap-align:start;position:relative;height:340px;border-radius:20px;overflow:hidden;color:#fff;box-shadow:var(--as-sh);display:flex;flex-direction:column;justify-content:space-between;padding:20px;cursor:pointer}
-.fc .ey{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.85}.fc h3{margin:4px 0 0;font-size:28px;line-height:1.08;font-weight:800;max-width:90%}
-.fc .art{position:absolute;right:-30px;bottom:40px;font-size:170px;line-height:1;opacity:.95;transform:rotate(-8deg);pointer-events:none}
-.fc .foot{position:relative;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.16);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);margin:0 -20px -20px;padding:12px 20px}
-.fc .foot .ic{width:44px;height:44px;border-radius:11px}.fc .foot b{display:block;font-size:15px}.fc .foot span{font-size:12.5px;opacity:.85}.fc .foot .get{background:rgba(255,255,255,.9);color:#0a7aff}.fc .foot .app span{color:rgba(255,255,255,.85)}
+.feat{display:grid;grid-auto-flow:column;grid-auto-columns:min(86%,520px);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin:16px -20px 0;padding:4px 20px 18px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.feat::-webkit-scrollbar{display:none}
+.fc{scroll-snap-align:start;position:relative;height:340px;border-radius:20px;overflow:hidden;color:#fff;box-shadow:var(--as-sh);display:flex;flex-direction:column;justify-content:space-between;padding:20px;cursor:pointer;transition:transform .18s ease}
+.fc::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.18) 0%,transparent 42%,rgba(0,0,0,.28) 100%);pointer-events:none}
+.fc>*{position:relative;z-index:1}
+.fc:active{transform:scale(.985)}
+.fc .ey{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.9}.fc h3{margin:4px 0 0;font-size:28px;line-height:1.08;font-weight:800;max-width:90%;text-shadow:0 1px 10px rgba(0,0,0,.22)}
+.fc .art{position:absolute;right:-24px;bottom:44px;font-size:170px;line-height:1;opacity:.92;transform:rotate(-8deg);pointer-events:none;z-index:0}
+.fc .foot{position:relative;z-index:1;display:flex;align-items:center;gap:10px;background:rgba(20,20,24,.28);backdrop-filter:saturate(1.6) blur(16px);-webkit-backdrop-filter:saturate(1.6) blur(16px);margin:0 -20px -20px;padding:12px 20px}
+.fc .foot .ic{width:44px;height:44px;border-radius:11px}.fc .foot b{display:block;font-size:15px}.fc .foot span{font-size:12.5px;opacity:.88}.fc .foot .get{background:rgba(255,255,255,.94);color:#0a7aff}.fc .foot .app span{color:rgba(255,255,255,.88)}
 /* shelves */
 .shelf{margin-top:20px;border-top:1px solid var(--as-line);padding-top:16px}
-.sh{display:flex;align-items:baseline;justify-content:space-between}.sh h2{margin:0;font-size:22px;font-weight:800}.sh button{border:0;background:none;color:var(--as-blue);font:inherit;font-size:16px;cursor:pointer}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:10px}.sh h2{margin:0;font-size:22px;font-weight:800}.sh button{border:0;background:none;color:var(--as-blue);font:inherit;font-size:16px;font-weight:500;cursor:pointer;min-height:40px;min-width:44px;padding:0 4px;display:inline-flex;align-items:center;justify-content:flex-end}
+.sh button[hidden]{display:none}
 .sh p{grid-column:1/-1;margin:2px 0 0;color:var(--as-t2);font-size:14px}
-.list{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,auto);grid-auto-columns:min(86%,330px);gap:0 22px;overflow-x:auto;scroll-snap-type:x mandatory;margin:6px -20px 0;padding:0 20px;scrollbar-width:none}.list::-webkit-scrollbar{display:none}
-.list.all{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));overflow:visible}
-.app{scroll-snap-align:start;display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--as-line);min-width:0}
+.list{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,auto);grid-auto-columns:min(86%,330px);gap:0 22px;overflow-x:auto;scroll-snap-type:x mandatory;margin:6px -20px 0;padding:0 20px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.list::-webkit-scrollbar{display:none}
+.list.all{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));overflow:visible;margin:6px 0 0;padding:0}
+.app{scroll-snap-align:start;display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--as-line);min-width:0;transition:opacity .12s}
 .ic{width:62px;height:62px;border-radius:14px;flex:none;background:var(--as-card);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:24px;color:var(--as-blue);overflow:hidden;box-shadow:inset 0 0 0 .5px var(--as-line)}
 .ic img{width:100%;height:100%;object-fit:cover}
 .app .tx{flex:1;min-width:0}.app b{display:block;font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .app span{display:block;color:var(--as-t2);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
-.get{flex:none;border:0;border-radius:99px;min-width:72px;padding:6px 16px;font:inherit;font-weight:700;font-size:14px;background:var(--as-pill);color:var(--as-blue);cursor:pointer}
-.get:active{opacity:.6}
+.get{flex:none;border:0;border-radius:99px;min-width:72px;min-height:40px;padding:8px 18px;font:inherit;font-weight:700;font-size:14px;background:var(--as-pill);color:var(--as-blue);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:transform .12s,opacity .12s}
+.get:active{transform:scale(.95);opacity:.65}
 .how{margin-top:26px;padding:16px 18px;border-radius:16px;background:var(--as-card);color:var(--as-t2);font-size:13.5px;line-height:1.55}
 .how b{color:var(--as-t1)}.how ol{margin:6px 0 0;padding-left:20px}
 .empty{color:var(--as-t2);padding:30px 0;text-align:center}
 /* Herb's own theme (herb.css) must not repaint this page */
 html body{background:var(--as-bg)!important;color:var(--as-t1)!important}
 h1,h2,.app b,.sh h2{color:var(--as-t1)!important}.fc h3,.fc .foot b{color:#fff!important}
-#q[hidden]{display:none}
 /* tab bar */
-.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:6px;padding:6px 10px calc(6px + env(safe-area-inset-bottom));background:var(--as-tabbg)!important;backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);border-top:.5px solid var(--as-line);z-index:5}
-.tabs button{flex:0 1 120px;border:0;background:none;color:var(--as-t2);font:inherit;font-size:10.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:4px 0}.tabs button.on{color:var(--as-blue)}.tabs svg{width:26px;height:26px}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:6px;padding:4px calc(10px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));background:var(--as-tabbg)!important;backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);border-top:.5px solid var(--as-line);z-index:5}
+.tabs button{flex:0 1 120px;min-height:44px;border:0;background:none;color:var(--as-t2);font:inherit;font-size:10.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;padding:4px 0}.tabs button.on{color:var(--as-blue)}.tabs svg{width:24px;height:24px}
 @media (max-width:600px){.fc{height:300px}.fc h3{font-size:24px}.fc .art{font-size:130px}}
+@media (max-width:430px){.wrap{padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}.feat{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}.list{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}h1{font-size:30px}.hd{gap:6px}.setb{padding:8px 11px;font-size:14px}}
 /* pick several apps, install them in one profile */
-body.picking .app .get{background:transparent;color:transparent;border:2px solid var(--as-line);min-width:30px;width:30px;height:30px;padding:0;border-radius:50%;position:relative}
-body.picking .app.sel .get{background:var(--as-blue);border-color:var(--as-blue)}body.picking .app.sel .get::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px}
+body.picking .app .get{background:transparent;color:transparent;border:0;min-width:40px;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;position:relative}
+body.picking .app .get::before{content:'';position:absolute;inset:7px;border-radius:50%;border:2px solid var(--as-line);transition:background .15s,border-color .15s}
+body.picking .app.sel .get::before{background:var(--as-blue);border-color:var(--as-blue)}
+body.picking .app.sel .get::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700}
+body.picking .fc .foot .app .get::before{border-color:rgba(255,255,255,.7)}
 body.picking .app{cursor:pointer}
-.pickbar{visibility:hidden;opacity:0;pointer-events:none;transition:transform .25s cubic-bezier(.2,1.2,.4,1),opacity .2s,visibility 0s .25s;position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(140%);z-index:6;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 18px;border-radius:99px;background:var(--as-tabbg);border:.5px solid var(--as-line);box-shadow:0 10px 30px rgba(0,0,0,.25);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);transition:transform .25s cubic-bezier(.2,1.2,.4,1);white-space:nowrap}
-body.picking .pickbar{transform:translateX(-50%);visibility:visible;opacity:1;pointer-events:auto;transition:transform .25s cubic-bezier(.2,1.2,.4,1),opacity .2s,visibility 0s}.pickbar span{color:var(--as-t2);font-size:14px}.pickbar button{border:0;border-radius:99px;padding:9px 18px;font:inherit;font-weight:700;background:var(--as-blue);color:#fff;cursor:pointer}.pickbar button:disabled{opacity:.45}
+.pickbar{visibility:hidden;opacity:0;pointer-events:none;transition:transform .25s cubic-bezier(.2,1.2,.4,1),opacity .2s,visibility 0s .25s;position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(140%);z-index:6;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));padding:8px 8px 8px 10px;border-radius:99px;background:var(--as-tabbg);border:.5px solid var(--as-line);box-shadow:0 10px 30px rgba(0,0,0,.25);backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);white-space:nowrap}
+body.picking .pickbar{transform:translateX(-50%) translateY(0);visibility:visible;opacity:1;pointer-events:auto;transition:transform .25s cubic-bezier(.2,1.2,.4,1),opacity .2s,visibility 0s}
+.pickbar span{color:var(--as-t2);font-size:14px;padding:0 4px;overflow:hidden;text-overflow:ellipsis}
+.pickbar button{border:0;border-radius:99px;min-height:40px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;flex:none}
+.pickbar .pgo{background:var(--as-blue);color:#fff}.pickbar .pgo:disabled{opacity:.45}
+.pickbar .pcan{background:var(--as-pill);color:var(--as-t1);font-weight:600}
+.sttoast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;max-width:min(420px,calc(100vw - 32px));padding:11px 16px;border-radius:14px;background:var(--as-card);color:var(--as-t1);border:.5px solid var(--as-line);box-shadow:var(--as-sh);font-size:14px;font-weight:600;text-align:center}
 /* settings */
-.hd{display:flex;align-items:center;gap:10px}
-.setb{border:0;background:var(--as-pill);color:var(--as-blue);font:inherit;font-weight:600;font-size:15px;border-radius:99px;padding:7px 14px;cursor:pointer;display:flex;align-items:center;gap:6px}.setb svg{width:17px;height:17px}
-.sheetbg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn .2s ease}.sheetbg.out{animation:fadeOut .2s ease forwards}
+.hd{display:flex;align-items:center;gap:8px;flex:none}
+.setb{border:0;background:var(--as-pill);color:var(--as-blue);font:inherit;font-weight:600;font-size:15px;border-radius:99px;min-height:40px;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}.setb svg{width:17px;height:17px}.setb[hidden]{display:none}
+.sheetbg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));animation:fadeIn .2s ease}.sheetbg.out{animation:fadeOut .2s ease forwards}
 @keyframes fadeIn{from{opacity:0}}@keyframes fadeOut{to{opacity:0}}
 :root{--as-st:#f2f2f7;--as-strow:#fff}:root[data-theme=dark]{--as-st:#1c1c1e;--as-strow:#2c2c2e}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--as-st:#1c1c1e;--as-strow:#2c2c2e}}
-.sheet{width:min(420px,100%);background:var(--as-st);color:var(--as-t1);border-radius:16px;overflow:hidden;border:.5px solid var(--as-line);box-shadow:0 24px 70px rgba(0,0,0,.45);animation:sheetIn .3s cubic-bezier(.2,1,.3,1)}
+.sheet{width:min(420px,100%);margin:auto;background:var(--as-st);color:var(--as-t1);border-radius:16px;overflow:hidden;border:.5px solid var(--as-line);box-shadow:0 24px 70px rgba(0,0,0,.45);animation:sheetIn .3s cubic-bezier(.2,1,.3,1)}
 @keyframes sheetIn{from{transform:translateY(40px) scale(.97);opacity:0}}
-.sheet .sth{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px 16px 10px;border-bottom:.5px solid var(--as-line)}.sheet h3{margin:0;font-size:17px;font-weight:600}
-.sheet .done{justify-self:end;border:0;background:none;color:var(--as-blue);font:inherit;font-weight:600;font-size:17px;cursor:pointer}
+.sheet .sth{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 16px;border-bottom:.5px solid var(--as-line)}.sheet h3{margin:0;font-size:17px;font-weight:600}
+.sheet .done{justify-self:end;border:0;background:none;color:var(--as-blue);font:inherit;font-weight:600;font-size:17px;cursor:pointer;min-height:40px;min-width:44px;display:inline-flex;align-items:center;justify-content:flex-end;padding:0 4px}
 .sheet .sbody{padding:6px 16px 18px}.sheet .lbl{font-size:12.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--as-t2);margin:18px 0 6px 16px}
 .sheet .grp{background:var(--as-strow);border-radius:12px}
 .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px}
-.th{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;color:var(--as-t1);font:inherit;font-size:13.5px;cursor:pointer;padding:4px}.th b{font-weight:500}
+.th{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;color:var(--as-t1);font:inherit;font-size:13.5px;cursor:pointer;padding:6px 4px;min-height:44px}.th b{font-weight:500}
 .th .ck{height:18px;width:18px;border-radius:50%;font-size:12px;line-height:18px;color:#fff;border:1.5px solid var(--as-line)}.th.on .ck{background:var(--as-blue);border-color:var(--as-blue)}
 .pv{width:100%;max-width:92px;aspect-ratio:3/4;border-radius:12px;padding:10px 8px;display:flex;flex-direction:column;gap:6px;border:2px solid transparent;box-shadow:0 0 0 1px var(--as-line);transition:border-color .15s,transform .15s}
 .th.on .pv{border-color:var(--as-blue)}.th:active .pv{transform:scale(.96)}
@@ -104,17 +125,18 @@ body.picking .pickbar{transform:translateX(-50%);visibility:visible;opacity:1;po
 .pv.dark{background:#000}.pv.dark i{background:#3a3a3c}.pv.dark i:nth-child(2){background:#0a84ff}
 .pv.auto{background:linear-gradient(135deg,#f2f2f7 50%,#000 50%)}.pv.auto i{background:rgba(142,142,147,.55)}.pv.auto i:nth-child(2){background:#0a84ff}
 .sheet .hint{color:var(--as-t2);font-size:13px;margin:8px 16px 0;line-height:1.4}
+@media (max-width:760px){.sheetbg{align-items:flex-end;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}.sheet{margin:0;width:100%;max-width:540px;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom);animation:sheetUp .28s cubic-bezier(.2,1,.3,1)}@keyframes sheetUp{from{transform:translateY(100%)}}}
 </style>
 <script>try { var t = localStorage.getItem('as.theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script></head>
 <body>
 <div class="wrap">
-  <div class="top"><div><div class="date" id="dt"></div><h1 id="ttl">Today</h1></div><div class="hd"><button class="setb" id="selb" hidden>Select</button><button class="setb" id="setb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button><div class="me" title="Herb">H</div></div></div>
-  <input id="q" type="search" placeholder="Games, Apps and More" autocomplete="off" hidden>
+  <div class="top"><div><div class="date" id="dt"></div><h1 id="ttl">Today</h1></div><div class="hd"><button class="setb" id="selb" hidden>Select</button><button class="setb" id="setb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button><button type="button" class="me" id="meb" title="Settings" aria-label="Account and Settings">H</button></div></div>
+  <div class="srchw" id="srchw" hidden><input id="q" type="search" placeholder="Games, Apps and More" autocomplete="off" hidden><button type="button" id="qclr" aria-label="Clear search" hidden>✕</button></div>
   <div id="feat" class="feat"></div>
   <div id="sections"></div>
-  <div class="how"><b>How to get an app</b><ol><li>Tap <b>GET</b>, pick a name and icon, then <b>Open in Safari</b>.</li><li>In Safari tap <b>Share</b> (then <b>More</b> if needed) and <b>Add to Home Screen</b>.</li></ol>Apps open full screen and load through Herb’s proxy, so they work on networks that block the site.</div>
+  <div class="how"><b>How to get an app</b><ol><li>Tap <b>GET</b>, pick a name and icon, then tap <b>Install</b> on iPad/iPhone (or <b>Open in Safari</b>).</li><li>For a setup file, open <b>Settings</b> › <b>Profile Downloaded</b> › <b>Install</b>. In Safari, tap <b>Share</b> (then <b>More</b> if needed) and <b>Add to Home Screen</b>.</li></ol>Apps open full screen and load through Herb’s proxy, so they work on networks that block the site.</div>
 </div>
-<div class="pickbar" id="pickbar"><span id="pickn">Choose apps</span><button id="pickgo" disabled>Install</button></div>
+<div class="pickbar" id="pickbar"><button type="button" class="pcan" id="pickcan">Cancel</button><span id="pickn">Choose apps</span><button type="button" class="pgo" id="pickgo" disabled>Install</button></div>
 <nav class="tabs" id="tabs">
   <button data-t="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 9h17"/></svg>Today</button>
   <button data-t="games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 8h10a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L14.5 13h-5l-1.1 1.8A3 3 0 0 1 3 13v-1a4 4 0 0 1 4-4z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="15.5" cy="11.2" r=".6" fill="currentColor"/><circle cx="17.2" cy="12.8" r=".6" fill="currentColor"/></svg>Games</button>
@@ -132,10 +154,12 @@ body.picking .pickbar{transform:translateX(-50%);visibility:visible;opacity:1;po
   if (!window.HerbCopies) { document.body.innerHTML = '<div style="padding:40px;text-align:center;font:16px -apple-system,sans-serif">The App Store couldn’t load its safety check. <a href="" onclick="location.reload();return false">Reload</a></div>'; return; }
   if (window.HerbCopies) {
     // Sign-in is just a username (no password). Anyone with a Herb, CopperChat or Mineplacer account can use that instead, from a button at the bottom of the sign-in screen.
-    var haveHerb = !!(window.HerbAuth && HerbAuth.available()), K_T = 'as.stoken', K_N = 'as.sname';
+    var haveHerb = !!(window.HerbAuth && HerbAuth.available()), K_T = 'as.stoken', K_N = 'as.sname', acctName = '';
     var gl = function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+    var setMe = function (name) { acctName = (name || '').trim(); var m = document.getElementById('meb'); if (m) { m.textContent = (acctName || 'H').charAt(0).toUpperCase(); m.title = acctName ? 'Signed in as ' + acctName : 'Account & Settings'; } };
+    setMe(gl(K_N));
     var noHandle = function () { return Promise.reject(new Error('The App Store has no handles.')); };
-    var runGuard = function (tokenFn, name, signOut) { HerbCopies.stop(); HerbCopies.guard({ token: tokenFn, profile: function () { return { handle: '', name: name }; }, signOut: signOut, changeHandle: noHandle }); };
+    var runGuard = function (tokenFn, name, signOut) { setMe(name); HerbCopies.stop(); HerbCopies.guard({ token: tokenFn, profile: function () { return { handle: '', name: name }; }, signOut: signOut, changeHandle: noHandle }); };
     var nameOut = function () { try { localStorage.removeItem(K_T); localStorage.removeItem(K_N); } catch (e) {} showLogin(); };
     var showLogin = function () { HerbCopies.stop(); HerbCopies.loginName(haveHerb ? HerbAuth : null, function (token, name) { runGuard(function () { return Promise.resolve(token); }, name, nameOut); }); };
     var start = function (st) {
@@ -231,12 +255,15 @@ body.picking .pickbar{transform:translateX(-50%);visibility:visible;opacity:1;po
   var FK = 'herb.favicons', cache = {}; try { cache = JSON.parse(localStorage.getItem(FK) || '{}'); } catch (e) {}
   var ready = null;
   function favicon(h) {
+    if (!h) return Promise.resolve(null);
     if (cache[h]) return Promise.resolve(cache[h]);
+    if (window.__LAUNCHER || !window.HerbProxy || !window.BareMux) return Promise.resolve(null);
     if (!ready) ready = HerbProxy.init().catch(function () {});
-    return ready.then(function () { return new BareMux.BareClient().fetch('https://www.google.com/s2/favicons?domain=' + encodeURIComponent(h) + '&sz=128'); })
+    var work = ready.then(function () { return new BareMux.BareClient().fetch('https://www.google.com/s2/favicons?domain=' + encodeURIComponent(h) + '&sz=128'); })
       .then(function (r) { if (!r.ok) throw 0; return r.blob(); })
       .then(function (b) { return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.readAsDataURL(b); }); })
       .then(function (d) { cache[h] = d; try { localStorage.setItem(FK, JSON.stringify(cache)); } catch (e) {} return d; }).catch(function () { return null; });
+    return Promise.race([work, new Promise(function (ok) { setTimeout(function () { ok(null); }, 6000); })]);
   }
   // a game's screenshot can be an all-black frame (captured before it loaded): treat that as "no icon"
   function notBlank(src) {
@@ -261,24 +288,50 @@ body.picking .pickbar{transform:translateX(-50%);visibility:visible;opacity:1;po
   // no icon at all: a coloured tile with the first letter (colour picked from the name, so it's always the same)
   var TILE = [['#ff6b6b', '#c92a2a'], ['#ffa94d', '#e8590c'], ['#ffd43b', '#f08c00'], ['#69db7c', '#2b8a3e'], ['#4dabf7', '#1864ab'], ['#9775fa', '#5f3dc4'], ['#f783ac', '#c2255c'], ['#3bc9db', '#0b7285']];
   function tile(ic, name) { var h = 0; for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0; var c = TILE[h % TILE.length]; ic.style.background = 'linear-gradient(160deg,' + c[0] + ',' + c[1] + ')'; ic.style.color = '#fff'; }
+  function fallbackTile(name) {
+    try {
+      var c = document.createElement('canvas'); c.width = c.height = 180;
+      var x = c.getContext('2d'), h = 0;
+      for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+      var pair = TILE[h % TILE.length], g = x.createLinearGradient(0, 0, 180, 180);
+      g.addColorStop(0, pair[0]); g.addColorStop(1, pair[1]);
+      x.fillStyle = g; x.fillRect(0, 0, 180, 180);
+      x.fillStyle = '#fff'; x.font = '800 84px -apple-system,BlinkMacSystemFont,sans-serif';
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText((name || '?').charAt(0).toUpperCase(), 90, 94);
+      return c.toDataURL('image/jpeg', .9);
+    } catch (e) { return ''; }
+  }
+  var ROWS = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function syncSel(a, on) { if (!ROWS) return; (ROWS.get(a) || []).forEach(function (el) { el.classList.toggle('sel', on); }); }
   function row(a) {
     var r = document.createElement('div'); r.className = 'app'; r.dataset.q = (a.name + ' ' + (a.sub || '')).toLowerCase();
     r.innerHTML = '<div class="ic"></div><div class="tx"><b></b><span></span></div><button class="get">GET</button>';
     r.querySelector('b').textContent = a.name; r.querySelector('span').textContent = a.sub || host(a.url || '');
     var ic = r.querySelector('.ic'); ic.textContent = a.name.charAt(0); tile(ic, a.name);
     iconFor(a).then(function (src) { if (!src) return; var im = new Image(); im.alt = ''; im.onload = function () { ic.textContent = ''; ic.style.background = ''; ic.appendChild(im); }; im.src = src; });
-    r.addEventListener('click', function (e) { if (!document.body.classList.contains('picking')) return; e.preventDefault(); e.stopPropagation(); r.classList.toggle('sel'); if (r.classList.contains('sel')) PICK.add(a); else PICK.delete(a); paintPick(); }, true);
+    if (ROWS) { var arr = ROWS.get(a); if (!arr) { arr = []; ROWS.set(a, arr); } arr.push(r); }
+    if (PICK.has(a)) r.classList.add('sel');
+    r.addEventListener('click', function (e) {
+      if (!document.body.classList.contains('picking')) return;
+      e.preventDefault(); e.stopPropagation();
+      var on = !PICK.has(a);
+      if (on) PICK.add(a); else PICK.delete(a);
+      syncSel(a, on);
+      paintPick();
+    }, true);
     var gb = r.querySelector('.get');
     gb.onclick = function (e) { if (document.body.classList.contains('picking')) return; e.stopPropagation(); homeScreen(a); };   // GET = a real Home Screen icon
     return r;
   }
   function homeScreen(a) {
-      iconFor(a).then(function (src) {
-        if (a.kind === 'direct') HerbShortcut.open({ kind: 'direct', path: a.path, name: a.name, icon: src, sub: 'Add ' + a.name + ' to your Home Screen.' });
-        else if (a.kind === 'page') HerbShortcut.open({ kind: 'page', page: a.page, name: a.name, icon: src, sub: 'Add ' + a.name + ' to your Home Screen.' });
-        else if (a.kind === 'game') HerbShortcut.open({ kind: 'game', file: a.file, name: a.name, icon: src });
-        else HerbShortcut.open({ kind: 'site', url: a.url, name: a.name, icon: src });
-      });
+    // Open the shortcut dialog immediately so tapping GET never feels frozen if icon loading is slow.
+    var opts = a.kind === 'direct' ? { kind: 'direct', path: a.path, name: a.name, icon: a.icon || null, sub: 'Add ' + a.name + ' to your Home Screen.' }
+      : a.kind === 'page' ? { kind: 'page', page: a.page, name: a.name, icon: a.icon || null, sub: 'Add ' + a.name + ' to your Home Screen.' }
+      : a.kind === 'game' ? { kind: 'game', file: a.file, name: a.name, icon: a.icon || null }
+      : { kind: 'site', url: a.url, name: a.name, icon: a.icon || null };
+    var dlg = HerbShortcut.open(opts);
+    if (!a.icon) iconFor(a).then(function (src) { if (src && dlg && dlg.setIcon) dlg.setIcon(src); });
   }
   try { localStorage.removeItem('as.mine'); } catch (e) {}   // the old in-store My Apps list is gone
   var ALL = []; SECTIONS.forEach(function (x) { x.apps.forEach(function (a) { a.tab = x.tab; ALL.push(a); }); });
@@ -289,8 +342,13 @@ body.picking .pickbar{transform:translateX(-50%);visibility:visible;opacity:1;po
     w.querySelector('h2').textContent = sec.title; var n = w.querySelector('.note'); n.style.cssText = 'margin:2px 0 0;color:var(--as-t2);font-size:14px'; n.textContent = sec.note || '';
     var l = document.createElement('div'); l.className = 'list'; sec.apps.forEach(function (a) { l.appendChild(row(a)); }); w.appendChild(l);
     var btn = w.querySelector('.sh button'); if (sec.apps.length <= 3) btn.hidden = true;
-    btn.onclick = function () { var on = l.classList.toggle('all'); btn.textContent = on ? 'Show Less' : 'See All'; };
-    $('sections').appendChild(w); return l;
+    btn.onclick = function () {
+      var on = w.dataset.expanded !== '1';
+      w.dataset.expanded = on ? '1' : '';
+      l.classList.toggle('all', on || !!$('q').value.trim());
+      btn.textContent = on ? 'Show Less' : 'See All';
+    };
+    $('sections').appendChild(w); return w;
   }
   function featured() {
     FEATURED.forEach(function (f) {
@@ -299,73 +357,109 @@ body.picking .pickbar{transform:translateX(-50%);visibility:visible;opacity:1;po
       c.innerHTML = '<div><div class="ey"></div><h3></h3></div><div class="art"></div><div class="foot"></div>';
       c.querySelector('.ey').textContent = f.ey; c.querySelector('h3').textContent = f.h; c.querySelector('.art').textContent = f.art;
       var r = row(a); r.style.border = '0'; r.style.padding = '0'; r.style.width = '100%'; c.querySelector('.foot').appendChild(r);
-      c.onclick = function (e) { if (!e.target.closest('.get')) r.querySelector('.get').click(); };
+      c.onclick = function (e) {
+        if (document.body.classList.contains('picking')) return;
+        if (!e.target.closest('.get')) r.querySelector('.get').click();
+      };
       $('feat').appendChild(c);
     });
   }
+  // Select: tick several apps, then install them all with one setup file (iPad/iPhone). Add to Home Screen stays as the fallback per app.
+  var PICK = new Set(), IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   featured();
   SECTIONS.forEach(section);
   var tab = 'today';
   function show(t) {
     tab = t; [].forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.classList.toggle('on', b.dataset.t === t); });
     $('ttl').textContent = { today: 'Today', games: 'Games', apps: 'Apps', search: 'Search' }[t];
-    $('dt').style.visibility = t === 'today' ? '' : 'hidden'; $('feat').style.display = t === 'today' ? '' : 'none'; $('q').hidden = t !== 'search';
+    $('dt').style.visibility = t === 'today' ? '' : 'hidden'; $('feat').style.display = t === 'today' ? '' : 'none';
+    $('srchw').hidden = t !== 'search'; $('q').hidden = t !== 'search';
     [].forEach.call(document.querySelectorAll('.shelf'), function (w) { w.style.display = t === 'today' || t === 'search' || w.dataset.tab === t ? '' : 'none'; });
     if (t === 'search') { $('q').focus(); filter(); } else { $('q').value = ''; filter(); }
     scrollTo(0, 0);
   }
-  // Select: tick several apps, then install them all with one setup file (iPad/iPhone). Add to Home Screen stays as the fallback per app.
-  var PICK = new Set(), IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function paintPick() { var n = PICK.size; $('pickn').textContent = n ? n + (n === 1 ? ' app' : ' apps') + ' chosen' : 'Choose apps'; $('pickgo').disabled = !n; $('pickgo').textContent = n > 1 ? 'Install ' + n + ' Apps' : 'Install'; }
+  function exitPick() {
+    document.body.classList.remove('picking'); $('selb').textContent = 'Select';
+    PICK.clear(); [].forEach.call(document.querySelectorAll('.app.sel'), function (x) { x.classList.remove('sel'); });
+    paintPick();
+  }
+  function storeToast(msg) {
+    var old = document.querySelector('.sttoast'); if (old) old.remove();
+    var d = document.createElement('div'); d.className = 'sttoast'; d.textContent = msg;
+    document.body.appendChild(d); setTimeout(function () { if (d.parentNode) d.remove(); }, 4200);
+  }
   function shortcutOf(a) { return a.kind === 'direct' ? { kind: 'direct', path: a.path } : a.kind === 'page' ? { kind: 'page', page: a.page } : a.kind === 'game' ? { kind: 'game', file: a.file } : { kind: 'site', url: a.url }; }
   if (IOS && window.HerbShortcut && HerbShortcut.installProfile) $('selb').hidden = false;
   $('selb').onclick = function () {
-    var on = document.body.classList.toggle('picking'); $('selb').textContent = on ? 'Cancel' : 'Select';
-    if (!on) { PICK.clear(); [].forEach.call(document.querySelectorAll('.app.sel'), function (x) { x.classList.remove('sel'); }); } paintPick();
+    if (document.body.classList.contains('picking')) exitPick();
+    else { document.body.classList.add('picking'); $('selb').textContent = 'Cancel'; paintPick(); }
   };
+  $('pickcan').onclick = exitPick;
   $('pickgo').onclick = function () {
     var list = Array.from(PICK); if (!list.length) return; $('pickgo').disabled = true; $('pickgo').textContent = 'Preparing…';
     Promise.all(list.map(function (a) {
       return iconFor(a).then(function (src) { return src ? HerbShortcut.squareIcon(src).catch(function () { return ''; }) : ''; })
-        .then(HerbShortcut.smallIcon).then(function (i) { return { n: a.name, u: HerbShortcut.appUrl(shortcutOf(a), a.name), i: i }; });
+        .then(HerbShortcut.smallIcon).then(function (i) { return { n: a.name, u: HerbShortcut.appUrl(shortcutOf(a), a.name), i: i || fallbackTile(a.name) }; });
     })).then(function (items) { return HerbShortcut.installProfile(items); })
-      .then(function () { $('selb').click(); }, function () { paintPick(); });
+      .then(function (res) {
+        if (res && res.handedOff === false) { paintPick(); storeToast('Pop-up blocked — tap Install again or allow pop-ups.'); }
+        else exitPick();
+      }, function () { paintPick(); storeToast('Could not build the setup file. Try again.'); });
   };
   // Settings: appearance (Automatic follows the device)
   function setTheme(t) { try { localStorage.setItem('as.theme', t); } catch (e) {} if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t); }
   $('setb').onclick = function () {
     var cur = 'auto'; try { cur = localStorage.getItem('as.theme') || 'auto'; } catch (e) {}
     var bg = document.createElement('div'); bg.className = 'sheetbg';
-    bg.innerHTML = '<div class="sheet"><div class="sth"><span></span><h3>Settings</h3><button class="done">Done</button></div><div class="sbody"><div class="lbl">Appearance</div><div class="grp themes">' +
+    var acctRow = acctName ? '<div class="lbl">Account</div><div class="grp" style="padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px"><span>Signed in as</span><b></b></div>' : '';
+    bg.innerHTML = '<div class="sheet" role="dialog" aria-label="Settings"><div class="sth"><span></span><h3>Settings</h3><button class="done">Done</button></div><div class="sbody">' + acctRow + '<div class="lbl">Appearance</div><div class="grp themes">' +
       [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(function (o) { return '<button data-t="' + o[0] + '" class="th' + (o[0] === cur ? ' on' : '') + '"><span class="pv ' + o[0] + '"><i></i><i></i><i></i></span><b>' + o[1] + '</b><span class="ck">' + (o[0] === cur ? '✓' : '') + '</span></button>'; }).join('') +
       '</div><p class="hint">Automatic matches your iPad’s light or dark setting.</p><div class="lbl">TV</div><div class="grp" style="padding:4px"><button class="th" data-cloak="1" style="flex-direction:row;justify-content:flex-start;gap:12px;width:100%;padding:10px 12px;font-size:16px">🫥 <span style="text-align:left">Video Cloak<br><span style="color:var(--as-t2);font-size:12.5px">When you cast or mirror, the TV plays a video you choose</span></span></button></div><p class="hint" style="text-align:center;margin-top:16px">Part of the Cardboard series</p></div></div>';
+    if (acctName) { var ab = bg.querySelector('.grp b'); if (ab) ab.textContent = acctName; }
     document.body.appendChild(bg);
+    function closeSheet() {
+      document.removeEventListener('keydown', onKey);
+      bg.classList.add('out'); setTimeout(function () { bg.remove(); }, 200);
+    }
+    function onKey(e) { if (e.key === 'Escape') closeSheet(); }
+    document.addEventListener('keydown', onKey);
     bg.onclick = function (e) {
-      if (e.target.closest('[data-cloak]')) { bg.remove(); if (window.HerbCloak) HerbCloak.openSettings(); return; }
+      if (e.target.closest('[data-cloak]')) { document.removeEventListener('keydown', onKey); bg.remove(); if (window.HerbCloak) HerbCloak.openSettings(); return; }
       var b = e.target.closest('[data-t]');
       if (b) { setTheme(b.dataset.t); [].forEach.call(bg.querySelectorAll('[data-t]'), function (x) { var on = x === b; x.classList.toggle('on', on); x.querySelector('.ck').textContent = on ? '✓' : ''; }); return; }
-      if (e.target === bg || e.target.closest('.done')) { bg.classList.add('out'); setTimeout(function () { bg.remove(); }, 200); }
+      if (e.target === bg || e.target.closest('.done')) closeSheet();
     };
   };
+  $('meb').onclick = function () { $('setb').click(); };
   $('tabs').onclick = function (e) { var b = e.target.closest('button'); if (b) show(b.dataset.t); };
   $('dt').textContent = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
   // website apps from the Herb App Store's community section
   fetch('https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/store/apps.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (v) {
     var list = Object.keys(v || {}).map(function (k) { return v[k]; }).filter(function (a) { return a && a.kind === 'link' && /^https?:\/\//.test(a.url || ''); })
       .map(function (a) { return { name: String(a.title).slice(0, 40), sub: 'by ' + (a.byName || 'community'), url: a.url }; });
-    if (list.length) { section({ title: 'From the Community', note: 'Added by Herb users', tab: 'apps', apps: list }); show(tab); }
+    if (list.length) {
+      var w = section({ title: 'From the Community', note: 'Added by Herb users', tab: 'apps', apps: list });
+      w.style.display = tab === 'today' || tab === 'search' || w.dataset.tab === tab ? '' : 'none';
+      filter();
+    }
   }).catch(function () {});
   function filter() {
     var q = $('q').value.trim().toLowerCase(), any = false;
+    $('qclr').hidden = !$('q').value;
     [].forEach.call(document.querySelectorAll('.shelf'), function (w) {
       var l = w.querySelector('.list'), hit = 0;
       [].forEach.call(l.children, function (r) { var on = !q || r.dataset.q.indexOf(q) >= 0; r.style.display = on ? '' : 'none'; if (on) hit++; });
-      l.classList.toggle('all', !!q); if (q) w.style.display = hit ? '' : 'none'; any = any || hit > 0;
+      l.classList.toggle('all', !!q || w.dataset.expanded === '1');
+      if (q) w.style.display = hit ? '' : 'none';
+      else w.style.display = (tab === 'today' || tab === 'search' || w.dataset.tab === tab) ? '' : 'none';
+      any = any || hit > 0;
     });
     var e = $('nores'); if (!e) { e = document.createElement('div'); e.id = 'nores'; e.className = 'empty'; $('sections').appendChild(e); }
     e.textContent = q && !any ? 'No results for “' + $('q').value.trim() + '”' : '';
   }
   $('q').oninput = filter;
+  $('qclr').onclick = function () { $('q').value = ''; filter(); $('q').focus(); };
 })();
 </script>
 </body></html>
