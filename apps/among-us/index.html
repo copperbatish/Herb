@@ -3,25 +3,118 @@
 <head>
   <meta charset="UTF-8"/>
   <link rel="icon" type="image/png" href="./favicon.png"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no"/>
-  <meta name="apple-mobile-web-app-capable" content="yes"/><meta name="mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-title" content="Among Us"/><meta name="apple-mobile-web-app-status-bar-style" content="black"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover, user-scalable=no"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-title" content="Among Us"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="theme-color" content="#050811"/>
   <link rel="apple-touch-icon" href="/images/among-us/icon-180.png"/>
-  <!-- CSS is processed via PostCSS/Tailwind and imported from src/index.css -->
   <title>Among Us</title>
+  <link rel="stylesheet" href="./game.css"/>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Main Menu / Lobby Browser -->
+  <div id="menu" class="screen">
+    <div class="menu-card">
+      <img src="./assets/title.png" alt="Among Us" class="title-img" onerror="this.style.display='none'"/>
+      <div class="menu-grid">
+        <div class="char-panel">
+          <canvas id="preview" width="120" height="140"></canvas>
+          <input id="nameInput" type="text" maxlength="14" placeholder="Your name" autocomplete="off"/>
+          <div id="colorGrid" class="color-grid"></div>
+        </div>
+        <div class="play-panel">
+          <button id="btnHost" class="btn primary">Create Room</button>
+          <button id="btnFreeplay" class="btn accent">Solo Freeplay (All Powers)</button>
+          <div class="join-row">
+            <input id="codeInput" type="text" maxlength="8" placeholder="ROOM CODE" autocomplete="off"/>
+            <button id="btnJoin" class="btn">Join</button>
+          </div>
+          <div class="rooms-head">
+            <span>Public Rooms</span>
+            <button id="btnRefresh" class="link-btn">Refresh</button>
+          </div>
+          <div id="roomsList" class="rooms-list"><div class="muted">Checking rooms…</div></div>
+          <div id="connStatus" class="conn-status">Connecting to server…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" hidden>
+    <div class="hud-top">
+      <div class="task-box">
+        <div class="task-bar-wrap">
+          <div class="task-bar-lbl">TOTAL TASKS COMPLETED</div>
+          <div class="task-bar"><div id="taskFill" class="task-fill"></div></div>
+        </div>
+        <div id="taskList" class="task-list"></div>
+      </div>
+      <div class="hud-right-top">
+        <div id="roomBadge" class="pill-badge" hidden>CODE: <b id="roomCodeTxt"></b></div>
+        <div id="roleBadge" class="pill-badge" hidden></div>
+        <button id="btnChatToggle" class="icon-btn" title="Chat">💬</button>
+        <button id="btnMap" class="icon-btn" title="Map (M)">🗺️</button>
+        <button id="btnLeave" class="icon-btn danger" title="Leave">✕</button>
+      </div>
+    </div>
+
+    <!-- Sabotage Alert Banner -->
+    <div id="sabBanner" class="sab-banner" hidden>
+      <span id="sabText">SABOTAGE ACTIVE</span>
+      <b id="sabTimer"></b>
+    </div>
+
+    <!-- Lobby Start Bar -->
+    <div id="lobbyBar" class="lobby-bar" hidden>
+      <div id="lobbyCount">1 / 10 Players</div>
+      <div class="lobby-btns">
+        <button id="btnStartGame" class="btn primary" hidden>Start Game</button>
+        <button id="btnStartFree" class="btn accent" hidden>Start Freeplay</button>
+      </div>
+    </div>
+
+    <!-- Vent Hop Controls -->
+    <div id="ventBar" class="vent-bar" hidden>
+      <div class="vent-title">IN VENT — HOP TO:</div>
+      <div id="ventTargets" class="vent-targets"></div>
+    </div>
+
+    <!-- Left Touch Joystick -->
+    <div id="joyPad" class="joy-pad"><div id="joyKnob" class="joy-knob"></div></div>
+
+    <!-- Right Action Buttons -->
+    <div class="actions">
+      <button id="actSabotage" class="act-btn purple" hidden>SABOTAGE</button>
+      <button id="actVent" class="act-btn teal" hidden>VENT</button>
+      <button id="actKill" class="act-btn red" hidden>KILL<span id="killCd"></span></button>
+      <button id="actReport" class="act-btn amber" hidden>REPORT</button>
+      <button id="actUse" class="act-btn blue" disabled>USE</button>
+    </div>
+  </div>
+
+  <!-- Modal Container (Tasks, Sabotage Map, Mini-Map, Meeting, Chat, Splash) -->
+  <div id="modal" class="modal" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+
   <script>
-  // Point Among Us at the Oracle VM when launched from Firebase Hosting / static mirrors,
-  // and skip Microsoft Dev Tunnels' anti-phishing HTML warning on API fetch calls.
+  // Auto-detect Among Us backend (same-origin on VM, or live Dev Tunnel/mirror when on Firebase Hosting)
   (function () {
     var VM_RE = /(\.trycloudflare\.com|\.devtunnels\.ms|\.nip\.io|\.sslip\.io|\.edgecompute\.app|\.fastly\.net|\.duckdns\.org|\.twilightparadox\.com|^localhost$|^127\.0\.0\.1$)/i;
+    var api = '';
     if (!VM_RE.test(location.hostname)) {
       var last = '';
       try { last = localStorage.getItem('herb.shell.last') || localStorage.getItem('herb.tunnel') || ''; } catch (e) {}
-      window.__AMONG_US_API = /^https:\/\/[a-z0-9.-]+$/i.test(last) && VM_RE.test(new URL(last).hostname)
-        ? last.replace(/\/+$/, '')
-        : 'https://jgs3td33-8080.use.devtunnels.ms';
-    } else {
-      window.__AMONG_US_API = '';
+      try {
+        api = /^https:\/\/[a-z0-9.-]+$/i.test(last) && VM_RE.test(new URL(last).hostname)
+          ? last.replace(/\/+$/, '') : 'https://jgs3td33-8080.use.devtunnels.ms';
+      } catch (e) { api = 'https://jgs3td33-8080.use.devtunnels.ms'; }
     }
+    window.__AMONG_US_API = api;
     var origFetch = window.fetch;
     window.fetch = function (input, init) {
       var url = typeof input === 'string' ? input : (input && input.url) || '';
@@ -33,66 +126,20 @@
       }
       return origFetch.call(this, input, init);
     };
+    // Load Socket.IO client directly from the Among Us server (zero external CDN needed!)
+    var s = document.createElement('script');
+    s.src = (api || '') + '/socket.io/socket.io.js';
+    s.onload = function () {
+      var g = document.createElement('script');
+      g.src = './game.js?v=2';
+      document.body.appendChild(g);
+    };
+    s.onerror = function () {
+      var el = document.getElementById('connStatus');
+      if (el) el.textContent = 'Could not reach game server. Check your connection.';
+    };
+    document.head.appendChild(s);
   })();
   </script>
-  <script type="module" crossorigin src="./assets/index-D0-r3VFG.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/phaser-C1Lk_0RF.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-9fCzo0hV.css">
-</head>
-
-<body>
-<div id="root"></div>
-<script>
-// iPad / touch controls for Among Us: virtual thumbstick -> WASD + Map (M) button.
-// Only appears on touch screens once the Phaser canvas is on screen (hides in menus/inputs).
-(function () {
-  var isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-  if (!isTouch) return;
-  var style = document.createElement('style');
-  style.textContent = '#au-touch{position:fixed;inset:0;pointer-events:none;z-index:9999;display:none}' +
-    '#au-pad{position:fixed;left:calc(22px + env(safe-area-inset-left,0px));bottom:calc(26px + env(safe-area-inset-bottom,0px));width:124px;height:124px;border-radius:50%;background:rgba(15,23,20,.45);border:1.5px solid rgba(255,255,255,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:auto;touch-action:none}' +
-    '#au-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(52,211,153,.72);border:1.5px solid rgba(255,255,255,.55);box-shadow:0 4px 14px rgba(0,0,0,.4)}' +
-    '#au-map{position:fixed;right:calc(22px + env(safe-area-inset-right,0px));bottom:calc(26px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);background:rgba(15,23,20,.65);color:#fff;font:700 13px -apple-system,system-ui,sans-serif;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:auto;touch-action:manipulation}';
-  document.head.appendChild(style);
-  var wrap = document.createElement('div'); wrap.id = 'au-touch';
-  wrap.innerHTML = '<div id="au-pad"><div id="au-knob"></div></div><button id="au-map" type="button">MAP</button>';
-  document.body.appendChild(wrap);
-  var pad = document.getElementById('au-pad'), knob = document.getElementById('au-knob'), mapBtn = document.getElementById('au-map');
-  var held = { w: false, a: false, s: false, d: false };
-  var CODES = { w: ['KeyW', 87], a: ['KeyA', 65], s: ['KeyS', 83], d: ['KeyD', 68], m: ['KeyM', 77] };
-  function fire(k, down) {
-    var c = CODES[k];
-    var ev = new KeyboardEvent(down ? 'keydown' : 'keyup', { key: k, code: c[0], keyCode: c[1], which: c[1], bubbles: true });
-    window.dispatchEvent(ev); document.dispatchEvent(ev);
-  }
-  function setDirs(w, a, s, d) {
-    var next = { w: w, a: a, s: s, d: d };
-    for (var k in held) { if (held[k] !== next[k]) { held[k] = next[k]; fire(k, next[k]); } }
-  }
-  var pid = null, cx = 0, cy = 0, R = 42;
-  pad.addEventListener('pointerdown', function (e) {
-    e.preventDefault(); pid = e.pointerId; pad.setPointerCapture(pid);
-    var r = pad.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2;
-    move(e.clientX, e.clientY);
-  });
-  function move(x, y) {
-    var dx = x - cx, dy = y - cy, dist = Math.hypot(dx, dy);
-    if (dist > R) { dx = dx / dist * R; dy = dy / dist * R; }
-    knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-    setDirs(dy < -12, dx < -12, dy > 12, dx > 12);
-  }
-  pad.addEventListener('pointermove', function (e) { if (e.pointerId === pid) { e.preventDefault(); move(e.clientX, e.clientY); } });
-  function end(e) { if (e.pointerId === pid) { pid = null; knob.style.transform = ''; setDirs(false, false, false, false); } }
-  pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
-  mapBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); fire('m', true); });
-  mapBtn.addEventListener('pointerup', function (e) { e.preventDefault(); fire('m', false); });
-  // Show joystick only while the Phaser canvas is rendered (in lobby/game)
-  setInterval(function () {
-    var hasCanvas = !!document.querySelector('#root canvas');
-    wrap.style.display = hasCanvas ? 'block' : 'none';
-    if (!hasCanvas) setDirs(false, false, false, false);
-  }, 500);
-})();
-</script>
 </body>
 </html>

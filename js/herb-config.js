@@ -50,7 +50,10 @@
   }
   var SW_APPS = ['/apps/browser.html', '/apps/vm.html', '/apps/movies.html', '/apps/cloud.html', '/apps/fox.html'], HKEY = 'herb.hostUrl';
   function rootFix(h) { return h.replace(/(\s(?:src|href|action|poster)=["'])\/(?!\/)/gi, '$1' + server() + '/'); }
-  function cdnOn() { return window.HERB_CDN !== false && location.origin !== CF_HOST; }   // games, icons and catalogs always come from GitHub; set window.HERB_CDN = false to use this server's own copies
+  // When Herb is already served by a real origin (Firebase Hosting, Dev Tunnel, VM, Fastly), load icons/images/catalogs
+  // straight from that origin instead of cdn.jsdelivr.net (which school filters love to block).
+  function ownOrigin() { return /^https?:$/.test(location.protocol) && !/jsdelivr\.net$/i.test(location.hostname); }
+  function cdnOn() { return window.HERB_CDN === true || (!ownOrigin() && window.HERB_CDN !== false && location.origin !== CF_HOST); }
   var single = window.HERB_SINGLE_FILE === true || location.protocol === 'file:' || !!(window.HERB_CONFIG && window.HERB_CONFIG.serverUrl);
   function ready(fn) { if (document.readyState === 'loading') addEventListener('DOMContentLoaded', fn); else fn(); }
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
@@ -133,7 +136,9 @@
     json: function (path) {
       var d = (window.HERB_DATA || top() || {})[path], urls = [];
       checkVersion();
-      if (cdnOn() && CDN_JSON[path]) { var cp = CDN_JSON[path]; urls.push(CDN_BASE + cp, RAW_BASE + cp); }
+      if (ownOrigin()) urls.push(path);
+      if (cdnOn() && CDN_JSON[path]) { var cp = CDN_JSON[path]; urls.push(RAW_BASE + cp, CDN_BASE + cp); }
+      else if (CDN_JSON[path]) { urls.push(RAW_BASE + CDN_JSON[path]); }
       urls.push(C.url(path));
       return urls.reduce(function (p, u) {
         return p.catch(function () { return fetch(u, single ? { cache: 'no-store' } : {}).then(function (r) { if (!r.ok) throw 0; return r.json(); }); });
@@ -152,7 +157,7 @@
     blobFrame: function (frame, url) { blobFrame(frame, url); },
     pageHost: pickHost, pageHosts: pageHostList,
     cdn: cdnOn,
-    asset: function (path) { return cdnOn() ? CDN_BASE + path : path; },
+    asset: function (path) { return cdnOn() ? RAW_BASE + path : path; },
     // jsDelivr serves .html as text/plain, so a game is downloaded as text and opened from a blob: URL.
     gameFrame: function (frame, file) {
       if (window.HERB_CLONE) { if (HERB_CLONE.ownGames && /^https?:$/.test(location.protocol)) { frame.removeAttribute('srcdoc'); frame.src = '/games/' + encodeURIComponent(file); return; } return C.gameFromGitHub(frame, file); }   // clones: games from their own address (which fetches them from GitHub), never Herb's
@@ -172,9 +177,10 @@
       frame.srcdoc = '<body style="margin:0;background:#0b1c15;color:#cde7dc;font:14px system-ui;display:flex;align-items:center;justify-content:center;height:100vh">Loading game\u2026</body>';
       C.json('/games/games.json').catch(function () {}).then(function () {
         var repo = REPO_OF[file] || 'copperbatish/Herb', enc = encodeURIComponent(file);
-        var urls = ['https://cdn.jsdelivr.net/gh/' + repo + '@main/games/' + enc, 'https://raw.githubusercontent.com/' + repo + '/main/games/' + enc, server() + '/games/' + enc];
-        // the game's own files (wasm, sounds, the Flash player…) sit next to it on GitHub: point relative addresses there
-        var baseDir = 'https://cdn.jsdelivr.net/gh/' + repo + '@main/games/';
+        var api = C.apiBase();
+        var urls = [api ? api + '/games/' + enc : '', 'https://raw.githubusercontent.com/' + repo + '/main/games/' + enc, 'https://cdn.jsdelivr.net/gh/' + repo + '@main/games/' + enc, server() + '/games/' + enc].filter(Boolean);
+        // the game's own files (wasm, sounds, the Flash player…) sit next to it on the VM or GitHub
+        var baseDir = api ? api + '/games/' : 'https://raw.githubusercontent.com/' + repo + '/main/games/';
         return urls.reduce(function (p, u) { return p.catch(function () { return fetch(u).then(function (r) { if (!r.ok) throw 0; return r.text(); }); }); }, Promise.reject())
           .then(function (html) { return window.HERB_NO_GAME_BASE ? html : addBase(html, baseDir); });
       }).then(function (html) { frame.removeAttribute('srcdoc'); frame.src = URL.createObjectURL(new Blob([html], { type: 'text/html' })); })

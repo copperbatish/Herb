@@ -119,7 +119,7 @@
   var hlsLib = null;
   function loadHls() {
     if (window.Hls) return Promise.resolve(window.Hls);
-    if (!hlsLib) hlsLib = new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js'; s.onload = function () { window.Hls ? ok(window.Hls) : no(new Error('hls.js')); }; s.onerror = function () { hlsLib = null; no(new Error('hls.js failed to load')); }; document.head.appendChild(s); });
+    if (!hlsLib) hlsLib = ['https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js', 'https://unpkg.com/hls.js@1.5.17/dist/hls.min.js', 'https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js'].reduce(function (p, src) { return p.catch(function () { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = function () { window.Hls ? ok(window.Hls) : no(new Error('hls.js')); }; s.onerror = function () { s.remove(); no(new Error('hls.js')); }; document.head.appendChild(s); }); }); }, Promise.reject()).catch(function (e) { hlsLib = null; throw e; });
     return hlsLib;
   }
   var hlsInst = null;
