@@ -41,7 +41,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   // Keep same-origin shell files local; let the browser handle everything else cleanly.
-  if (url.origin === self.location.origin && (url.pathname === '/study.html' || url.pathname === '/study-sw.js')) {
+  if (url.origin === self.location.origin && (url.pathname.endsWith('/study.html') || url.pathname.endsWith('/study-sw.js'))) {
     return;
   }
   // Warm cached mirror reference in the background for any future dynamic delegation.

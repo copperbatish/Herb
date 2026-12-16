@@ -112,7 +112,8 @@ ol{text-align:left;background:#1c1c1e;border-radius:14px;padding:12px 14px 12px 
   function profile(btn, msg) {
     btn.disabled = true; msg.textContent = 'Getting things ready…';
     iconData().then(function (icon) {
-      var a = [{ n: QS.get('n') || APP.name, u: launcherUrl(), i: icon }], go = 'https://cdn.jsdelivr.net/gh/copperbatish/Herb@main/profile.svg#a=' + b64url(a);   // the icon builder is served by jsDelivr too: no tunnel needed
+      var profBase = (function () { try { return parent.location.href.replace(/[^/?#]*([?#].*)?$/, '').replace(/\/$/, ''); } catch (e) { return 'https://copperchat-4cb91.web.app'; } })();
+      var a = [{ n: QS.get('n') || APP.name, u: launcherUrl(), i: icon }], go = profBase + '/profile.svg#a=' + b64url(a);   // works from Oracle bucket, Firebase, or jsDelivr
       try { top.location.href = go; } catch (e) { location.href = go; }
     });
   }

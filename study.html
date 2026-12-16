@@ -128,7 +128,7 @@
   function registerStub(base) {
     return idbSet('mirror', base).then(function () {
       if (!('serviceWorker' in navigator)) return;
-      return navigator.serviceWorker.register('/study-sw.js', { scope: '/' }).catch(function () {});
+      return navigator.serviceWorker.register('./study-sw.js', { scope: './' }).catch(function () {});
     });
   }
 
