@@ -5,13 +5,26 @@
 import { spawn, execFile } from "node:child_process";
 import fs from "node:fs";
 
-const UNITS = (process.env.TUNNEL_UNITS || "herb-tunnel2,herb-tunnel3,herb-tunnel4,herb-tunnel5,herb-tunnel6,herb-tunnel7,herb-tunnel8,herb-devtunnel,herb-tunnl").split(",").map((s) => s.trim()).filter(Boolean);
+const UNITS = (process.env.TUNNEL_UNITS || "herb-tunnl,herb-devtunnel,herb-tunnel2,herb-tunnel3,herb-tunnel4,herb-tunnel5,herb-tunnel6,herb-tunnel7,herb-tunnel8").split(",").map((s) => s.trim()).filter(Boolean);
 const RESERVED = process.env.PRIMARY_UNIT || "";   // a unit Herb keeps in its list but never uses for Messages / the App Store. None right now.
 const OUT = process.env.TUNNELS_FILE || "/var/www/herb/tunnels.json";
 const MIRRORS_FILE = process.env.MIRRORS_FILE || "/etc/herb/mirrors.txt";   // one https:// mirror per line (Fastly, Deno, custom domain, etc.)
+const TUNNL_DB = process.env.TUNNL_DB || "https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnl.json";
+const TUNNL_KEY_FILE = process.env.TUNNL_KEY_FILE || "/etc/herb/tunnl-key";
 const QT = /https:\/\/(?:[a-z0-9-]+\.trycloudflare\.com|[a-z0-9-]+-\d+\.[a-z0-9.-]+\.devtunnels\.ms|[a-z0-9-]+\.tunnl\.gg)(?!-inspect)/i;
 const urls = {};   // unit -> its current address
-let last = "";
+let last = "", lastTunnl = "";
+
+function pushTunnl(u) {
+  if (!u || u === lastTunnl || !/^https:\/\/[a-z0-9-]+\.tunnl\.gg$/i.test(u)) return;
+  let k = process.env.TUNNL_KEY || "";
+  if (!k) { try { k = fs.readFileSync(TUNNL_KEY_FILE, "utf8").trim(); } catch (e) {} }
+  if (!k) return;
+  lastTunnl = u;
+  fetch(TUNNL_DB, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: u, k, at: Date.now() }) })
+    .then((r) => { if (!r.ok) { lastTunnl = ""; console.error("tunnl rtdb", r.status); } else console.log("published tunnl rtdb", u); })
+    .catch((e) => { lastTunnl = ""; console.error("tunnl rtdb err", e.message); });
+}
 
 function readMirrors() {
   try {
@@ -24,8 +37,10 @@ function readMirrors() {
 function write() {
   const dyn = UNITS.map((u) => urls[u]).filter(Boolean);
   const seen = new Set(), list = [];
-  // Static mirrors (Fastly, Deno, custom domains) go first so blocked quick tunnels don't hold up the line.
-  for (const u of [...readMirrors(), ...dyn]) { if (!seen.has(u)) { seen.add(u); list.push(u); } }
+  // Put live rotating tunnl.gg first (5 GB/day free) so Dev Tunnel's 5 GB/mo cap stays in reserve as fallback.
+  const tunnl = urls["herb-tunnl"];
+  if (tunnl) pushTunnl(tunnl);
+  for (const u of [tunnl, ...readMirrors(), ...dyn].filter(Boolean)) { if (!seen.has(u)) { seen.add(u); list.push(u); } }
   const body = JSON.stringify({ urls: list, primary: (RESERVED && urls[RESERVED]) || null, at: Date.now() });   // primary = the original tunnel (Herb's Server 6)
   const sig = JSON.stringify([list, (RESERVED && urls[RESERVED]) || null]); if (sig === last) return; last = sig;
   try { const t = OUT + ".tmp"; fs.writeFileSync(t, body + "\n"); fs.chmodSync(t, 0o644); fs.renameSync(t, OUT); console.log("published", list.join(" ")); }
