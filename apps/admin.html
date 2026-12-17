@@ -3,84 +3,196 @@
 <title>Admin</title>
 <link rel="stylesheet" href="/css/herb.css">
 <style>
-*{box-sizing:border-box}body{margin:0;background:var(--surface);color:var(--text);font-family:var(--font);height:100vh;display:flex;flex-direction:column;overflow:hidden}
-#gate{margin:auto;color:var(--muted);text-align:center;padding:20px}
-#app{display:none;flex:1;min-height:0;flex-direction:column}
-nav{display:flex;gap:6px;padding:12px max(16px,calc((100% - 860px)/2)) 0;border-bottom:1px solid var(--border);flex:none;overflow-x:auto}
-nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:10px 14px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
-nav button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
-main{flex:1;overflow:auto;padding:26px 20px 40px}.tab{display:none;max-width:860px;margin:0 auto}.tab.on{display:block}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:28px}
-.card{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:18px 20px}
-.stat b{display:block;font-size:34px;line-height:1.1;color:var(--accent);margin-bottom:6px}.stat span{color:var(--muted);font-size:13px}
-h2{font-size:15px;margin:30px 0 12px}h2:first-child{margin-top:0}#ad-add h2{margin-top:30px}
-.row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--border);font-size:13.5px}.row:last-child{border:0}
-.row .g{flex:1;min-width:0;overflow-wrap:anywhere}.meta{color:var(--muted);font-size:11.5px}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
-input,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text);font:inherit;font-size:14px;outline:0}
-textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color:var(--accent)}
-.btn{padding:9px 14px;border:0;border-radius:10px;background:var(--accent);color:#04130d;font:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
-.btn.sm{padding:7px 12px;font-size:12px}.btn.ghost{background:rgba(255,255,255,.08);color:var(--text)}.btn.red{background:rgba(248,113,113,.18);color:#fca5a5}
-.pill{font-size:11px;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--muted)}.pill.open{background:rgba(251,191,36,.18);color:#fcd34d}.pill.doing{background:rgba(96,165,250,.2);color:#93c5fd}.pill.done{background:rgba(52,211,153,.2);color:#6ee7b7}
-.empty{color:var(--muted);font-size:13px}.err{color:#f87171;font-size:12.5px;margin-top:10px}.err:empty{display:none}.card>.row:first-child{padding-top:0}.card>.row:last-child{padding-bottom:0}.meta{line-height:1.5}
-.soon{text-align:center;padding:48px 20px;line-height:1.6}.soon b{display:block;font-size:17px;margin-bottom:6px}
-.addrow{display:flex;gap:8px}select.sel{padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text);font:inherit;font-size:14px}.mono{font-family:ui-monospace,Menlo,monospace}.act{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.pill.banned,.pill.kicked{background:rgba(248,113,113,.2);color:#fca5a5}.pill.paused{background:rgba(251,191,36,.18);color:#fcd34d}.done .g{opacity:.55;text-decoration:line-through}
+/* Herb Admin — calm operator console: sidebar shell, quiet graphite surfaces, one accent, tabular figures. */
+:root{
+  --ad-bg:var(--surface,#0a0e0c);
+  --ad-panel:var(--surface-2,#111715);
+  --ad-hover:rgba(255,255,255,.04);
+  --ad-active:rgba(255,255,255,.08);
+  --ad-hair:var(--border,rgba(255,255,255,.08));
+  --ad-ac:rgb(var(--accent-rgb,52,211,153));
+  --ad-ok:#34d399;
+  --ad-warn:#fbbf24;
+  --ad-bad:#f87171;
+  --ad-info:#60a5fa;
+}
+html.th-light{--ad-hover:rgba(0,0,0,.04);--ad-active:rgba(0,0,0,.07)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;overflow-x:clip;background:var(--ad-bg);color:var(--text);font:14px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+#gate{display:flex;align-items:center;justify-content:center;height:100vh;color:var(--muted);font-size:15px;padding:24px}
+#app{display:none;height:100vh;min-height:0;flex-direction:row}
 
-/* ===== a nicer look (styling only: nothing about how the admin app works changes) ===== */
-body{background:radial-gradient(1100px 520px at 12% -8%,rgba(52,211,153,.10),transparent 60%),radial-gradient(900px 480px at 100% 0,rgba(96,165,250,.08),transparent 55%),var(--surface)}
-nav{position:sticky;top:0;z-index:5;gap:4px;padding:12px max(16px,calc((100% - 860px)/2)) 10px;border-bottom:1px solid var(--border);background:rgba(10,16,13,.72);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px)}
-nav button{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:999px;padding:8px 14px;font-weight:600;font-size:13.5px;color:var(--muted);transition:background .15s,color .15s,transform .1s}
-nav button::before{content:"";font-size:14px;line-height:1}
-nav button[data-t=over]::before{content:"\1F4CA"}nav button[data-t=req]::before{content:"\1F4DD"}nav button[data-t=adm]::before{content:"\1F6E1\FE0F"}nav button[data-t=store]::before{content:"\1F6CD\FE0F"}
-nav button[data-t=site]::before{content:"\1F310"}nav button[data-t=ppl]::before{content:"\1F465"}nav button[data-t=msg]::before{content:"\1F4AC"}
-nav button:hover{background:rgba(255,255,255,.06);color:var(--text)}nav button:active{transform:scale(.97)}
-nav button.on{background:rgba(52,211,153,.16);color:var(--accent);border:0;box-shadow:inset 0 0 0 1px rgba(52,211,153,.35)}
-main{padding:28px 20px 56px}.tab{max-width:900px}
-.tab.on{animation:adin .22s ease-out}@keyframes adin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-h2{display:flex;align-items:baseline;gap:10px;margin:34px 0 12px;padding:0 2px;font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
-h2 .meta{text-transform:none;letter-spacing:0;font-weight:500;font-size:12px}
-.card{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:18px 20px;box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 14px 34px -22px rgba(0,0,0,.7)}
-.stats{gap:14px;margin-bottom:30px}
-.card.stat{position:relative;overflow:hidden;padding:20px 22px}
-.card.stat::after{content:"";position:absolute;right:-24px;top:-24px;width:84px;height:84px;border-radius:50%;background:radial-gradient(circle,rgba(52,211,153,.22),transparent 70%)}
-.stat b{font-size:40px;font-weight:800;letter-spacing:-.02em;background:linear-gradient(135deg,#6ee7b7,var(--accent));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px}
-.stat span{font-size:12.5px;font-weight:600;color:var(--muted)}
-.row{padding:12px 10px;margin:0 -10px;border-radius:12px;border-bottom:0;transition:background .12s}
-.row+.row{box-shadow:0 -1px 0 rgba(255,255,255,.05)}
-.row:hover{background:rgba(255,255,255,.035)}
-.card>.row:first-child{padding-top:12px}.card>.row:last-child{padding-bottom:12px}
-.dot{width:9px;height:9px;box-shadow:0 0 0 3px rgba(52,211,153,.18)}
-input,textarea,select.sel{border-radius:12px;padding:11px 13px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.28);transition:border-color .15s,box-shadow .15s}
-input:focus,textarea:focus,select.sel:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(52,211,153,.18)}
-.btn{border-radius:11px;padding:9px 15px;font-weight:700;transition:filter .15s,transform .1s,background .15s}
-.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(.97)}.btn:disabled{opacity:.5;cursor:not-allowed}
-.btn.ghost{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}.btn.ghost:hover{background:rgba(255,255,255,.13)}
-.btn.red{background:rgba(248,113,113,.14);box-shadow:inset 0 0 0 1px rgba(248,113,113,.25)}.btn.red:hover{background:rgba(248,113,113,.24)}
-.btn.sm{padding:6px 11px;border-radius:9px}
-.pill{padding:3px 10px;font-weight:600;letter-spacing:.01em}
-.empty{padding:14px 4px;text-align:center}
-.err{padding:8px 12px;border-radius:10px;background:rgba(248,113,113,.1)}
-.meta{color:var(--muted)}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
-#gate{font-size:15px}
-::selection{background:rgba(52,211,153,.35)}
-@media (max-width:560px){nav button{padding:7px 11px}.stat b{font-size:32px}main{padding:20px 14px 48px}}
-details.grp{margin:0 0 10px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.02)}details.grp>summary{cursor:pointer;list-style:none;padding:12px 16px;font-size:14px;display:flex;gap:10px;align-items:baseline}details.grp>summary::-webkit-details-marker{display:none}details.grp>summary::before{content:'\25B8';color:var(--muted);transition:transform .15s}details.grp[open]>summary::before{transform:rotate(90deg)}.sub{padding:0 16px 8px}.subh{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:10px 0 4px;border-top:1px solid rgba(255,255,255,.06)}details.grp>.sub:first-of-type .subh{border-top:0}
+/* Sidebar */
+nav{width:228px;flex:none;display:flex;flex-direction:column;gap:2px;padding:16px 12px;background:var(--ad-bg);border-right:1px solid var(--ad-hair);overflow-y:auto}
+.ad-brand{display:flex;align-items:center;gap:10px;padding:4px 10px 16px;margin-bottom:4px;border-bottom:1px solid var(--ad-hair);font-weight:600;font-size:15px;letter-spacing:-.01em}
+.ad-brand i{width:10px;height:10px;border-radius:50%;background:var(--ad-ac);flex:none}
+.ad-brand span{color:var(--muted);font-weight:400;font-size:12px;margin-left:auto}
+nav button{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--muted);font:500 13.5px/1 inherit;text-align:left;cursor:pointer;white-space:nowrap;transition:background-color .15s,color .15s}
+nav button svg{width:17px;height:17px;flex:none;opacity:.8}
+nav button:hover{background:var(--ad-hover);color:var(--text)}
+nav button.on{background:var(--ad-active);color:var(--text)}
+nav button.on svg{color:var(--ad-ac);opacity:1}
+nav button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--ad-ac);outline-offset:2px}
+
+/* Main workspace */
+main{flex:1;min-width:0;overflow-y:auto;padding:32px 40px 64px;background:var(--ad-bg)}
+.tab{display:none;max-width:920px;margin:0 auto}
+.tab.on{display:block;animation:adin .18s ease-out}
+@keyframes adin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.pg-hd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 24px;flex-wrap:wrap}
+.pg-hd h1{margin:0;font-size:24px;font-weight:600;letter-spacing:-.02em}
+.pg-hd .meta{font-size:13px}
+
+h2{display:flex;align-items:baseline;gap:10px;margin:28px 0 12px;font-size:14px;font-weight:600;color:var(--text);letter-spacing:-.005em}
+h2:first-child{margin-top:0}
+h2 .meta{font-weight:400;font-size:12.5px}
+
+/* Cards & stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:24px}
+.card{background:var(--ad-panel);border:1px solid var(--ad-hair);border-radius:14px;padding:16px 20px}
+.card.stat{padding:18px 20px}
+.stat b{display:block;font-size:32px;line-height:1.1;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--text);margin-bottom:6px}
+.stat.ac b{color:var(--ad-ac)}
+.stat span{display:block;font-size:12.5px;color:var(--muted)}
+
+/* Rows */
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--ad-hair);font-size:13.5px}
+.row:first-child{padding-top:2px}
+.row:last-child{border-bottom:0;padding-bottom:2px}
+.row .g{flex:1;min-width:0;overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:12px;line-height:1.45}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ad-ok);flex:none}
+.done .g{opacity:.5;text-decoration:line-through}
+
+/* Controls */
+input,textarea,select.sel{width:100%;height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--ad-hair);background:var(--ad-bg);color:var(--text);font:inherit;font-size:13.5px;outline:0;transition:border-color .15s}
+textarea{height:auto;min-height:84px;padding:10px 12px;resize:vertical}
+input:focus,textarea:focus,select.sel:focus{border-color:var(--ad-ac)}
+input[type=checkbox]{width:auto;height:auto;accent-color:var(--ad-ac)}
+.addrow{display:flex;gap:8px;align-items:center}
+.btn{height:36px;padding:0 14px;border:1px solid transparent;border-radius:10px;background:var(--ad-ac);color:var(--on-accent,#03110a);font:600 13px/1 inherit;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background-color .15s,opacity .15s,transform .1s}
+.btn:hover{opacity:.92}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.sm{height:30px;padding:0 11px;font-size:12px;border-radius:8px}
+.btn.ghost{background:var(--ad-hover);border-color:var(--ad-hair);color:var(--text)}
+.btn.ghost:hover{background:var(--ad-active);opacity:1}
+.btn.red{background:rgba(248,113,113,.12);border-color:rgba(248,113,113,.24);color:#fca5a5}
+.btn.red:hover{background:rgba(248,113,113,.2);opacity:1}
+
+/* Pills & feedback */
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:500;padding:3px 9px;border-radius:999px;background:var(--ad-hover);border:1px solid var(--ad-hair);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill.open,.pill.paused{background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.28);color:#fcd34d}
+.pill.doing{background:rgba(96,165,250,.14);border-color:rgba(96,165,250,.3);color:#93c5fd}
+.pill.done{background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.3);color:#6ee7b7}
+.pill.banned,.pill.kicked{background:rgba(248,113,113,.14);border-color:rgba(248,113,113,.3);color:#fca5a5}
+.empty{color:var(--muted);font-size:13px;padding:16px 4px;text-align:center}
+.err{color:#fca5a5;font-size:12.5px;margin-top:10px;padding:8px 12px;border-radius:10px;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.22)}
+.err:empty{display:none}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.act{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.soon{text-align:center;padding:48px 20px;line-height:1.6}.soon b{display:block;font-size:17px;margin-bottom:6px}
+
+/* A/B test bars */
+.ab-ctrl{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ab-btns{display:flex;gap:8px;flex-wrap:wrap}
+.ab-row{display:grid;grid-template-columns:150px 1fr 120px 56px;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--ad-hair)}
+.ab-row:last-child{border-bottom:0}
+.ab-bar{height:8px;border-radius:999px;background:var(--ad-active);overflow:hidden}
+.ab-fill{height:100%;border-radius:999px;background:var(--ad-ac);transition:width .25s ease}
+.ab-num{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+
+/* Grouped copy details & Messages tab */
+.mg-grid{display:grid;grid-template-columns:140px 120px 1fr auto;gap:10px;align-items:center}
+.mg-opts{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;padding-top:12px;border-top:1px solid var(--ad-hair)}
+.mg-chk{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);cursor:pointer}
+.mg-new{margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(52,211,153,.09);border:1px solid rgba(52,211,153,.24);font-size:12.5px;word-break:break-all;color:var(--text)}
+.mg-new:empty{display:none}
+.mg-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.mg-bar input{flex:1;min-width:200px}
+.mg-flt{display:flex;gap:4px;flex-wrap:wrap}
+.mg-flt button{height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--ad-hair);background:none;color:var(--muted);font:500 12px/1 inherit;cursor:pointer;transition:background-color .15s,color .15s,border-color .15s}
+.mg-flt button:hover{background:var(--ad-hover);color:var(--text)}
+.mg-flt button.on{background:var(--ad-active);color:var(--text);border-color:rgba(52,211,153,.4)}
+.mg-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.mg-id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--ad-active);color:var(--text)}
+.mg-who{font-size:13.5px;margin-bottom:2px}
+.mg-code{margin-top:6px;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:8px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.28);color:#fcd34d;font-size:12px}
+.mg-gp{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mg-gp label{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:8px;border:1px solid var(--ad-hair);background:var(--ad-bg);font-size:12px;color:var(--text);cursor:pointer}
+details.grp{margin:0 0 10px;border:1px solid var(--ad-hair);border-radius:12px;background:var(--ad-bg);overflow:hidden}
+details.grp>summary{cursor:pointer;list-style:none;padding:12px 16px;font-size:13.5px;display:flex;gap:10px;align-items:center;background:var(--ad-panel)}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::before{content:'\25B8';color:var(--muted);transition:transform .15s}
+details.grp[open]>summary::before{transform:rotate(90deg)}
+details.grp[open]>summary{border-bottom:1px solid var(--ad-hair)}
+.sub{padding:0 16px 10px}
+.subh{font-size:12px;font-weight:600;color:var(--muted);padding:12px 0 6px;border-top:1px solid var(--ad-hair)}
+details.grp>.sub:first-of-type .subh{border-top:0}
+
+@media (max-width:760px){
+  #app{flex-direction:column}
+  nav{width:auto;flex-direction:row;overflow-x:auto;padding:10px 12px;border-right:0;border-bottom:1px solid var(--ad-hair)}
+  .ad-brand{display:none}
+  nav button{width:auto;flex:none}
+  main{padding:20px 16px 48px}
+  .ab-row{grid-template-columns:110px 1fr 48px}
+  .ab-row .ab-cnt{display:none}
+  .mg-grid{grid-template-columns:1fr 1fr}
+  .mg-grid input,.mg-grid button{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body>
 <div id="gate">Loading…</div>
 <div id="app">
-  <nav id="nav"><button data-t="over" class="on">Overview</button><button data-t="req">Requests</button><button data-t="adm">Admins</button><button data-t="store">Store queue</button><button data-t="site">Site</button><button data-t="ppl">People</button><button data-t="msg">Messages</button></nav>
+  <nav id="nav">
+    <div class="ad-brand"><i></i>Herb Admin<span>console</span></div>
+    <button data-t="over" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Overview</button>
+    <button data-t="ab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>A/B test</button>
+    <button data-t="req"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Requests</button>
+    <button data-t="store"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Store queue</button>
+    <button data-t="site"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Site</button>
+    <button data-t="ppl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>People</button>
+    <button data-t="msg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.7 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Messages</button>
+    <button data-t="adm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3 8-7 10-4-2-7-5-7-10V6l7-4z"/></svg>Admins</button>
+  </nav>
   <main>
     <section class="tab on" id="t-over">
+      <div class="pg-hd"><h1>Overview</h1><span class="meta">Live presence across open Herb tabs</span></div>
       <div class="stats">
-        <div class="card stat"><b id="n-all">0</b><span>Active now</span></div>
+        <div class="card stat ac"><b id="n-all">0</b><span>Active now</span></div>
         <div class="card stat"><b id="n-in">0</b><span>Signed in</span></div>
         <div class="card stat"><b id="n-out">0</b><span>Signed out</span></div>
         <div class="card stat"><b id="n-reg">0</b><span>Accounts created</span></div>
       </div>
       <h2>Signed in right now</h2><div class="card" id="who"></div>
       <p class="meta" style="margin-top:16px">Counts open Herb tabs that checked in within the last 3 minutes. One person with two tabs shows twice.</p>
+    </section>
+    <section class="tab" id="t-ab">
+      <div class="pg-hd"><h1>UI A/B test</h1><span class="pill" id="ab-status">Loading…</span></div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="ab-ctrl">
+          <div><b id="ab-window">7-day UI test (ui-2026-12)</b><div class="meta" id="ab-sub">Comparing Classic (A) vs New Look (B) across Desktop, Messages and App Store.</div></div>
+          <div class="ab-btns">
+            <button class="btn sm" id="ab-start">Start 7-day test</button>
+            <button class="btn sm ghost" id="ab-pause">Pause</button>
+            <button class="btn sm ghost" id="ab-win-b">Ship New Look (B)</button>
+            <button class="btn sm ghost" id="ab-win-a">Keep Classic (A)</button>
+          </div>
+        </div>
+        <div class="meta" id="ab-msg" style="margin-top:8px"></div>
+      </div>
+      <div class="stats">
+        <div class="card stat ac"><b id="ab-total">0</b><span>Total votes</span></div>
+        <div class="card stat"><b id="ab-rate">–</b><span>Like New Look</span></div>
+        <div class="card stat"><b id="ab-sw">0</b><span>Switched back</span></div>
+        <div class="card stat"><b id="ab-conf">Early</b><span>Signal (need 30+)</span></div>
+      </div>
+      <h2>Results by area</h2>
+      <div class="card" id="ab-card"><div class="empty">Loading answers…</div></div>
+      <h2>Recent notes</h2>
+      <div class="card" id="ab-notes"><div class="empty">No written feedback yet.</div></div>
     </section>
     <section class="tab" id="t-req">
       <h2>Log something that needs adding</h2>
@@ -112,9 +224,6 @@ details.grp{margin:0 0 10px;border:1px solid rgba(255,255,255,.08);border-radius
       <h2>Releases</h2>
       <div class="card" id="sr-list"></div>
       <div class="meta" style="margin:6px 4px">Unreleased items are only visible to admins. Releasing one shows it to everyone in Herb’s App Store; turning it off hides it again.</div>
-      <h2>New look test (ended)</h2>
-      <div class="card" id="ab-card"><div class="empty">Loading answers…</div></div>
-      <div class="meta" style="margin:6px 4px">The test is over: Desktop kept the new look, Standard proxy went back to the old one. These are the answers people gave.</div>
     </section>
     <section class="tab" id="t-ppl">
       <h2>Message people</h2>
@@ -127,21 +236,50 @@ details.grp{margin:0 0 10px;border:1px solid rgba(255,255,255,.08);border-radius
       <div class="card"><div id="pp-glist"></div><p class="meta" style="margin:10px 0 0">Everyone who opens Herb without an account gets a random visitor ID on their device. You can only kick visitors: banners need an account.</p></div>
     </section>
     <section class="tab" id="t-msg">
-      <h2>Make a link (Messages or App Store)</h2>
+      <div class="pg-hd"><h1>Messages &amp; copies</h1><span class="meta" id="mg-sum">Copy IDs for Messages and App Store</span></div>
+      <h2>Create link</h2>
       <div class="card">
-        <div class="addrow" style="flex-wrap:wrap"><select id="mg-app" class="sel" title="Which app"><option value="messages">Messages</option><option value="store">App Store</option></select><select id="mg-pf" class="sel" title="Link code"></select><input id="mg-lb" placeholder="Who is it for? (optional note)" maxlength="40" style="flex:1;min-width:160px"><button class="btn" id="mg-go">Make link</button></div>
-        <label class="meta" id="mg-openrow" style="display:none;margin-top:10px"><input type="checkbox" id="mg-open" style="width:auto"> Open link: gives every visitor their own new copy (this is what old copies are sent to when they move)</label>
-        <div class="err" id="mg-e"></div><div id="mg-new" class="meta" style="margin-top:10px;word-break:break-all"></div>
-        <p class="meta" style="margin:12px 0 0">An ID looks like <b>12-0001-0002</b>: the giver code, the copy that handed it over (0000 = straight from the giver), then the copy's own number. Whoever opens a used link is given a fresh copy of their own.</p>
+        <div class="mg-grid">
+          <select id="mg-app" class="sel" title="Which app"><option value="messages">Messages</option><option value="store">App Store</option></select>
+          <select id="mg-pf" class="sel" title="Link code"></select>
+          <input id="mg-lb" placeholder="Who is it for? (optional note)" maxlength="40">
+          <button class="btn" id="mg-go">Make link</button>
+        </div>
+        <div class="mg-opts">
+          <label class="mg-chk" id="mg-openrow" style="display:none"><input type="checkbox" id="mg-open"> Open link (gives each visitor a fresh copy)</label>
+          <label class="mg-chk" id="mg-legrow" style="display:none"><input type="checkbox" id="mg-leg"> Auto-issue <span class="mono">12-2232-…</span> to old ID-less copies</label>
+        </div>
+        <div class="err" id="mg-e"></div>
+        <div id="mg-new" class="mg-new"></div>
+        <p class="meta" style="margin:12px 0 0">IDs follow <span class="mono">PP-NNNN-NNNN</span> (giver code, parent copy, own number). Opening a used link mints a fresh copy.</p>
       </div>
-      <label class="meta" id="mg-legrow" style="display:none;margin:12px 4px 0"><input type="checkbox" id="mg-leg" style="width:auto"> Give old copies (from before IDs) an ID automatically when they sign in: <b class="mono">12-2232-…</b>. Untick to stop letting new ID-less copies in.</label>
       <div id="mg-givers" style="display:none">
-        <h2>Link givers</h2><div class="card" id="mg-glist"></div>
-        <div class="card" style="margin-top:10px"><div class="addrow" style="flex-wrap:wrap"><input id="mg-gu" placeholder="Their Herb username" autocapitalize="none" maxlength="20" style="flex:1;min-width:160px"><span id="mg-gp" class="meta" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"></span><button class="btn" id="mg-ga">Make giver</button></div><div class="err" id="mg-ge"></div></div>
+        <h2>Link givers</h2>
+        <div class="card" id="mg-glist"></div>
+        <div class="card" style="margin-top:10px">
+          <div class="addrow" style="flex-wrap:wrap;gap:10px">
+            <input id="mg-gu" placeholder="Herb username" autocapitalize="none" maxlength="20" style="flex:1;min-width:170px">
+            <span id="mg-gp" class="mg-gp"></span>
+            <button class="btn" id="mg-ga">Make giver</button>
+          </div>
+          <div class="err" id="mg-ge"></div>
+        </div>
       </div>
       <h2>Copies</h2>
-      <div class="card"><input id="mg-q" placeholder="Search by ID, username, handle or status"><div id="mg-list" style="margin-top:8px"></div></div>
-      <p class="meta" style="margin-top:12px">Ban: locks the copy until the link giver’s code is entered. Chain ban: also bans whoever gave it to them (admins and link givers get a “careful who you share with” note instead). Kick: switches the copy off for good without banning the person. Pause: maintenance until you resume. Wait: asks them to hold on for 3 minutes. Change: they must pick a new @handle.</p>
+      <div class="card">
+        <div class="mg-bar">
+          <input id="mg-q" placeholder="Search by ID, username, @handle or status">
+          <div class="mg-flt" id="mg-flt">
+            <button class="on" data-f="all">All</button>
+            <button data-f="messages">Messages</button>
+            <button data-f="store">App Store</button>
+            <button data-f="ok">Active</button>
+            <button data-f="flagged">Banned / Kicked</button>
+          </div>
+        </div>
+        <div id="mg-list"></div>
+      </div>
+      <p class="meta" style="margin-top:12px">Ban locks until giver unlock code is entered. Chain ban also bans the parent copy (never admins/givers). Kick disables without banning. Pause holds until resumed. Wait pauses for 3 min.</p>
     </section>
   </main>
 </div>
@@ -240,20 +378,84 @@ details.grp{margin:0 0 10px;border:1px solid rgba(255,255,255,.08);border-radius
       db.ref('herb/site/banner').set(t ? { text: t, on: $('sb-on').checked, at: TS(), by: (HerbAuth.state().name || '') } : null)
         .then(function () { $('sb-msg').textContent = t ? ($('sb-on').checked ? 'Saved. Everyone sees it now.' : 'Saved, but hidden. Tick “Show it now” to show it.') : 'Banner removed.'; })
         .catch(function (err) { $('sb-msg').textContent = 'Couldn’t save: ' + (err && err.code || err); }); };
-    // ---- New look A/B test: answers from herb/uivotes ----
+    // ---- 7-day UI A/B test: results from herb/uivotes + live config in herb/site/ab ----
+    function paintABConfig() {
+      var ab = (siteVal && siteVal.ab) || {};
+      var now = Date.now() + offset;
+      var pill = $('ab-status'), sub = $('ab-sub');
+      if (ab.winner === 'b') { pill.className = 'pill done'; pill.textContent = 'Shipped: New Look (B)'; sub.textContent = 'Everyone is locked to the redesigned UI.'; }
+      else if (ab.winner === 'a') { pill.className = 'pill'; pill.textContent = 'Locked: Classic (A)'; sub.textContent = 'Everyone is locked to the classic UI.'; }
+      else if (ab.active === false) { pill.className = 'pill paused'; pill.textContent = 'Paused'; sub.textContent = 'Test paused; new prompts are off.'; }
+      else {
+        var ends = ab.endsAt || (Date.parse('2026-12-16T00:00:00Z') + 7 * 86400000);
+        var left = Math.max(0, ends - now);
+        var days = Math.ceil(left / 86400000);
+        pill.className = left > 0 ? 'pill done' : 'pill open';
+        pill.textContent = left > 0 ? ('Running · ' + days + 'd left') : 'Window ended';
+        sub.textContent = left > 0 ? '50/50 split active across Desktop, Messages (iMessage B) and App Store.' : '7-day window finished — review results below and pick a winner.';
+      }
+    }
+    function saveAB(patch, msg) {
+      $('ab-msg').textContent = 'Saving…';
+      db.ref('herb/site/ab').set(patch).then(function () { $('ab-msg').textContent = msg; }, function (err) { $('ab-msg').textContent = 'Could not save: ' + (err && err.code || err); });
+    }
+    $('ab-start').onclick = function () { var t = Date.now(); saveAB({ id: 'ui-2026-12', active: true, startedAt: t, endsAt: t + 7 * 86400000, winner: null }, 'Started a fresh 7-day A/B test.'); };
+    $('ab-pause').onclick = function () { var cur = (siteVal && siteVal.ab) || {}; saveAB(Object.assign({ id: 'ui-2026-12' }, cur, { active: false, winner: null }), 'Test paused.'); };
+    $('ab-win-b').onclick = function () { if (!confirm('Ship New Look (B) to everyone and end the test?')) return; var cur = (siteVal && siteVal.ab) || {}; saveAB(Object.assign({ id: 'ui-2026-12' }, cur, { active: false, winner: 'b' }), 'Shipped New Look (B) to everyone.'); };
+    $('ab-win-a').onclick = function () { if (!confirm('Lock Classic (A) for everyone and end the test?')) return; var cur = (siteVal && siteVal.ab) || {}; saveAB(Object.assign({ id: 'ui-2026-12' }, cur, { active: false, winner: 'a' }), 'Locked Classic (A) for everyone.'); };
+
     function paintAB(snap) {
-      var all = []; snap.forEach(function (c) { all.push(c.val()); }); all.sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
-      function cnt(m, v) { return all.filter(function (x) { return (!m || x.mode === m) && x.vote === v; }).length; }
-      function line(label, m) { var u = cnt(m, 'up'), d = cnt(m, 'down'), n = u + d, pct = n ? Math.round(u / n * 100) : 0;
-        return '<div class="row"><div class="g"><b>' + label + '</b><div class="meta">' + n + ' answer' + (n === 1 ? '' : 's') + '</div></div><span class="pill done">👍 ' + u + '</span><span class="pill">👎 ' + d + '</span><b style="width:44px;text-align:right">' + (n ? pct + '%' : '–') + '</b></div>'; }
-      var notes = all.filter(function (x) { return x.note; }).slice(0, 12);
-      $('ab-card').innerHTML = line('Everyone', '') + line('Standard proxy', 'standard') + line('Desktop', 'desktop') +
-        '<div class="row"><div class="g"><b>Switched back to the old look</b></div><b>' + all.filter(function (x) { return x.switched; }).length + '</b></div>' +
-        (notes.length ? '<div class="row" style="display:block"><b>What people said</b>' + notes.map(function (x) { return '<div class="meta" style="margin-top:6px;font-size:12.5px;color:var(--text)">' + (x.vote === 'up' ? '👍' : '👎') + ' ' + esc(x.note) + ' <span class="meta">· ' + esc(x.mode) + '</span></div>'; }).join('') + '</div>' : '') ;
+      paintABConfig();
+      var ab = (siteVal && siteVal.ab) || {};
+      var testId = ab.id || 'ui-2026-12';
+      var since = typeof ab.startedAt === 'number' ? ab.startedAt : 0;
+      // Ignore retired votes from the previous A/B test (they have no test === 'ui-2026-12' field)
+      var all = [];
+      snap.forEach(function (c) {
+        var v = c.val();
+        if (!v || v.test !== testId) return;
+        if (since && v.t && v.t < since) return;
+        all.push(v);
+      });
+      all.sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
+      function matchArea(x, key) {
+        if (!key) return true;
+        var a = (x.area || x.mode || '').toLowerCase();
+        if (key === 'desktop') return a === 'desktop' || a === 'standard';
+        return a === key;
+      }
+      function cnt(key, v) { return all.filter(function (x) { return matchArea(x, key) && x.vote === v; }).length; }
+      var totUp = cnt('', 'up'), totDn = cnt('', 'down'), tot = totUp + totDn;
+      var pctAll = tot ? Math.round(totUp / tot * 100) : 0;
+      $('ab-total').textContent = tot;
+      $('ab-rate').textContent = tot ? pctAll + '%' : '–';
+      $('ab-sw').textContent = all.filter(function (x) { return x.switched; }).length;
+      $('ab-conf').textContent = tot < 30 ? 'Early' : (pctAll >= 58 ? 'New wins' : pctAll <= 42 ? 'Classic' : 'Close');
+
+      function row(label, key) {
+        var u = cnt(key, 'up'), d = cnt(key, 'down'), n = u + d, pct = n ? Math.round(u / n * 100) : 0;
+        return '<div class="ab-row"><div><b>' + label + '</b><div class="meta">' + n + ' vote' + (n === 1 ? '' : 's') + '</div></div>' +
+          '<div class="ab-bar"><div class="ab-fill" style="width:' + pct + '%"></div></div>' +
+          '<div class="meta ab-cnt" style="text-align:right;font-variant-numeric:tabular-nums">' + u + ' like · ' + d + ' classic</div>' +
+          '<div class="ab-num">' + (n ? pct + '%' : '–') + '</div></div>';
+      }
+      $('ab-card').innerHTML =
+        row('Everyone', '') +
+        row('Desktop & Proxy', 'desktop') +
+        row('Messages', 'messages') +
+        row('App Store', 'appstore') +
+        row('Settings', 'settings');
+
+      var notes = all.filter(function (x) { return x.note; }).slice(0, 20);
+      $('ab-notes').innerHTML = notes.length ? notes.map(function (x) {
+        var area = x.area || x.mode || 'herb';
+        return '<div class="row"><div class="g">' + esc(x.note) + '<div class="meta">' + esc(area) + (x.t ? ' · ' + ago(x.t) : '') + '</div></div>' +
+          '<span class="pill ' + (x.vote === 'up' ? 'done' : '') + '">' + (x.vote === 'up' ? 'Like New' : 'Classic') + '</span></div>';
+      }).join('') : '<div class="empty">No written feedback yet.</div>';
     }
     var abSnap = null;
-    db.ref('herb/uivotes').on('value', function (s) { abSnap = s; paintAB(s); }, function () { $('ab-card').innerHTML = '<div class="empty">Answers can’t be read yet (the database rules for the new look test aren’t published).</div>'; });
-    siteRef.on('value', function () { if (abSnap) paintAB(abSnap); });
+    db.ref('herb/uivotes').on('value', function (s) { abSnap = s; paintAB(s); }, function () { $('ab-card').innerHTML = '<div class="empty">Answers can’t be read yet (check database rules for herb/uivotes).</div>'; });
+    siteRef.on('value', function () { paintABConfig(); if (abSnap) paintAB(abSnap); });
     db.ref('.info/serverTimeOffset').on('value', function (s) { offset = s.val() || 0; });
     db.ref('herb/presence').on('value', function (s) { presence = s.val() || {}; paintPresence(); }); setInterval(paintPresence, 15000);
     db.ref('herb/users').on('value', function (s) { $('n-reg').textContent = s.numChildren(); });
@@ -290,7 +492,7 @@ details.grp{margin:0 0 10px;border:1px solid rgba(255,255,255,.08);border-radius
 <script>
 // ---- Messages tab: links, givers, and every copy with its commands ----
 (function () {
-  var $ = function (i) { return document.getElementById(i); }, started = false, isAdmin = false, data = null, timer = 0;
+  var $ = function (i) { return document.getElementById(i); }, started = false, isAdmin = false, data = null, timer = 0, flt = 'all';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ago(t) { if (!t) return 'never'; var s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + 'm ago' : s < 86400 ? Math.floor(s / 3600) + 'h ago' : Math.floor(s / 86400) + 'd ago'; }
   function call(path, body) { return HerbAuth.token().then(function (t) { return HerbCopies.api(path, { token: t, body: body || {} }); }); }
@@ -310,18 +512,30 @@ details.grp{margin:0 0 10px;border:1px solid rgba(255,255,255,.08);border-radius
       $('mg-glist').innerHTML = (data.givers || []).map(function (g) { return '<div class="row"><div class="g"><b>' + esc(g.name || g.uid) + '</b><div class="meta">codes ' + g.prefixes.join(', ') + '</div></div><button class="btn sm red" data-rg="' + esc(g.uid) + '">Remove</button></div>'; }).join('') || '<div class="empty">No givers yet. You can make links yourself; givers hand them out.</div>';
       if (!$('mg-gp').children.length) $('mg-gp').innerHTML = data.prefixes.map(function (p) { return '<label><input type="checkbox" value="' + p + '" style="width:auto"> ' + p + '</label>'; }).join('');
     }
+    var totalAll = data.copies.length;
+    var activeCnt = data.copies.filter(function (c) { return c.status === 'ok'; }).length;
+    var flaggedCnt = data.copies.filter(function (c) { return c.status === 'banned' || c.status === 'kicked'; }).length;
+    if ($('mg-sum')) $('mg-sum').textContent = totalAll + ' total · ' + activeCnt + ' active · ' + flaggedCnt + ' banned/kicked';
     var q = $('mg-q').value.trim().toLowerCase();
-    var rows = data.copies.filter(function (c) { return !q || [c.id, c.app, c.user, c.handle, c.name, c.status, c.label].join(' ').toLowerCase().indexOf(q) >= 0; }).slice(0, 200);
+    var rows = data.copies.filter(function (c) {
+      if (flt === 'messages' && c.app === 'store') return false;
+      if (flt === 'store' && c.app !== 'store') return false;
+      if (flt === 'ok' && c.status !== 'ok') return false;
+      if (flt === 'flagged' && c.status !== 'banned' && c.status !== 'kicked') return false;
+      return !q || [c.id, c.app, c.user, c.handle, c.name, c.status, c.label].join(' ').toLowerCase().indexOf(q) >= 0;
+    }).slice(0, 200);
     var rowHtml = function (c) {
-      var who = c.owner ? '<b>' + esc(c.name || c.user) + '</b> <span class="meta">@' + esc(c.handle || '?') + ' · account ' + esc(c.user) + '</span>' : '<span class="meta">' + (c.legacy ? 'old copy, grandfathered in' : c.open ? 'open link (new-copy / move-over link)' : 'nobody yet') + (c.label ? ' · ' + esc(c.label) : '') + '</span>';
+      var who = c.owner ? '<b>' + esc(c.name || c.user) + '</b> <span class="meta">@' + esc(c.handle || '?') + ' · ' + esc(c.user) + '</span>' : '<span class="meta">' + (c.legacy ? 'Grandfathered copy' : c.open ? 'Open move-over link' : 'Unclaimed') + (c.label ? ' · ' + esc(c.label) : '') + '</span>';
       var st = c.status === 'ok' && c.waitUntil > Date.now() ? 'waiting' : c.status;
       var act = isAdmin ? '<div class="act">' + [['ban', c.status === 'banned' ? null : 'Ban'], ['unban', c.status === 'banned' ? 'Unban' : null], ['chainban', 'Chain ban'], ['kick', c.status === 'kicked' ? null : 'Kick'],
         [c.status === 'paused' ? 'resume' : 'pause', c.status === 'paused' ? 'Resume' : 'Pause'], ['wait', 'Wait 3 min'], ['change', c.forceHandle ? null : 'Change handle']].filter(function (a) { return a[1]; })
         .map(function (a) { return '<button class="btn sm ' + (/ban|kick/.test(a[0]) && a[0] !== 'unban' ? 'red' : 'ghost') + '" data-cmd="' + a[0] + '" data-id="' + c.id + '">' + a[1] + '</button>'; }).join('') + '</div>' : '';
-      return '<div class="row" style="align-items:flex-start"><div class="g"><span class="mono"><b>' + c.id + '</b></span> <span class="pill done">' + (c.app === 'store' ? 'App Store' : 'Messages') + '</span> <span class="pill ' + esc(c.status) + '">' + esc(st) + '</span>' + (c.forceHandle ? ' <span class="pill open">must change handle</span>' : '') +
-        '<div>' + who + '</div><div class="meta">from ' + (c.parent ? '<span class="mono">' + c.parent + '</span>' + (c.parentUser ? ' (' + esc(c.parentUser) + ')' : '') : 'a giver directly') + ' · handed out ' + c.kids + ' · seen ' + ago(c.seen) + '</div>' +
-        (c.banCode ? '<div class="meta" style="color:#fcd34d">Unlock code to read to them: <b class="mono">' + esc(c.banCode) + '</b></div>' : '') + act + '</div>' +
-        '<button class="btn sm ghost" data-copy="' + c.id + '" data-app="' + c.app + '" title="Copy the link">Link</button></div>';
+      return '<div class="row" style="align-items:flex-start"><div class="g">' +
+        '<div class="mg-head"><span class="mg-id">' + c.id + '</span><span class="pill done">' + (c.app === 'store' ? 'App Store' : 'Messages') + '</span><span class="pill ' + esc(c.status) + '">' + esc(st) + '</span>' + (c.forceHandle ? '<span class="pill open">must change handle</span>' : '') + '</div>' +
+        '<div class="mg-who">' + who + '</div>' +
+        '<div class="meta">from ' + (c.parent ? '<span class="mono">' + c.parent + '</span>' + (c.parentUser ? ' (' + esc(c.parentUser) + ')' : '') : 'giver directly') + ' · shared ' + c.kids + ' · seen ' + ago(c.seen) + '</div>' +
+        (c.banCode ? '<div class="mg-code">Unlock code: <b class="mono">' + esc(c.banCode) + '</b></div>' : '') + act + '</div>' +
+        '<button class="btn sm ghost" data-copy="' + c.id + '" data-app="' + c.app + '" title="Copy link">Copy link</button></div>';
     };
     // organised by the ID: first the code (12, 20, 25, 30, 32), then the copy that handed them over (the middle number), then the copies themselves
     var byCode = {}; rows.forEach(function (c) { var pt = c.id.split('-'); ((byCode[pt[0]] = byCode[pt[0]] || {})[pt[1]] = byCode[pt[0]][pt[1]] || []).push(c); });
@@ -339,6 +553,7 @@ details.grp{margin:0 0 10px;border:1px solid rgba(255,255,255,.08);border-radius
     if (started) return; started = true;
     $('mg-leg').onchange = function () { call('legacy', { on: $('mg-leg').checked }).then(load); };
     $('mg-q').oninput = function () { if (data) paint(); };
+    if ($('mg-flt')) $('mg-flt').onclick = function (e) { var b = e.target.closest('button[data-f]'); if (!b) return; flt = b.dataset.f; $('mg-flt').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); if (data) paint(); };
     $('mg-go').onclick = function () {
       $('mg-e').textContent = ''; $('mg-go').disabled = true;
       call('gen', { app: $('mg-app').value, prefix: $('mg-pf').value, label: $('mg-lb').value, open: $('mg-open').checked }).then(function (r) {

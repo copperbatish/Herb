@@ -37,6 +37,7 @@
 <script src="/js/copies.js"></script>
 <script src="/js/cloak.js"></script>
 <script src="/js/proxy-links.js"></script>
+<script src="/js/ui-ab.js"></script>
 <style>
 /* Messages: a chat app in the style of Apple Messages. Uses Herb accounts and shared conversations. */
 :root{--bg:#fff;--side:#f2f2f7;--line:rgba(60,60,67,.16);--t1:#000;--t2:#8a8a8e;--in:#e9e9eb;--intx:#000;--out:#1a8cff;--out2:#0a7aff;--outtx:#fff;--blue:#0a7aff;--field:#fff;--fieldbd:#d1d1d6;--hdr:rgba(249,249,249,.88);--vh:100dvh}
@@ -296,6 +297,44 @@ input,textarea{font:inherit;color:var(--t1)}
   #R[data-pane=chat] .chat{animation:paneIn .24s cubic-bezier(.22,1,.36,1)}
   @keyframes paneIn{from{transform:translateX(26px);opacity:.75}to{transform:none;opacity:1}}
 }
+/* ===== Variant B (html.ab-b): closer to native iOS 18 / iPadOS 18 iMessage ===== */
+html.ab-b{--out:#007aff;--out2:#007aff;--blue:#007aff;--in:#e9e9eb;--hdr:rgba(249,249,249,.78);--side:#f2f2f7}
+@media (prefers-color-scheme:dark){html.ab-b:not([data-theme=light]){--out:#0a84ff;--out2:#0a84ff;--blue:#0a84ff;--in:#262629;--hdr:rgba(20,20,22,.78);--side:#000}}
+html.ab-b[data-theme=dark]{--out:#0a84ff;--out2:#0a84ff;--blue:#0a84ff;--in:#262629;--hdr:rgba(20,20,22,.78);--side:#000}
+html.ab-b .side-hd{backdrop-filter:saturate(2) blur(26px);-webkit-backdrop-filter:saturate(2) blur(26px)}
+html.ab-b .sh-title{font-size:34px;font-weight:700;letter-spacing:-.015em;padding-bottom:6px}
+html.ab-b .srch{border-radius:11px;background:rgba(118,118,128,.13);min-height:36px;padding:0 6px 0 10px}
+html.ab-b .srch input{min-height:36px;font-size:16px}
+html.ab-b .list{padding:4px 0 calc(8px + env(safe-area-inset-bottom))}
+html.ab-b .row{margin:1px 10px;border-radius:12px;padding:0 0 0 calc(4px + env(safe-area-inset-left))}
+html.ab-b .row .av{width:46px;height:46px;font-size:18px;box-shadow:inset 0 0 0 .5px rgba(127,127,127,.22)}
+html.ab-b .row .body{padding:11px calc(12px + env(safe-area-inset-right)) 11px 0}
+html.ab-b .row .nm{font-size:16px;letter-spacing:-.01em}
+html.ab-b .row .pv{font-size:14.5px;line-height:1.32;margin-top:2px}
+html.ab-b .row .tm{font-size:14px}
+html.ab-b .row.on{background:var(--blue);box-shadow:0 1px 2px rgba(0,122,255,.18)}
+html.ab-b .row.on + .row .body{border-top:0}
+html.ab-b .ch{backdrop-filter:saturate(2) blur(28px);-webkit-backdrop-filter:saturate(2) blur(28px);min-height:calc(62px + env(safe-area-inset-top));padding-bottom:9px}
+html.ab-b .ch .av{box-shadow:0 1px 4px rgba(0,0,0,.14)}
+html.ab-b .ch .who{font-size:12.5px;font-weight:500;letter-spacing:-.005em}
+html.ab-b .ch .calls button{width:36px;height:36px;background:rgba(118,118,128,.12)}
+html.ab-b .b{border-radius:19px;padding:8px 13px 8.5px;font-size:16.5px;line-height:1.34;letter-spacing:-.006em}
+html.ab-b .me .b{background:linear-gradient(180deg,color-mix(in srgb,var(--out) 92%,#fff),var(--out2));box-shadow:inset 0 .5px 0 rgba(255,255,255,.18)}
+html.ab-b .ln:not(.me):not(.gap) .b:not(.pic):not(.big){border-top-left-radius:5px}
+html.ab-b .ln:not(.me):not(.tail) .b:not(.pic):not(.big){border-bottom-left-radius:5px}
+html.ab-b .ln.me:not(.gap) .b:not(.pic):not(.big){border-top-right-radius:5px}
+html.ab-b .ln.me:not(.tail) .b:not(.pic):not(.big){border-bottom-right-radius:5px}
+html.ab-b .stamp{font-size:11px;font-weight:600;letter-spacing:.01em;margin:16px 0 8px}
+html.ab-b .rcpt{font-size:11.5px;font-weight:600;letter-spacing:.005em}
+html.ab-b .tb{padding:4px 7px;border-radius:16px;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+html.ab-b .composer{backdrop-filter:saturate(2) blur(26px);-webkit-backdrop-filter:saturate(2) blur(26px);border-top:.5px solid var(--line)}
+html.ab-b .bar{padding:8px calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));gap:8px}
+html.ab-b .plus{width:34px;height:34px;margin-bottom:3px;background:rgba(118,118,128,.18);color:var(--t2)}
+html.ab-b .field{border-radius:22px;border:.5px solid var(--fieldbd);min-height:38px;padding:0 3px 0 15px;box-shadow:none}
+html.ab-b .field:focus-within{border-color:rgba(118,118,128,.45);box-shadow:none}
+html.ab-b .field textarea{font-size:16.5px;padding:8px 4px 8px 0}
+html.ab-b .send{width:34px;height:34px;margin-bottom:2px}
+html.ab-b .send::before{width:28px;height:28px;background:var(--blue)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>

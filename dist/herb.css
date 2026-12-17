@@ -870,3 +870,110 @@ html.icons-color body.ui-mac #start-btn svg{color:#fff}
 
 /* account button in the menu bar (it lost its old home in the tray) */
 #menubar .acctst{display:flex;align-items:center;gap:5px;width:auto;padding:0 8px}#menubar .acctst svg{width:13px;height:13px}#menubar .acctst .lbl{font-size:12.5px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* /css/std-bar.css */
+/* Standard proxy, "Bar" style. Opt-in via Settings > Interface (html.std-bar, set by herb-settings.js).
+   Tabs and address bar on top, one calm start page in the middle, the apps along the bottom.
+   The original sidebar is the default and is untouched: every rule here needs html.std-bar. */
+
+/* ---------- shell: the sidebar becomes a bottom bar ---------- */
+html.std-bar body.ui-standard{--side:0px;--bar:64px}
+html.std-bar body.ui-standard #wins{left:0!important;top:0!important;right:0!important;bottom:var(--bar)!important}
+html.std-bar body.ui-standard .win{border-radius:0!important;border:0!important;box-shadow:none!important}
+html.std-bar body.ui-standard .win .body{border-radius:0}
+html.std-bar body.ui-standard #side{top:auto;bottom:0;left:0;right:0;width:auto;height:var(--bar);flex-direction:row;align-items:center;gap:16px;padding:0 16px;
+  background:var(--surface);border-top:1px solid var(--border);backdrop-filter:none;-webkit-backdrop-filter:none;transition:none}
+html.std-bar #side .sd-top,html.std-bar #sd-rail{display:none}
+
+/* left: proxy status and account, quiet text */
+html.std-bar #side .sd-bot{order:-1;flex-direction:row;align-items:center;gap:8px;border:0;padding:0;margin:0}
+html.std-bar #sd-ping{flex-direction:row;gap:8px;min-width:0;width:auto;height:36px;padding:0 8px;border-radius:8px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+html.std-bar #sd-ping .sd-l{overflow:visible}
+html.std-bar body.ui-standard #sideacct #acctchip{width:auto;height:36px;padding:0 10px;border-radius:8px}
+
+/* right: icon over label */
+html.std-bar #sd-apps{order:1;margin-left:auto;flex:0 1 auto;flex-direction:row;align-items:center;gap:4px;overflow-x:auto;overflow-y:hidden;min-width:0}
+html.std-bar .sd-item{flex:none;width:auto;min-width:64px;height:48px;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:0 12px;border-radius:12px;
+  font-size:11.5px;font-weight:500;transition:background-color .15s,color .15s}
+html.std-bar .sd-item .sd-ic{width:20px;height:20px}
+html.std-bar .sd-item .sd-l{overflow:visible;text-overflow:clip}
+html.std-bar .sd-item.on{background:var(--surface-2);color:var(--text)}
+html.std-bar .sd-item.on::before{display:none}
+html.std-bar .sd-item.on .sd-ic{color:rgb(var(--accent-rgb));filter:none}
+html.std-bar .sd-item:focus-visible,html.std-bar #sd-ping:focus-visible{outline:2px solid rgb(var(--accent-rgb));outline-offset:-2px}
+@media (max-width:720px){
+  html.std-bar body.ui-standard{--bar:60px}
+  html.std-bar #side .sd-bot{display:none}
+  html.std-bar body.ui-standard #side{padding:0 8px}
+  html.std-bar #sd-apps{margin:0;flex:1;justify-content:flex-start}
+  html.std-bar .sd-item{min-width:56px;padding:0 6px;font-size:10.5px}
+}
+
+/* ---------- browser page: tabs, address bar and the start page ---------- */
+html.std-bar #tabs{padding:8px 12px 0;gap:4px;background:var(--surface-2)}
+html.std-bar .tab{border-radius:10px 10px 0 0;padding:9px 12px;animation:none}
+html.std-bar .tab.active{box-shadow:none}
+html.std-bar #nav{padding:8px 12px;gap:4px}
+html.std-bar #addr{height:36px;border-radius:12px}
+html.std-bar #addr:focus-within{box-shadow:none}
+html.std-bar #addr #star.on{filter:none}
+
+html.std-bar #ntp{background:var(--surface)}
+html.std-bar .center{justify-content:flex-start;padding:max(48px,14vh) 24px 48px}
+html.std-bar .logo{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:400;font-size:clamp(64px,9vw,92px);letter-spacing:-.02em;
+  background:none;-webkit-background-clip:border-box;background-clip:border-box;color:rgb(var(--accent-rgb));filter:none}
+html.std-bar .tag{display:none}
+html.std-bar #search{width:min(560px,100%);height:52px;margin-top:32px;padding:0 20px;border-radius:16px;background:var(--surface-2);
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+html.std-bar #search:focus-within{box-shadow:none}
+html.std-bar #tiles{grid-template-columns:repeat(4,88px);gap:24px 16px;width:auto;max-width:100%;margin-top:40px}
+html.std-bar .tile{gap:8px;font-size:12px;transition:color .15s}
+html.std-bar .tile .hicon{border-radius:16px!important;transition:none;box-shadow:none}
+html.std-bar .tile:hover .hicon{transform:none}
+html.std-bar #q:focus-visible{outline:none}
+html.std-bar .tile .hicon.ltr{text-shadow:none}html.std-bar .tile .hicon svg{filter:none}
+html.std-bar .tile:focus-visible{outline:2px solid rgb(var(--accent-rgb));outline-offset:4px;border-radius:12px}
+html.std-bar #bms{width:min(560px,100%);margin-top:40px}
+html.std-bar .bmh{text-transform:none;letter-spacing:0;font-size:12px}
+html.std-bar .bm:hover{box-shadow:none}
+@media (max-width:520px){html.std-bar #tiles{grid-template-columns:repeat(4,1fr)}}
+@media (prefers-reduced-motion:reduce){html.std-bar *{transition:none!important;animation:none!important}}
+
+/* /css/ab-b.css */
+/* Variant B (html.ab-b) polish for the Herb Desktop shell.
+   Calm macOS-style glass: hairline window borders, cleaner Dock pill, quieter menu bar, zero neon sprawl. */
+html.ab-b body.ui-mac #menubar{
+  background:rgba(12,16,14,.42);
+  border-bottom:.5px solid rgba(255,255,255,.10);
+  text-shadow:none;
+  letter-spacing:.005em;
+}
+html.ab-b.th-light body.ui-mac #menubar{
+  background:rgba(248,250,249,.62);
+  border-bottom-color:rgba(0,0,0,.08);
+  color:#111;
+}
+html.ab-b body.ui-mac .win{
+  border-radius:14px;
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 24px 64px rgba(0,0,0,.52),0 0 0 .5px rgba(0,0,0,.45);
+}
+html.ab-b body.ui-mac .win.focused{
+  border-color:rgba(255,255,255,.22);
+  box-shadow:0 30px 80px rgba(0,0,0,.62),0 0 0 .5px rgba(0,0,0,.5);
+}
+html.ab-b body.ui-mac #taskbar{
+  border-radius:20px;
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow:0 16px 40px rgba(0,0,0,.42),inset 0 .5px 0 rgba(255,255,255,.18);
+}
+html.ab-b body.ui-mac #taskbar .tbbtn::after{
+  width:5px;
+  height:5px;
+  border-radius:50%;
+}
+html.ab-b .hicon{
+  box-shadow:inset 0 .5px 0 rgba(255,255,255,.12),0 6px 16px rgba(0,0,0,.32);
+}
+html.ab-b .hicon svg{filter:none}
+@media (prefers-reduced-motion:reduce){html.ab-b *{transition:none!important;animation:none!important}}

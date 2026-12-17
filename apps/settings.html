@@ -3,57 +3,75 @@
 <link rel="icon" href="/images/logo/herb.svg" type="image/svg+xml"><title>Settings</title>
 <link rel="stylesheet" href="/css/herb.css"><link rel="stylesheet" href="/css/app.css">
 <style>
-body{overflow:hidden;display:flex;height:100vh}
-nav{width:200px;flex:none;background:var(--surface-2);border-right:1px solid var(--border);padding:12px 8px;display:flex;flex-direction:column;gap:2px;overflow:auto}
-nav button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:var(--muted);padding:10px 12px;border-radius:10px;cursor:pointer;font-size:13.5px;font-weight:600;text-align:left}
-nav button:hover{background:rgba(255,255,255,.05);color:var(--text)}nav button.on{background:rgba(var(--accent-rgb),.18);color:var(--text)}nav button.on svg{color:var(--accent)}
-main{flex:1;overflow:auto;padding:26px 30px 40px}
-h1{font-size:22px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 22px}
-section{display:none;max-width:620px}section.on{display:block}
-.card{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:6px 16px;margin-bottom:16px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--border)}.row:last-child{border:0}
-.row .t{font-weight:600}.row .d{color:var(--muted);font-size:12.5px;margin-top:2px}
-.row .ctl{flex:none;width:210px}.row input[type=color]{width:46px;height:34px;padding:2px;border-radius:8px;cursor:pointer}.uis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:14px 0}
-.ui-card{background:var(--surface);border:2px solid var(--border);border-radius:14px;padding:10px;cursor:pointer;color:var(--muted);text-align:center;font-size:13px;font-weight:600}
-.ui-card:hover{border-color:rgba(var(--accent-rgb),.5)}.ui-card.on{border-color:var(--accent);color:var(--text)}
-.ui-card small{display:block;font-weight:400;margin-top:3px;font-size:11.5px;color:var(--muted)}
-.mock{position:relative;height:96px;border-radius:9px;overflow:hidden;margin-bottom:9px;background:linear-gradient(160deg,#17402f,#06100b)}
-.mock .w{position:absolute;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);border-radius:3px}
-.mock .b{position:absolute;background:rgba(255,255,255,.28)}
+/* Settings. Quiet chrome, one accent, hairlines instead of glow. Values sit on a 4px grid. */
+:root{--hair:var(--border);--s1:rgba(255,255,255,.04);--s2:rgba(255,255,255,.08);--ok:#3fb77d;--bad:#e5645a}
+html.th-light{--s1:rgba(0,0,0,.04);--s2:rgba(0,0,0,.08)}
+body{overflow:hidden;display:flex;height:100vh;font-size:14px;line-height:1.45;background:var(--surface)}
+nav{width:232px;flex:none;padding:16px 12px;display:flex;flex-direction:column;gap:2px;overflow:auto;background:var(--surface);border-right:1px solid var(--hair)}
+nav .ng{font-size:12px;color:var(--muted);padding:20px 12px 8px}nav .ng:first-child{padding-top:4px}
+nav button{display:flex;align-items:center;gap:12px;width:100%;height:36px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--muted);font-size:14px;font-weight:500;text-align:left;cursor:pointer;transition:background-color .15s,color .15s}
+nav button svg{flex:none;width:18px;height:18px}
+nav button:hover{background:var(--s1);color:var(--text)}
+nav button.on{background:var(--s2);color:var(--text)}nav button.on svg{color:rgb(var(--accent-rgb))}
+nav .st{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--muted);opacity:.6}nav .st.ok{background:var(--ok);opacity:1}nav .st.bad{background:var(--bad);opacity:1}
+nav button:focus-visible,.ui-card:focus-visible,.wall:focus-visible,.seg button:focus-visible,.sw:focus-visible,summary:focus-visible{outline:2px solid rgb(var(--accent-rgb));outline-offset:2px}
+main{flex:1;overflow:auto;padding:32px 40px 56px;background:var(--surface)}
+h1{font-size:24px;line-height:1.2;font-weight:500;letter-spacing:-.01em;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 24px}
+section{display:none;max-width:720px;margin:0 auto}section.on{display:block;animation:set-in .2s ease-out}
+@keyframes set-in{from{opacity:0;transform:translateY(4px)}}
+.card{background:var(--surface-2);border:1px solid var(--hair);border-radius:14px;padding:0;margin-bottom:16px;overflow:hidden}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;padding:12px 16px;border-bottom:1px solid var(--hair)}.row:last-child{border:0}
+.row .t{font-weight:500}.row .d{color:var(--muted);font-size:13px;margin-top:2px}
+.row .ctl{flex:none;width:220px}.row .ctl.auto{width:auto}.row input[type=color]{width:48px;height:36px;padding:2px;border-radius:10px;cursor:pointer}
+.add{display:flex;align-items:center;gap:10px;padding:14px 16px}.about{display:flex;gap:16px;align-items:center;padding:16px}
+.uis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px}.uis.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ui-card{background:var(--surface);border:1px solid var(--hair);border-radius:12px;padding:8px;cursor:pointer;color:var(--text);text-align:left;font-size:14px;font-weight:500;transition:border-color .15s}
+.ui-card:hover{border-color:var(--muted)}.ui-card.on{border-color:rgb(var(--accent-rgb));box-shadow:inset 0 0 0 1px rgb(var(--accent-rgb))}
+.ui-card>span,.ui-card .nm{display:block;padding:0 4px}
+.ui-card small{display:block;font-weight:400;margin-top:2px;padding:0 4px 4px;font-size:12px;color:var(--muted)}
+.mock{position:relative;height:88px;border-radius:8px;overflow:hidden;margin-bottom:8px;background:#0b100e}
+.mock .w{position:absolute;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:3px}
+.mock .b{position:absolute;background:rgba(255,255,255,.24)}
 .mock .a{position:absolute;border-radius:4px}
-.seg{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:9px;overflow:hidden}.seg button{flex:1;background:none;border:0;color:var(--muted);padding:7px 10px;cursor:pointer;font-size:12.5px}.seg button.on{background:rgba(var(--accent-rgb),.25);color:var(--text)}.row .ctl.auto{width:auto}
-.sw{position:relative;width:44px;height:26px;background:var(--border);border-radius:999px;cursor:pointer;border:0;padding:0;transition:background .2s}
-.sw::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
-.sw.on{background:var(--accent)}.sw.on::after{transform:translateX(18px)}
-.walls{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;padding:14px 0}
-.wall{border:2px solid transparent;border-radius:12px;cursor:pointer;background:none;padding:0;overflow:hidden;text-align:center;color:var(--muted);font-size:12px}
-.wall .th{height:58px;position:relative;border-radius:9px;border:1px solid rgba(127,127,127,.18)}.wall .th i{position:absolute;left:10px;bottom:10px;width:12px;height:12px;border-radius:50%}.wall .th u{position:absolute;left:30px;right:10px;bottom:13px;height:6px;border-radius:3px;opacity:.9}
-
-.wall span{display:block;padding:6px 0}.wall.on{border-color:var(--accent);color:var(--text)}
-.sws{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.seg{display:flex;gap:2px;padding:2px;background:var(--surface);border:1px solid var(--hair);border-radius:10px}
+.seg button{flex:1;height:28px;background:none;border:0;border-radius:8px;color:var(--muted);padding:0 10px;cursor:pointer;font-size:13px;font-weight:500;transition:background-color .15s,color .15s}
+.seg button:hover{color:var(--text)}.seg button.on{background:rgba(var(--accent-rgb),.16);color:var(--text)}
+.sw{position:relative;flex:none;width:40px;height:24px;background:var(--s2);border-radius:12px;cursor:pointer;border:0;padding:0;transition:background-color .15s}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw.on{background:rgb(var(--accent-rgb))}.sw.on::after{transform:translateX(16px)}
+.walls{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px;padding:16px}
+.wall{border:1px solid var(--hair);border-radius:12px;cursor:pointer;background:var(--surface);padding:6px;text-align:center;color:var(--muted);font-size:12px;transition:border-color .15s}
+.wall:hover{border-color:var(--muted)}.wall.on{border-color:rgb(var(--accent-rgb));box-shadow:inset 0 0 0 1px rgb(var(--accent-rgb));color:var(--text)}
+.wall .th{height:56px;position:relative;border-radius:8px;border:1px solid rgba(127,127,127,.18)}
+.wall .th i{position:absolute;left:8px;bottom:8px;width:12px;height:12px;border-radius:50%}.wall .th u{position:absolute;left:28px;right:8px;bottom:11px;height:6px;border-radius:3px;opacity:.9}
+.wall span{display:block;padding:8px 0 2px}
+.sws{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .sws button{width:28px;height:28px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}.sws button.on{border-color:var(--text);box-shadow:0 0 0 2px var(--surface-2) inset}
-.server{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border)}.server:last-child{border:0}
-.server input{accent-color:var(--accent)}.server .u{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
-.pill{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--muted)}
-.pill.ok{color:#22c55e;border-color:#22c55e}.pill.bad{color:#ef4444;border-color:#ef4444}
-.add{display:flex;gap:8px;padding:12px 0}
-.about{display:flex;gap:16px;align-items:center;padding:14px 0}
-.faqh{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:18px 0 8px;font-weight:600}
-.faq{padding:2px 16px}.faq details{border-bottom:1px solid var(--border)}.faq details:last-child{border:0}
-.faq summary{cursor:pointer;padding:13px 22px 13px 0;font-weight:550;list-style:none;position:relative}.faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:'+';position:absolute;right:0;top:11px;color:var(--muted);font-size:18px;transition:transform .2s}
-.faq details[open] summary::after{transform:rotate(45deg);color:rgb(var(--accent-rgb))}.faq details[open] summary{color:rgb(var(--accent-rgb))}
-.faq p{margin:0 0 14px;color:var(--muted);line-height:1.6;font-size:13.5px}
-/* minimal + glow */
-nav{background:rgba(255,255,255,.015)!important;border-right:1px solid rgba(255,255,255,.06)!important}
-nav button{font-weight:500}nav button.on{background:rgba(var(--accent-rgb),.1)!important;box-shadow:inset 2px 0 0 rgb(var(--accent-rgb))}
-.card{background:rgba(255,255,255,.02)!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:12px!important}
-.row{border-bottom-color:rgba(255,255,255,.06)!important}.row .t{font-weight:550}
-.ui-card{border:1px solid rgba(255,255,255,.08)!important;background:rgba(255,255,255,.02)!important}.ui-card.on{border-color:rgba(var(--accent-rgb),.6)!important;box-shadow:0 0 24px rgba(var(--accent-rgb),.15)}
-.mock{background:radial-gradient(circle at 80% 0%,rgba(var(--accent-rgb),.25),transparent 60%),#070b09!important}
-.seg{background:rgba(255,255,255,.03)!important;border:1px solid rgba(255,255,255,.08)!important}.seg button.on{background:rgba(var(--accent-rgb),.16)!important;color:var(--text)!important;box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.45)}
-.sw{background:rgba(255,255,255,.12)}.sw.on{background:rgb(var(--accent-rgb));box-shadow:0 0 14px rgba(var(--accent-rgb),.5)}
-.wall.on{box-shadow:0 0 20px rgba(var(--accent-rgb),.2)}
+.server{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--hair)}.server:last-child{border:0}
+.server input{accent-color:rgb(var(--accent-rgb))}.server .u{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--hair);color:var(--muted);font-variant-numeric:tabular-nums}
+.pill.ok{color:var(--ok);border-color:var(--ok)}.pill.bad{color:var(--bad);border-color:var(--bad)}
+.faqh{font-size:13px;font-weight:500;color:var(--muted);margin:24px 0 8px}
+.faq{padding:0 16px}.faq details{border-bottom:1px solid var(--hair)}.faq details:last-child{border:0}
+.faq summary{cursor:pointer;padding:16px 24px 16px 0;font-weight:500;list-style:none;position:relative}.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';position:absolute;right:0;top:12px;color:var(--muted);font-size:20px;transition:transform .15s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq p{margin:0 0 16px;color:var(--muted);line-height:1.6;font-size:14px}
+main .btn{height:36px;padding:0 16px;background:var(--s1);border:1px solid var(--hair);border-radius:10px;font-size:13px;font-weight:500;color:var(--text);box-shadow:none;transition:background-color .15s}
+main .btn:hover{background:var(--s2);border-color:var(--hair);box-shadow:none}
+main .btn.primary{background:rgb(var(--accent-rgb));border-color:transparent;color:var(--on-accent,#03110a);box-shadow:none}main .btn.primary:hover{background:rgb(var(--accent-rgb));filter:brightness(1.08);box-shadow:none}
+main .btn.ghost{background:none}main .btn:disabled{opacity:.4;cursor:default}
+main .btn:focus-visible{outline:2px solid rgb(var(--accent-rgb));outline-offset:2px}
+main input[type=text],main input[type=url],main input[type=password],main input[type=search],main select{height:36px;background:var(--surface);border:1px solid var(--hair);border-radius:10px;box-shadow:none}
+main input:focus,main select:focus{border-color:rgb(var(--accent-rgb));box-shadow:none;outline:1px solid rgb(var(--accent-rgb))}
+.add input{flex:1;min-width:0}
+@media (max-width:640px){
+  body{flex-direction:column}
+  nav{width:auto;flex-direction:row;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--hair)}
+  nav .ng{display:none}nav button{width:auto;flex:none}nav .st{margin-left:4px}
+  main{padding:20px 16px 40px}.row{flex-wrap:wrap}.row .ctl{width:100%}.uis,.uis.two{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* Mac look: System Settings-style sidebar with colored icon squares */
 html.macset nav{width:216px;padding:10px 10px;gap:1px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
 html.macset nav button{padding:6px 8px;border-radius:7px;font-size:13px;font-weight:500;color:var(--text);box-shadow:none!important}
@@ -72,14 +90,16 @@ html.lite .nolite{display:none!important}
 <nav id="nav"></nav>
 <main>
  <section id="s-interface"><h1>Interface</h1><p class="sub">Choose how Herb looks and works. Changing it reloads Herb.</p>
+  <div class="card" id="stds-i" style="display:none"><div class="row"><div><div class="t">Standard proxy layout</div><div class="d">Applies right away.</div></div></div><div class="uis two"></div></div>
   <div class="card"><div class="uis" id="uis"></div>
-   <div class="row" id="nlrow"><div><div class="t">New look <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(var(--accent-rgb,52,211,153),.18);color:rgb(var(--accent-rgb,52,211,153));margin-left:4px">TEST</span></div><div class="d">Herb’s redesigned Standard and Desktop interfaces. <a href="#" id="nlask" style="color:rgb(var(--accent-rgb,52,211,153));text-decoration:none;font-weight:600">Tell us what you think</a></div></div><button class="sw" id="newlook" aria-label="New look"></button></div>
+   <div class="row" id="nlrow" style="display:none"><div><div class="t">New look</div><div class="d">7-day UI test across Herb, Messages and App Store. <a href="#" id="nlask" style="color:rgb(var(--accent-rgb));text-decoration:none;font-weight:500">Vote or leave feedback</a></div></div><button class="sw" id="newlook" aria-label="New look"></button></div>
    <div class="row"><div><div class="t">iPad tutorial</div><div class="d" id="tutmsg">A quick walkthrough of the iPad-style home screen and how to get back to it.</div></div><button class="btn" id="tutbtn">Replay</button></div>
    <div class="row"><div><div class="d">Taskbar, desktop-icon and window options only apply to the Desktop interface.</div></div></div></div></section>
  <section id="s-appearance"><h1>Appearance</h1><p class="sub">Colors and look of Herb.</p>
+  <div class="card" id="stds-a" style="display:none"><div class="row"><div><div class="t">Standard proxy layout</div><div class="d">Applies right away.</div></div></div><div class="uis two"></div></div>
   <div class="card"><div class="walls" id="walls"></div>
    <div class="row"><div><div class="t">Accent color</div><div class="d">Pick a preset or choose any color.</div></div><div class="ctl auto"><div class="sws" id="accents"></div></div></div>
-   <div class="row"><div><div class="t">Icon style</div><div class="d">Minimal glowing icons, or the original colorful ones.</div></div><div class="ctl"><div class="seg" id="iconstyle"></div></div></div>
+   <div class="row"><div><div class="t">Icon style</div><div class="d">Line icons, or the original colorful ones.</div></div><div class="ctl"><div class="seg" id="iconstyle"></div></div></div>
    <div class="row"><div><div class="t">Window style</div><div class="d">Corner shape of app windows.</div></div><div class="ctl"><div class="seg" id="radius"></div></div></div>
    <div class="row"><div><div class="t">Glass blur</div><div class="d">Frosted glass on the taskbar, menus and windows.</div></div><button class="sw" data-k="blur"></button></div>
    <div class="row"><div><div class="t">Animations</div></div><button class="sw" data-k="anim"></button></div>
@@ -123,12 +143,12 @@ html.lite .nolite{display:none!important}
    <div class="row"><div><div class="t">Reset proxy</div><div class="d" id="rstmsg">If a site or the GeForce NOW sign-in looks broken after an update (common in the iPad home-screen app), this clears the proxy&rsquo;s saved background worker and reloads Herb. Your accounts and settings are kept.</div></div><button class="btn" id="resetproxy">Reset</button></div></div>
   <div class="card"><div class="row"><div><div class="t">Proxy engine</div><div class="d" id="pengmsg">Scramjet is the default for the Web Browser, Movies and Cloud Games. Ultraviolet is the older engine, handy if a site doesn’t work with Scramjet. Applies the next time a page opens.</div></div><div class="ctl"><select id="peng-sel"><option value="sj">Scramjet (default)</option><option value="uv">Ultraviolet</option></select></div></div></div>
   <div class="card"><div class="row"><div><div class="t">Connection engine</div><div class="d" id="engmsg">libcurl is best for live sites (WebSockets, cloud games). Epoxy is the older fallback. Applies after you reload the browser app.</div></div><div class="ctl"><select id="engine-sel"><option value="libcurl">libcurl (recommended)</option><option value="epoxy">Epoxy (fallback)</option></select></div></div></div>
-  <div class="card"><div class="add" style="padding:12px 0"><input type="password" id="custom" placeholder="Server address, with its password if it has one" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="btn ghost" id="eye" type="button" title="Show or hide" style="padding:6px 10px">&#128065;</button><button class="btn primary" id="add">Add</button></div></div>
+  <div class="card"><div class="add"><input type="password" id="custom" placeholder="Server address, with its password if it has one" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="btn ghost" id="eye" type="button" title="Show or hide">Show</button><button class="btn primary" id="add">Add</button></div></div>
  </section>
  <section id="s-browser"><h1>Browser</h1><p class="sub">Defaults for the Web Browser and Sprout.</p>
   <div class="card"><div class="row"><div><div class="t">Search engine</div><div class="d">Used when you type something that isn’t a URL.</div></div><div class="ctl"><select id="engine"></select></div></div></div></section>
  <section id="s-tv"><h1>TV</h1><p class="sub">Casting or mirroring to a TV.</p>
-  <div class="card"><div class="row"><div><div class="t">🫥 Video Cloak</div><div class="d">When you cast or mirror to a TV (AirPlay, Chromecast and more), the TV plays a video you choose while you keep using Herb.</div></div><button class="btn" id="vcopen">Open</button></div></div>
+  <div class="card"><div class="row"><div><div class="t">Video Cloak</div><div class="d">When you cast or mirror to a TV (AirPlay, Chromecast and more), the TV plays a video you choose while you keep using Herb.</div></div><button class="btn" id="vcopen">Open</button></div></div>
   <p class="sub" style="margin-top:14px;text-align:center">Part of the Cardboard series</p></section>
  <section id="s-privacy"><h1>Privacy</h1><p class="sub">Cloaking and panic button.</p>
   <div class="card"><div class="row nolite"><div><div class="t">about:blank cloak</div><div class="d">Opens Herb inside an about:blank tab and sends this tab elsewhere.</div></div><button class="btn" id="cloak">Launch</button></div>
@@ -155,33 +175,44 @@ html.lite .nolite{display:none!important}
   <div class="card"><div class="about"><span id="alogo"></span><div><div class="t" style="font-size:18px">Herb</div><div class="d muted">A desktop in your browser · Ultraviolet + BareMux + Epoxy</div></div></div>
    <div class="row"><div><div class="t">Reset all settings</div><div class="d">Restores themes, taskbar and desktop options.</div></div><button class="btn ghost" id="reset">Reset</button></div></div></section>
 </main>
-<script src="/js/herb-settings.js"></script><script src="/js/wallpapers.js"></script><script src="/js/icons.js"></script><script src="/js/wisp-config.js"></script>
+<script src="/js/herb-settings.js"></script><script src="/js/wallpapers.js"></script><script src="/js/icons.js"></script><script src="/js/wisp-config.js"></script><script src="/js/ui-ab.js"></script>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)}, S=HerbSettings, I=HerbIcons.glyph;
-var SECTIONS=[['interface','Interface','ui'],['appearance','Appearance','appearance'],['desktop','Desktop','apps'],['taskbar','Taskbar','settings'],['proxy','Proxy','proxy'],['browser','Browser','browser'],['tv','TV','movies'],['privacy','Privacy','shield'],['faq','Help & FAQ','search'],['about','About','info']];
+var SECTIONS=[['interface','Interface','ui','Look'],['appearance','Appearance','appearance'],['desktop','Desktop','apps'],['taskbar','Taskbar','settings'],['proxy','Proxy','proxy','Connection'],['browser','Browser','browser'],['tv','TV','movies'],['privacy','Privacy','shield','Safety'],['faq','Help & FAQ','search','Help'],['about','About','info']];
 var LITE=(function(){try{for(var w=window;w!==w.parent;){w=w.parent;if(w.HERB_LITE===true)return true}}catch(e){}return false})();   // any frame above us: Settings can be a browser tab, inside Herb, inside the SVG launcher. Frames all the way down
 if(LITE){SECTIONS=SECTIONS.filter(function(x){return['interface','tv','desktop','taskbar'].indexOf(x[0])<0});document.documentElement.classList.add('lite')}   // Lite: no mode picker, no Video Cloak, no Desktop/Taskbar pages (Standard mode has neither)
 if(window.HERB_CLONE)SECTIONS=SECTIONS.filter(function(x){return['interface','desktop','taskbar'].indexOf(x[0])<0});   // clones: no layout/desktop/taskbar pages (left in the page, just not reachable)
 var MAC=(function(){try{return parent!==window&&parent.document.body.classList.contains('ui-mac')}catch(e){return false}})();
 if(MAC){document.documentElement.classList.add('macset');SECTIONS.forEach(function(x){if(x[0]==='taskbar')x[1]='Dock & Menu Bar'})}
-SECTIONS.forEach(function(s){var b=document.createElement('button');b.dataset.s=s[0];b.innerHTML=I(s[2],18)+s[1];b.onclick=function(){show(s[0])};$('nav').appendChild(b)});
+var GRP=null;   // group labels follow whatever pages survive (Lite and clones hide some)
+SECTIONS.forEach(function(s){if(!MAC){var g=s[3]||GRP||'';if(g!==GRP){GRP=g;if(g){var l=document.createElement('div');l.className='ng';l.textContent=g;$('nav').appendChild(l)}}}
+ var b=document.createElement('button');b.dataset.s=s[0];b.innerHTML=I(s[2],18)+s[1]+(s[0]==='proxy'?'<span class="st" id="navst"></span>':'');b.onclick=function(){show(s[0])};$('nav').appendChild(b)});
 function show(id){document.querySelectorAll('section').forEach(function(e){e.classList.toggle('on',e.id==='s-'+id)});document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.s===id)})}
 function seg(id,key,opts){var box=$(id);function draw(){box.innerHTML='';opts.forEach(function(o){var b=document.createElement('button');b.textContent=o[1];b.className=S.get(key)===o[0]?'on':'';b.onclick=function(){S.set(key,o[0]);draw();if(key==='iconSize'||key==='taskbarSize')try{parent.HerbDesktop.layout()}catch(e){}};box.appendChild(b)})}draw()}
 // interface
 var UIS=[['desktop','Desktop','Menu bar, Dock and windows','<div class="b" style="left:0;right:0;top:0;height:7px;opacity:.7"></div><div class="w" style="left:12%;top:18%;width:46%;height:46%;border-radius:5px"><i style="position:absolute;left:4px;top:4px;width:4px;height:4px;border-radius:50%;background:#ff5f57;box-shadow:6px 0 #febc2e,12px 0 #28c840"></i></div><div class="w" style="left:42%;top:30%;width:44%;height:40%;border-radius:5px"></div><div class="b" style="left:26%;right:26%;bottom:5px;height:11px;border-radius:5px"></div>'],
  ['standard','Standard proxy','Sidebar and tabs; every app opens as a herb:// tab','<div class="b" style="left:0;right:0;top:0;height:14px"></div><div class="a" style="left:8%;top:3px;width:12px;height:8px;background:#34d399"></div><div class="w" style="left:6%;right:6%;top:22px;bottom:8px"></div>'],
  ['ipad','iPadOS style','Home screen of icons and a dock','<div class="a" style="left:14%;top:12%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="a" style="left:36%;top:12%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="a" style="left:58%;top:12%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="a" style="left:14%;top:42%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="a" style="left:36%;top:42%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="b" style="left:22%;right:22%;bottom:6px;height:14px;border-radius:8px"></div>']];
-function uis(){var box=$('uis');box.innerHTML='';UIS.forEach(function(u){var b=document.createElement('button');b.className='ui-card'+((S.get('ui')||'desktop')===u[0]?' on':'');b.innerHTML='<div class="mock">'+u[3]+'</div>'+u[1]+'<small>'+u[2]+'</small>';b.onclick=function(){if((S.get('ui')||'desktop')===u[0])return;S.set('ui',u[0]);uis()};box.appendChild(b)})}
+function uis(){var box=$('uis');box.innerHTML='';UIS.forEach(function(u){var b=document.createElement('button');b.className='ui-card'+((S.get('ui')||'desktop')===u[0]?' on':'');b.innerHTML='<div class="mock">'+u[3]+'</div><span>'+u[1]+'</span><small>'+u[2]+'</small>';b.onclick=function(){if((S.get('ui')||'desktop')===u[0])return;S.set('ui',u[0]);uis()};box.appendChild(b)})}
 uis();
-(function(){var A=null;try{A=parent.HerbUIAB}catch(e){}if(!A){$('nlrow').style.display='none';return}
-function paint(){$('newlook').classList.toggle('on',A.group()==='b');$('newlook').disabled=A.released()}paint();
-$('newlook').onclick=function(){A.set(A.group()==='b'?'a':'b');paint()};
-$('nlask').onclick=function(e){e.preventDefault();A.ask()}})();
+// Standard proxy layout: the original sidebar, or the new bar (tabs on top, apps along the bottom)
+var STDS=[['sidebar','Sidebar','Apps down the left, like the original','<div class="b" style="left:0;top:0;bottom:0;width:18px"></div><div class="w" style="left:24px;right:6px;top:6px;bottom:6px"></div>'],
+ ['bar','Bar','Tabs on top, apps along the bottom','<div class="b" style="left:0;right:0;top:0;height:10px"></div><div class="w" style="left:30%;right:30%;top:24px;height:12px;border-radius:6px"></div><div class="a" style="left:30%;width:10%;top:46px;height:10px;background:rgba(255,255,255,.2)"></div><div class="a" style="left:45%;width:10%;top:46px;height:10px;background:rgba(255,255,255,.2)"></div><div class="a" style="left:60%;width:10%;top:46px;height:10px;background:rgba(255,255,255,.2)"></div><div class="b" style="left:0;right:0;bottom:0;height:14px"></div>']];
+function stdPick(){var inStd=(S.get('ui')||'desktop')==='standard';
+ [['stds-i',inStd],['stds-a',inStd||LITE]].forEach(function(p){var wrap=$(p[0]);if(!wrap)return;wrap.style.display=p[1]?'':'none';var box=wrap.querySelector('.uis');box.innerHTML='';
+  STDS.forEach(function(u){var b=document.createElement('button');b.className='ui-card'+((S.get('stdStyle')||'sidebar')===u[0]?' on':'');b.innerHTML='<div class="mock">'+u[3]+'</div><span>'+u[1]+'</span><small>'+u[2]+'</small>';b.onclick=function(){S.set('stdStyle',u[0]);stdPick()};box.appendChild(b)})})}
+stdPick();
+(function(){var A=window.HerbUIAB;if(!A||A.released())return;$('nlrow').style.display='';
+ function paintAB(){$('newlook').classList.toggle('on',A.group()==='b')}
+ paintAB();
+ $('newlook').onclick=function(){A.set(A.group()==='b'?'a':'b');paintAB()};
+ $('nlask').onclick=function(e){e.preventDefault();A.ask()};
+})();
 $('tutbtn').onclick=function(){var ok=false;try{ok=parent.HerbDesktop.replayTutorial()}catch(e){}$('tutmsg').textContent=ok?'Started – look at the home screen.':'Switch to the iPadOS style above to see the tutorial.'};
 // appearance
 function THEMEBG(t){return 'radial-gradient(circle at 82% 8%,'+t[8]+'66,transparent 55%),linear-gradient(180deg,'+t[4]+','+t[2]+')'}
-function walls(){$('walls').innerHTML='';S.THEMES.forEach(function(t){var b=document.createElement('button');b.className='wall'+(S.get('theme')===t[0]?' on':'');b.innerHTML='<div class="th" style="background:'+THEMEBG(t)+'"><i style="background:'+t[8]+';box-shadow:0 0 10px '+t[8]+'"></i><u style="background:'+t[5]+'"></u></div><span>'+t[1]+'</span>';b.onclick=function(){S.set('accent',t[8]);S.set('theme',t[0]);walls();accents()};$('walls').appendChild(b)})}
+function walls(){$('walls').innerHTML='';S.THEMES.forEach(function(t){var b=document.createElement('button');b.className='wall'+(S.get('theme')===t[0]?' on':'');b.innerHTML='<div class="th" style="background:'+THEMEBG(t)+'"><i style="background:'+t[8]+';"></i><u style="background:'+t[5]+'"></u></div><span>'+t[1]+'</span>';b.onclick=function(){S.set('accent',t[8]);S.set('theme',t[0]);walls();accents()};$('walls').appendChild(b)})}
 walls();
 function accents(){var box=$('accents');box.innerHTML='';S.ACCENTS.forEach(function(c){var b=document.createElement('button');b.style.background=c;b.className=S.get('accent')===c?'on':'';b.onclick=function(){S.set('accent',c);accents()};box.appendChild(b)});
  var cp=document.createElement('input');cp.type='color';cp.value=S.get('accent');cp.title='Custom color';cp.style.cssText='width:28px;height:28px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer';cp.oninput=function(){S.set('accent',cp.value)};box.appendChild(cp)}
@@ -198,7 +229,7 @@ else document.querySelectorAll('.macrow').forEach(function(r){r.style.display='n
  if(MAC)$('dockapps-h').textContent='Apps in the Dock';
  function draw(){var box=$('dockapps'),list=D.dock.list(),rest=D.apps.filter(function(a){return list.indexOf(a.id)<0}).map(function(a){return a.id}),all=list.concat(rest);box.innerHTML='';
   all.forEach(function(id,i){var a=D.apps.filter(function(x){return x.id===id})[0];if(!a)return;var on=D.dock.pinned(id),r=document.createElement('div');r.className='row';
-   r.innerHTML='<div style="display:flex;align-items:center;gap:12px;min-width:0">'+parent.HerbIcons.app(a,30)+'<div class="t"></div></div><div style="display:flex;align-items:center;gap:6px"><button class="btn ghost up" title="Move up" style="padding:4px 9px">↑</button><button class="btn ghost dn" title="Move down" style="padding:4px 9px">↓</button><button class="sw'+(on?' on':'')+'"></button></div>';
+   r.innerHTML='<div style="display:flex;align-items:center;gap:12px;min-width:0">'+parent.HerbIcons.app(a,30)+'<div class="t"></div></div><div style="display:flex;align-items:center;gap:6px"><button class="btn ghost up" title="Move up" style="padding:0 12px">Up</button><button class="btn ghost dn" title="Move down" style="padding:0 12px">Down</button><button class="sw'+(on?' on':'')+'"></button></div>';
    r.querySelector('.t').textContent=a.title;var up=r.querySelector('.up'),dn=r.querySelector('.dn');up.disabled=!on||i===0;dn.disabled=!on||i>=list.length-1;
    up.onclick=function(){D.dock.move(id,-1);draw()};dn.onclick=function(){D.dock.move(id,1);draw()};r.querySelector('.sw').onclick=function(){D.dock.set(id,!on);draw()};box.appendChild(r)})}
  $('dockreset').onclick=function(){D.dock.reset();draw()};draw();addEventListener('storage',function(e){if(e.key==='herb.settings')draw()})})();
@@ -209,7 +240,7 @@ function wallRows(){var m=S.get('wallMode');$('r-wallgal').style.display=m==='ga
 $('wallmode').addEventListener('click',function(){setTimeout(wallRows,0)});wallRows();
 function wallGal(){var g=$('wallgal');if(!g||!window.HerbWalls)return;var cur=S.get('wallPreset');g.innerHTML='';HerbWalls.list.forEach(function(w){var b=document.createElement('button');b.title=w.name;
   b.style.cssText='aspect-ratio:16/10;border-radius:10px;border:2px solid '+(w.id===cur?'rgb(var(--accent-rgb))':'transparent')+';background:'+w.css+';background-size:cover;cursor:pointer;position:relative;padding:0;overflow:hidden';
-  b.innerHTML='<span style="position:absolute;left:0;right:0;bottom:0;padding:3px 6px;font-size:11px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.6));text-align:left">'+w.name+'</span>';
+  b.innerHTML='<span style="position:absolute;left:0;right:0;bottom:0;padding:3px 6px;font-size:11px;color:#fff;background:rgba(0,0,0,.55);text-align:left">'+w.name+'</span>';
   b.onclick=function(){S.set('wallPreset',w.id);S.set('wallMode','gallery');seg('wallmode','wallMode',[['theme','Theme'],['aurora','Aurora'],['gallery','Gallery'],['color','Color'],['image','Image']]);wallRows();wallGal()};g.appendChild(b)})}
 wallGal();
 $('vcopen').onclick=function(){var C=null;try{C=window.top.HerbCloak}catch(e){}if(C)C.openSettings();else location.href='/apps/cloak.html'};
@@ -245,14 +276,16 @@ function servers(){var st=HerbWisp.status(),box=$('servers');box.innerHTML='';
  autoRow.querySelector('input').onclick=function(){HerbWisp.setPinned('').then(servers)};box.appendChild(autoRow);
  L.forEach(function(s,i){var r=st&&st.results&&st.results[s.url],using=st&&st.best===s.url,row=document.createElement('div');row.className='server';
   var pill=!st?'checking…':(r&&r.ok?(r.ms+' ms'):'offline');
-  row.innerHTML='<span class="sdotx" style="width:9px;height:9px;border-radius:50%;background:'+(r&&r.ok?'#22c55e':(st?'#ef4444':'#6d8a79'))+'"></span><span class="u">Server '+(i+1)+(s.label==='Custom'?' (yours)'+(HerbWisp.hasPassword(s.url)?' 🔒':''):'')+'</span>'+(using?'<span class="pill ok">in use</span>':'')+'<span class="pill'+(r&&r.ok?'':(st?' bad':''))+'">'+pill+'</span>';
-  if(s.label==='Custom'){var k=document.createElement('button');k.className='btn ghost';k.textContent='🔑';k.title='Set or change the password';k.style.padding='4px 9px';k.onclick=function(){var p=prompt('Password for this server (leave empty to remove it):');if(p===null)return;HerbWisp.setPassword(s.url,p).then(servers)};row.appendChild(k);
-   var x=document.createElement('button');x.className='btn ghost';x.textContent='✕';x.style.padding='4px 9px';x.onclick=function(){HerbWisp.removeCustom(s.url).then(servers)};row.appendChild(x)}
+  row.innerHTML='<span class="sdotx" style="width:9px;height:9px;border-radius:50%;background:'+(r&&r.ok?'#22c55e':(st?'#ef4444':'#6d8a79'))+'"></span><span class="u">Server '+(i+1)+(s.label==='Custom'?' (yours)'+(HerbWisp.hasPassword(s.url)?' (password set)':''):'')+'</span>'+(using?'<span class="pill ok">in use</span>':'')+'<span class="pill'+(r&&r.ok?'':(st?' bad':''))+'">'+pill+'</span>';
+  if(s.label==='Custom'){var k=document.createElement('button');k.className='btn ghost';k.textContent='Password';k.title='Set or change the password';k.onclick=function(){var p=prompt('Password for this server (leave empty to remove it):');if(p===null)return;HerbWisp.setPassword(s.url,p).then(servers)};row.appendChild(k);
+   var x=document.createElement('button');x.className='btn ghost';x.textContent='Remove';x.onclick=function(){HerbWisp.removeCustom(s.url).then(servers)};row.appendChild(x)}
   var rb=document.createElement('input');rb.type='radio';rb.name='srv';rb.checked=(pin===s.url);rb.title='Use this server';rb.onclick=function(){HerbWisp.setPinned(s.url).then(servers)};row.insertBefore(rb,row.firstChild);
   box.appendChild(row)});
  var n=HerbWisp.workingCount();var pi=-1,bi=-1;L.forEach(function(x,j){if(x.url===pin)pi=j;if(st&&x.url===st.best)bi=j});
  $('using').textContent=st?(st.best?(pin&&pin!==st.best?'Server '+(pi+1)+' is offline – using Server '+(bi+1)+' until it is back':(pin?'Using Server '+(pi+1)+' (your choice)':n[0]+' of '+n[1]+' servers online')):'No servers reachable right now'):'Checking servers…'}
-servers();window.addEventListener('herb:wisp-status',servers);window.addEventListener('storage',function(e){if(e.key==='herb.wisp.status')servers()});
+function navDot(){var st=HerbWisp.status(),d=$('navst');if(d)d.className='st'+(!st?'':st.best?' ok':' bad')}
+function serversAll(){servers();navDot()}
+serversAll();window.addEventListener('herb:wisp-status',serversAll);window.addEventListener('storage',function(e){if(e.key==='herb.wisp.status')serversAll()});
 $('resetproxy').onclick=function(){var b=this;b.disabled=true;b.textContent='Resetting…';
  (async function(){
   try{var rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.filter(function(r){return r.scope.indexOf('/uv/service/')>=0||r.scope.indexOf('/~/')>=0}).map(function(r){return r.unregister()}))}catch(e){}
@@ -261,7 +294,7 @@ $('resetproxy').onclick=function(){var b=this;b.disabled=true;b.textContent='Res
   try{(parent.herbReload||function(){parent.location.reload()})()}catch(e){location.reload()}
  })()};
 $('check').onclick=function(){var b=this;b.textContent='Checking…';HerbWisp.check().then(function(){b.textContent='Check now';servers()})};
-$('eye').onclick=function(){var f=$('custom');f.type=f.type==='password'?'text':'password'};
+$('eye').onclick=function(){var f=$('custom');f.type=f.type==='password'?'text':'password';this.textContent=f.type==='password'?'Show':'Hide'};
 $('add').onclick=function(){
  // The password goes in the address itself: wss://host/wisp/?password=SECRET, or host?password=SECRET, or wss://user:SECRET@host/
  var url;try{url=HerbWisp.normalize($('custom').value)}catch(e){$('pmsg').textContent=e.message;return}

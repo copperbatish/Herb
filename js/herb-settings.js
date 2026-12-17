@@ -37,6 +37,8 @@
     showIcons: true, iconSize: 'medium', iconLabels: true, scene: true, wallMode: 'theme', wallPreset: 'dunes', wallColor: '#0b1c15', wallFit: 'cover', winRadius: 'round', iconStyle: 'glow',
     // Desktop look: 'mac' (menu bar + Dock, the default) or 'classic' (the old Windows-style taskbar, hidden away in Settings › Desktop › Advanced)
     desktopStyle: 'mac', dockMagnify: true,
+    // Standard proxy look: 'sidebar' (the original) or 'bar' (tabs on top, apps along the bottom)
+    stdStyle: 'sidebar',
   };
   // Each theme is a full palette: base + three layered surfaces, text, muted text and a default accent (borders are tinted with the accent).
   // [id, name, base, surface, surface-2, surface-3, text, muted, accent, light?]
@@ -102,17 +104,30 @@
     r.classList.toggle('tb-autohide', !mac && !!s.taskbarAutohide && s.ui === 'desktop'); r.classList.toggle('no-icons', !s.showIcons); r.classList.toggle('no-labels', !s.iconLabels);
     r.classList.toggle('no-date', !s.showDate); r.classList.toggle('no-clock', !s.showClock); r.classList.toggle('no-tray', !s.showTray);
     r.classList.toggle('icons-color', s.iconStyle === 'color');
+    r.classList.toggle('std-bar', s.stdStyle === 'bar');
     r.classList.toggle('no-scene', !s.scene || s.wallMode !== 'theme');
+  }
+  // Settings can be 1 frame deep (Desktop) or 2+ frames deep (Standard proxy > browser > herb://settings).
+  // Walk up the frame tree so every Herb frame (browser + shell) gets the memo right away.
+  function notifyAncestors() {
+    var w = window;
+    for (var i = 0; i < 6; i++) {
+      var p; try { p = w.parent; } catch (e) { break; }
+      if (!p || p === w) break;
+      w = p;
+      try { if (w.HerbSettings && w.HerbSettings.apply) w.HerbSettings.apply(); } catch (e) {}
+      try { if (w.HerbDesktop && w.HerbDesktop.apply) { w.HerbDesktop.apply(); break; } } catch (e) {}
+    }
   }
   var H = {
     DEFAULTS: DEFAULTS, THEMES: THEMES,  ACCENTS: ACCENTS, ENGINES: ENGINES,
     all: load, get: function (k) { return load()[k]; },
     set: function (k, v) {
       var s = load(); s[k] = v; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { try { (window.top.HerbToast || window.HerbToast || alert)('Herb couldn\u2019t save that: this browser\u2019s storage for Herb is full. Clear site data for this address, then try again.'); } catch (x) {} }
-      apply(); try { if (parent !== window && parent.HerbDesktop) parent.HerbDesktop.apply(); } catch (e) {}
+      apply(); notifyAncestors();
       window.dispatchEvent(new CustomEvent('herb:settings', { detail: k }));
     },
-    reset: function () { try { localStorage.removeItem(KEY); } catch (e) {} apply(); try { if (parent !== window && parent.HerbDesktop) parent.HerbDesktop.apply(); } catch (e) {} },
+    reset: function () { try { localStorage.removeItem(KEY); } catch (e) {} apply(); notifyAncestors(); },
     apply: apply,
     // Custom wallpaper: the original file, kept in IndexedDB at full quality (never resized or recompressed).
     wall: {
