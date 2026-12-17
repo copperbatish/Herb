@@ -1,11 +1,13 @@
-// Herb 7-day UI A/B test (Dec 2026).
-// Splits devices 50/50 into A (classic) and B (new UI across Desktop, Messages, App Store).
+// Herb 7-day UI A/B/C test (Dec 2026).
+// Splits devices evenly into A (Classic), B (New Look), and C (Botanical Glass Desktop).
 // Config lives in herb/site/ab (editable from Admin); votes go to herb/uivotes (anonymous visitor ID only).
 (function () {
   var TEST_ID = 'ui-2026-12';
   var WEEK_MS = 7 * 86400000;
   var RTDB = 'https://copperchat-4cb91-default-rtdb.firebaseio.com';
   var K_VID = 'herb.ab.vid', K_GRP = 'herb.ab.v2.group', K_SW = 'herb.ab.v2.sw', K_ASK = 'herb.ab.v2.asked', K_VIS = 'herb.ab.v2.visits', K_OUT = 'herb.ab.outbox';
+  var GROUPS = ['a', 'b', 'c'];
+  function isGrp(g) { return GROUPS.indexOf(g) >= 0; }
 
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -26,10 +28,11 @@
     lsSet(K_VID, vid);
   }
 
-  // Sticky 50/50 assignment unless user switched or admin locked a winner
+  // Sticky 3-way (A/B/C) assignment unless user switched or admin locked a winner
   var grp = lsGet(K_GRP);
-  if (grp !== 'a' && grp !== 'b') {
-    grp = Math.random() < 0.5 ? 'b' : 'a';
+  if (!isGrp(grp)) {
+    var rnd = Math.random();
+    grp = rnd < 1 / 3 ? 'a' : (rnd < 2 / 3 ? 'b' : 'c');
     lsSet(K_GRP, grp);
   }
 
@@ -42,7 +45,7 @@
   };
 
   function effectiveGroup() {
-    if (cfg.winner === 'a' || cfg.winner === 'b') return cfg.winner;
+    if (isGrp(cfg.winner)) return cfg.winner;
     if (cfg.active === false) return 'a';
     return grp;
   }
@@ -50,11 +53,13 @@
   function applyClass() {
     var g = effectiveGroup();
     var r = document.documentElement;
-    r.classList.toggle('ab-b', g === 'b');
     r.classList.toggle('ab-a', g === 'a');
+    r.classList.toggle('ab-b', g === 'b');
+    r.classList.toggle('ab-c', g === 'c');
     if (document.body) {
-      document.body.classList.toggle('ab-b', g === 'b');
       document.body.classList.toggle('ab-a', g === 'a');
+      document.body.classList.toggle('ab-b', g === 'b');
+      document.body.classList.toggle('ab-c', g === 'c');
     }
     // Keep classic Desktop ui-v2 toggle intact for non-Mac desktop fallback
     if (document.body && document.body.classList.contains('ui-desktop') && !document.body.classList.contains('ui-mac')) {
@@ -71,7 +76,7 @@
     if (typeof ab.active === 'boolean') cfg.active = ab.active;
     if (typeof ab.startedAt === 'number') cfg.startedAt = ab.startedAt;
     if (typeof ab.endsAt === 'number') cfg.endsAt = ab.endsAt;
-    cfg.winner = (ab.winner === 'a' || ab.winner === 'b') ? ab.winner : null;
+    cfg.winner = isGrp(ab.winner) ? ab.winner : null;
     applyClass();
   }
   function loadCfg() {
@@ -186,7 +191,7 @@
       '#hab-bar .hb.p{background:' + ac + ';color:' + acTx + ';border-color:transparent}' +
       '#hab-bar .hn{width:100%;margin-top:8px;height:34px;padding:0 10px;border-radius:9px;border:1px solid ' + bd + ';background:transparent;color:inherit;font:13px/1 inherit;box-sizing:border-box}' +
       '</style>' +
-      '<div class="ht"><span>Trying the new look — like it?</span><button class="hx" aria-label="Close">×</button></div>' +
+      '<div class="ht"><span>' + (effectiveGroup() === 'c' ? 'Trying Botanical Glass (C) — like it?' : 'Trying the new look — like it?') + '</span><button class="hx" aria-label="Close">×</button></div>' +
       '<div class="hr"><button class="hb p" data-v="up">Like it</button><button class="hb" data-v="down">Prefer classic</button></div>' +
       '<input class="hn" type="text" maxlength="140" placeholder="Optional quick note (Enter to send)">';
 
@@ -211,10 +216,12 @@
     document.body.appendChild(wrap);
   }
 
-  // Track visits and gently ask once after 2nd visit in Variant B (never during Welcome tour)
+  // Track visits and gently ask once after 2nd visit in Variant B or C (never during Welcome tour)
   function schedulePrompt() {
     if (AREA === 'settings') return; // Settings already has the inline toggle
-    if (effectiveGroup() !== 'b' || wasAsked()) return;
+    var g = effectiveGroup();
+    if ((g !== 'b' && g !== 'c') || wasAsked()) return;
+    if (g === 'c' && AREA !== 'desktop') return; // Variant C is Desktop-only
     var v = (parseInt(lsGet(K_VIS + '.' + AREA) || '0', 10) || 0) + 1;
     lsSet(K_VIS + '.' + AREA, String(v));
     if (v >= 2) {
@@ -227,12 +234,13 @@
 
   window.HerbUIAB = {
     id: TEST_ID,
+    variants: GROUPS.slice(),
     area: function () { return AREA; },
     group: effectiveGroup,
     config: function () { return Object.assign({}, cfg); },
     released: function () { return !!cfg.winner || cfg.active === false; },
     set: function (g) {
-      if (g !== 'a' && g !== 'b') return;
+      if (!isGrp(g)) return;
       if (g !== grp) lsSet(K_SW, '1');
       grp = g;
       lsSet(K_GRP, g);
@@ -246,13 +254,13 @@
         try { if (w.HerbUIAB && w.HerbUIAB._sync) w.HerbUIAB._sync(g); } catch (e) {}
       }
     },
-    _sync: function (g) { grp = g; applyClass(); },
+    _sync: function (g) { if (!isGrp(g)) return; grp = g; applyClass(); },
     vote: sendFeedback,
     ask: function () { showPrompt(true); }
   };
 
   window.addEventListener('storage', function (e) {
-    if (e.key === K_GRP && (e.newValue === 'a' || e.newValue === 'b')) {
+    if (e.key === K_GRP && isGrp(e.newValue)) {
       grp = e.newValue;
       applyClass();
     }

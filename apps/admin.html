@@ -170,13 +170,14 @@ details.grp>.sub:first-of-type .subh{border-top:0}
       <p class="meta" style="margin-top:16px">Counts open Herb tabs that checked in within the last 3 minutes. One person with two tabs shows twice.</p>
     </section>
     <section class="tab" id="t-ab">
-      <div class="pg-hd"><h1>UI A/B test</h1><span class="pill" id="ab-status">Loading…</span></div>
+      <div class="pg-hd"><h1>UI A/B/C test</h1><span class="pill" id="ab-status">Loading…</span></div>
       <div class="card" style="margin-bottom:20px">
         <div class="ab-ctrl">
-          <div><b id="ab-window">7-day UI test (ui-2026-12)</b><div class="meta" id="ab-sub">Comparing Classic (A) vs New Look (B) across Desktop, Messages and App Store.</div></div>
+          <div><b id="ab-window">7-day UI test (ui-2026-12)</b><div class="meta" id="ab-sub">Comparing Classic (A), New Look (B), and Botanical Desktop (C).</div></div>
           <div class="ab-btns">
             <button class="btn sm" id="ab-start">Start 7-day test</button>
             <button class="btn sm ghost" id="ab-pause">Pause</button>
+            <button class="btn sm ghost" id="ab-win-c">Ship Botanical (C)</button>
             <button class="btn sm ghost" id="ab-win-b">Ship New Look (B)</button>
             <button class="btn sm ghost" id="ab-win-a">Keep Classic (A)</button>
           </div>
@@ -185,11 +186,11 @@ details.grp>.sub:first-of-type .subh{border-top:0}
       </div>
       <div class="stats">
         <div class="card stat ac"><b id="ab-total">0</b><span>Total votes</span></div>
-        <div class="card stat"><b id="ab-rate">–</b><span>Like New Look</span></div>
-        <div class="card stat"><b id="ab-sw">0</b><span>Switched back</span></div>
+        <div class="card stat"><b id="ab-rate">–</b><span>Like New (B+C)</span></div>
+        <div class="card stat"><b id="ab-sw">0</b><span>Switched variant</span></div>
         <div class="card stat"><b id="ab-conf">Early</b><span>Signal (need 30+)</span></div>
       </div>
-      <h2>Results by area</h2>
+      <h2>Results by variant &amp; area</h2>
       <div class="card" id="ab-card"><div class="empty">Loading answers…</div></div>
       <h2>Recent notes</h2>
       <div class="card" id="ab-notes"><div class="empty">No written feedback yet.</div></div>
@@ -378,13 +379,14 @@ details.grp>.sub:first-of-type .subh{border-top:0}
       db.ref('herb/site/banner').set(t ? { text: t, on: $('sb-on').checked, at: TS(), by: (HerbAuth.state().name || '') } : null)
         .then(function () { $('sb-msg').textContent = t ? ($('sb-on').checked ? 'Saved. Everyone sees it now.' : 'Saved, but hidden. Tick “Show it now” to show it.') : 'Banner removed.'; })
         .catch(function (err) { $('sb-msg').textContent = 'Couldn’t save: ' + (err && err.code || err); }); };
-    // ---- 7-day UI A/B test: results from herb/uivotes + live config in herb/site/ab ----
+    // ---- 7-day UI A/B/C test: results from herb/uivotes + live config in herb/site/ab ----
     function paintABConfig() {
       var ab = (siteVal && siteVal.ab) || {};
       var now = Date.now() + offset;
       var pill = $('ab-status'), sub = $('ab-sub');
-      if (ab.winner === 'b') { pill.className = 'pill done'; pill.textContent = 'Shipped: New Look (B)'; sub.textContent = 'Everyone is locked to the redesigned UI.'; }
-      else if (ab.winner === 'a') { pill.className = 'pill'; pill.textContent = 'Locked: Classic (A)'; sub.textContent = 'Everyone is locked to the classic UI.'; }
+      if (ab.winner === 'c') { pill.className = 'pill done'; pill.textContent = 'Shipped: Botanical (C)'; sub.textContent = 'Everyone is locked to the Botanical Glass Desktop UI (C).'; }
+      else if (ab.winner === 'b') { pill.className = 'pill done'; pill.textContent = 'Shipped: New Look (B)'; sub.textContent = 'Everyone is locked to the New Look UI (B).'; }
+      else if (ab.winner === 'a') { pill.className = 'pill'; pill.textContent = 'Locked: Classic (A)'; sub.textContent = 'Everyone is locked to the classic UI (A).'; }
       else if (ab.active === false) { pill.className = 'pill paused'; pill.textContent = 'Paused'; sub.textContent = 'Test paused; new prompts are off.'; }
       else {
         var ends = ab.endsAt || (Date.parse('2026-12-16T00:00:00Z') + 7 * 86400000);
@@ -392,15 +394,16 @@ details.grp>.sub:first-of-type .subh{border-top:0}
         var days = Math.ceil(left / 86400000);
         pill.className = left > 0 ? 'pill done' : 'pill open';
         pill.textContent = left > 0 ? ('Running · ' + days + 'd left') : 'Window ended';
-        sub.textContent = left > 0 ? '50/50 split active across Desktop, Messages (iMessage B) and App Store.' : '7-day window finished — review results below and pick a winner.';
+        sub.textContent = left > 0 ? '3-way A/B/C split active: Classic (A), New Look (B), and Botanical Desktop (C).' : '7-day window finished — review results below and pick a winner.';
       }
     }
     function saveAB(patch, msg) {
       $('ab-msg').textContent = 'Saving…';
       db.ref('herb/site/ab').set(patch).then(function () { $('ab-msg').textContent = msg; }, function (err) { $('ab-msg').textContent = 'Could not save: ' + (err && err.code || err); });
     }
-    $('ab-start').onclick = function () { var t = Date.now(); saveAB({ id: 'ui-2026-12', active: true, startedAt: t, endsAt: t + 7 * 86400000, winner: null }, 'Started a fresh 7-day A/B test.'); };
+    $('ab-start').onclick = function () { var t = Date.now(); saveAB({ id: 'ui-2026-12', active: true, startedAt: t, endsAt: t + 7 * 86400000, winner: null }, 'Started a fresh 7-day A/B/C test.'); };
     $('ab-pause').onclick = function () { var cur = (siteVal && siteVal.ab) || {}; saveAB(Object.assign({ id: 'ui-2026-12' }, cur, { active: false, winner: null }), 'Test paused.'); };
+    $('ab-win-c').onclick = function () { if (!confirm('Ship Botanical Desktop (C) to everyone and end the test?')) return; var cur = (siteVal && siteVal.ab) || {}; saveAB(Object.assign({ id: 'ui-2026-12' }, cur, { active: false, winner: 'c' }), 'Shipped Botanical Desktop (C) to everyone.'); };
     $('ab-win-b').onclick = function () { if (!confirm('Ship New Look (B) to everyone and end the test?')) return; var cur = (siteVal && siteVal.ab) || {}; saveAB(Object.assign({ id: 'ui-2026-12' }, cur, { active: false, winner: 'b' }), 'Shipped New Look (B) to everyone.'); };
     $('ab-win-a').onclick = function () { if (!confirm('Lock Classic (A) for everyone and end the test?')) return; var cur = (siteVal && siteVal.ab) || {}; saveAB(Object.assign({ id: 'ui-2026-12' }, cur, { active: false, winner: 'a' }), 'Locked Classic (A) for everyone.'); };
 
@@ -424,7 +427,7 @@ details.grp>.sub:first-of-type .subh{border-top:0}
         if (key === 'desktop') return a === 'desktop' || a === 'standard';
         return a === key;
       }
-      function cnt(key, v) { return all.filter(function (x) { return matchArea(x, key) && x.vote === v; }).length; }
+      function cnt(key, v, grp) { return all.filter(function (x) { return matchArea(x, key) && x.vote === v && (!grp || x.group === grp); }).length; }
       var totUp = cnt('', 'up'), totDn = cnt('', 'down'), tot = totUp + totDn;
       var pctAll = tot ? Math.round(totUp / tot * 100) : 0;
       $('ab-total').textContent = tot;
@@ -432,8 +435,8 @@ details.grp>.sub:first-of-type .subh{border-top:0}
       $('ab-sw').textContent = all.filter(function (x) { return x.switched; }).length;
       $('ab-conf').textContent = tot < 30 ? 'Early' : (pctAll >= 58 ? 'New wins' : pctAll <= 42 ? 'Classic' : 'Close');
 
-      function row(label, key) {
-        var u = cnt(key, 'up'), d = cnt(key, 'down'), n = u + d, pct = n ? Math.round(u / n * 100) : 0;
+      function row(label, key, grp) {
+        var u = cnt(key, 'up', grp), d = cnt(key, 'down', grp), n = u + d, pct = n ? Math.round(u / n * 100) : 0;
         return '<div class="ab-row"><div><b>' + label + '</b><div class="meta">' + n + ' vote' + (n === 1 ? '' : 's') + '</div></div>' +
           '<div class="ab-bar"><div class="ab-fill" style="width:' + pct + '%"></div></div>' +
           '<div class="meta ab-cnt" style="text-align:right;font-variant-numeric:tabular-nums">' + u + ' like · ' + d + ' classic</div>' +
@@ -441,7 +444,9 @@ details.grp>.sub:first-of-type .subh{border-top:0}
       }
       $('ab-card').innerHTML =
         row('Everyone', '') +
-        row('Desktop & Proxy', 'desktop') +
+        row('Variant C · Botanical Desktop', 'desktop', 'c') +
+        row('Variant B · New Look (Desktop)', 'desktop', 'b') +
+        row('Variant B · New Look (All areas)', '', 'b') +
         row('Messages', 'messages') +
         row('App Store', 'appstore') +
         row('Settings', 'settings');
@@ -449,8 +454,9 @@ details.grp>.sub:first-of-type .subh{border-top:0}
       var notes = all.filter(function (x) { return x.note; }).slice(0, 20);
       $('ab-notes').innerHTML = notes.length ? notes.map(function (x) {
         var area = x.area || x.mode || 'herb';
-        return '<div class="row"><div class="g">' + esc(x.note) + '<div class="meta">' + esc(area) + (x.t ? ' · ' + ago(x.t) : '') + '</div></div>' +
-          '<span class="pill ' + (x.vote === 'up' ? 'done' : '') + '">' + (x.vote === 'up' ? 'Like New' : 'Classic') + '</span></div>';
+        var gTag = x.group ? (' · ' + String(x.group).toUpperCase()) : '';
+        return '<div class="row"><div class="g">' + esc(x.note) + '<div class="meta">' + esc(area) + esc(gTag) + (x.t ? ' · ' + ago(x.t) : '') + '</div></div>' +
+          '<span class="pill ' + (x.vote === 'up' ? 'done' : '') + '">' + (x.vote === 'up' ? 'Like ' + (x.group ? String(x.group).toUpperCase() : 'New') : 'Classic') + '</span></div>';
       }).join('') : '<div class="empty">No written feedback yet.</div>';
     }
     var abSnap = null;
