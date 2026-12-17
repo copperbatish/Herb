@@ -1,7 +1,7 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>Herb settings bridge</title></head><body><script>
 // Keeps Herb's settings for copies of Herb that run where storage is blocked or reset (e.g. embedded in Google Sites).
 // Only Herb's own setting keys are read or written; nothing else on this address is touched.
-var ALLOW = /^herb\.(settings|proxyEngine|bookmarks|iconpos|wisp\.pin|ip\.recents|ip\.darktheme|side\.rail|iptut|tutorial\.done)$/;
+var ALLOW = /^herb\.(settings|proxyEngine|bookmarks|iconpos|wisp\.pin|ip\.recents|ip\.darktheme|side\.rail|iptut|tutorial\.done|ab\.v2\.group)$/;
 addEventListener('message', function (e) {
   var d = e.data; if (!d || !d.herbBridge || !e.source) return;
   try {

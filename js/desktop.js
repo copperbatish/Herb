@@ -650,6 +650,11 @@
   addEventListener('resize', function () { syncMobile(); layoutIcons(); }); syncMobile();
   window.addEventListener('herb:wisp-status', function () { paintIp(); paintStd(); }); setInterval(function () { paintIp(); paintStd(); }, 5000);
   window.addEventListener('herb:wisp-status', paintProxy); window.addEventListener('storage', function (e) { if (e.key === 'herb.wisp.status') paintProxy(); });
+  window.addEventListener('message', function (e) {
+    var d = e.data; if (!d || typeof d !== 'object') return;
+    if (d.herbSettings === 1 && typeof d.key === 'string') { S.set(d.key, d.val); }
+    else if (d.herbSettingsReset === 1) { S.reset(); }
+  });
   applyWallpaper(); layoutIcons(); tick(); setInterval(tick, 20000);
   // What's new: shown once per device for each release
   (function () {

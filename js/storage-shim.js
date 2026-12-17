@@ -49,7 +49,7 @@
 
   // ---- settings bridge to Herb's own address ----
   var HOSTS = window.HERB_BRIDGE_HOSTS || ['https://herb.copperbat3.workers.dev', 'https://129-158-194-64.nip.io', 'https://lightspeedspeed.duckdns.org', 'https://leweirdlink.twilightparadox.com'];
-  var KEYS = /^herb\.(settings|proxyEngine|bookmarks|iconpos|wisp\.pin|ip\.recents|ip\.darktheme|side\.rail|iptut|tutorial\.done)$/;
+  var KEYS = /^herb\.(settings|proxyEngine|bookmarks|iconpos|wisp\.pin|ip\.recents|ip\.darktheme|side\.rail|iptut|tutorial\.done|ab\.v2\.group)$/;
   // what the bridge last had: kept on the window, so it survives an in-place restart (the window outlives the page)
   // sent = what the bridge has confirmed it holds (it answers every save with its contents). Kept on the window so it survives an
   // in-place restart. pushed = what we last sent, to avoid resending.

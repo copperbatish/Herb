@@ -245,19 +245,27 @@
       grp = g;
       lsSet(K_GRP, g);
       applyClass();
-      // Sync ancestor Herb frames if called from inside Settings iframe
-      var w = window;
+      // Sync ancestor Herb frames if called from inside Settings iframe (with cross-origin postMessage fallback)
+      var w = window, synced = false;
       for (var i = 0; i < 6; i++) {
         var p; try { p = w.parent; } catch (e) { break; }
         if (!p || p === w) break;
         w = p;
-        try { if (w.HerbUIAB && w.HerbUIAB._sync) w.HerbUIAB._sync(g); } catch (e) {}
+        try { if (w.HerbUIAB && w.HerbUIAB._sync) { w.HerbUIAB._sync(g); synced = true; } } catch (e) {}
+      }
+      if (!synced && window.parent && window.parent !== window) {
+        try { window.parent.postMessage({ herbUIAB: g }, '*'); } catch (e) {}
+        try { if (window.top && window.top !== window && window.top !== window.parent) window.top.postMessage({ herbUIAB: g }, '*'); } catch (e) {}
       }
     },
-    _sync: function (g) { if (!isGrp(g)) return; grp = g; applyClass(); },
+    _sync: function (g) { if (!isGrp(g)) return; grp = g; lsSet(K_GRP, g); applyClass(); },
     vote: sendFeedback,
     ask: function () { showPrompt(true); }
   };
+
+  window.addEventListener('message', function (e) {
+    if (e.data && isGrp(e.data.herbUIAB)) window.HerbUIAB._sync(e.data.herbUIAB);
+  });
 
   window.addEventListener('storage', function (e) {
     if (e.key === K_GRP && isGrp(e.newValue)) {
