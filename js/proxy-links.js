@@ -16,7 +16,7 @@
     if (hostP) return hostP;
     hostP = fetch('/uv/sw.js', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { if (/importScripts/.test(t)) return location.origin; throw 0; })
       .catch(function () {
-        return fetch(TUNNEL_DB, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (u) { if (u && typeof u === 'object') u = u.url; if (typeof u === 'string' && /^https:\/\/[a-z0-9.-]+\.(trycloudflare\.com|edgecompute\.app|fastly\.net|devtunnels\.ms|app\.github\.dev|deno\.dev|vercel\.app|netlify\.app|sslip\.io|is-a\.dev)$/i.test(u)) return u; return ls('herb.tunnel') || ''; });
+        return fetch(TUNNEL_DB, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (u) { if (u && typeof u === 'object') u = u.url; if (typeof u === 'string' && /^https:\/\/[a-z0-9.-]+\.(trycloudflare\.com|edgecompute\.app|fastly\.net|devtunnels\.ms|tunnl\.gg|app\.github\.dev|deno\.dev|vercel\.app|netlify\.app|sslip\.io|is-a\.dev)$/i.test(u)) return u; return ls('herb.tunnel') || ''; });
       }).catch(function () { return ls('herb.tunnel') || ''; })
       .then(function (h) { host = h || ''; return host; });
     return hostP;

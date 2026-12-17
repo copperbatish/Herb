@@ -5,11 +5,11 @@
 import { spawn, execFile } from "node:child_process";
 import fs from "node:fs";
 
-const UNITS = (process.env.TUNNEL_UNITS || "herb-tunnel2,herb-tunnel3,herb-tunnel4,herb-tunnel5,herb-tunnel6,herb-tunnel7,herb-tunnel8,herb-devtunnel").split(",").map((s) => s.trim()).filter(Boolean);
+const UNITS = (process.env.TUNNEL_UNITS || "herb-tunnel2,herb-tunnel3,herb-tunnel4,herb-tunnel5,herb-tunnel6,herb-tunnel7,herb-tunnel8,herb-devtunnel,herb-tunnl").split(",").map((s) => s.trim()).filter(Boolean);
 const RESERVED = process.env.PRIMARY_UNIT || "";   // a unit Herb keeps in its list but never uses for Messages / the App Store. None right now.
 const OUT = process.env.TUNNELS_FILE || "/var/www/herb/tunnels.json";
 const MIRRORS_FILE = process.env.MIRRORS_FILE || "/etc/herb/mirrors.txt";   // one https:// mirror per line (Fastly, Deno, custom domain, etc.)
-const QT = /https:\/\/(?:[a-z0-9-]+\.trycloudflare\.com|[a-z0-9-]+-\d+\.[a-z0-9.-]+\.devtunnels\.ms)(?!-inspect)/i;
+const QT = /https:\/\/(?:[a-z0-9-]+\.trycloudflare\.com|[a-z0-9-]+-\d+\.[a-z0-9.-]+\.devtunnels\.ms|[a-z0-9-]+\.tunnl\.gg)(?!-inspect)/i;
 const urls = {};   // unit -> its current address
 let last = "";
 

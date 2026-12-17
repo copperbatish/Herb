@@ -94,7 +94,7 @@ body.local #gate{display:none!important}
   var BASE = ['https://129-158-194-64.nip.io', 'https://lightspeedspeed.duckdns.org', 'https://leweirdlink.twilightparadox.com'];
   var HOSTS = BASE.slice();
   // the tunnel/mirror is the last resort; its address (published by the VM) is cached from the last visit
-  var QT = /^https:\/\/[a-z0-9.-]+\.(trycloudflare\.com|edgecompute\.app|fastly\.net|devtunnels\.ms|app\.github\.dev|deno\.dev|vercel\.app|netlify\.app|sslip\.io|is-a\.dev)$/i;
+  var QT = /^https:\/\/[a-z0-9.-]+\.(trycloudflare\.com|edgecompute\.app|fastly\.net|devtunnels\.ms|tunnl\.gg|app\.github\.dev|deno\.dev|vercel\.app|netlify\.app|sslip\.io|is-a\.dev)$/i;
   function tunnelHost() { try { var u = localStorage.getItem('herb.tunnel'); return QT.test(u || '') ? u : ''; } catch (e) { return ''; } }
   function setHosts() { HOSTS = BASE.slice(); var t = tunnelHost(); if (t) HOSTS.push(t); }
   setHosts();

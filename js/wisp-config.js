@@ -38,7 +38,7 @@
 
   // The Cloudflare quick tunnel gets a new address whenever it restarts; the VM publishes the current one to the database.
   // The VM also publishes ALL its quick tunnels in tunnels.json (served by the site itself, and by every tunnel). Remember them; they join the server list.
-  var K_TUNNELS = 'herb.tunnels', QT = /^https:\/\/[a-z0-9.-]+\.(trycloudflare\.com|edgecompute\.app|fastly\.net|devtunnels\.ms|app\.github\.dev|deno\.dev|vercel\.app|netlify\.app|sslip\.io|is-a\.dev)$/i;
+  var K_TUNNELS = 'herb.tunnels', QT = /^https:\/\/[a-z0-9.-]+\.(trycloudflare\.com|edgecompute\.app|fastly\.net|devtunnels\.ms|tunnl\.gg|app\.github\.dev|deno\.dev|vercel\.app|netlify\.app|sslip\.io|is-a\.dev)$/i;
   function tunnelsList() { try { var a = JSON.parse(get(K_TUNNELS) || '[]'); return Array.isArray(a) ? a.filter(function (u) { return QT.test(u); }) : []; } catch (e) { return []; } }
   function fetchTunnels() {
     if (CLONE) return Promise.resolve();

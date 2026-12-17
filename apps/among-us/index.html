@@ -12,7 +12,7 @@
   // Point Among Us at the Oracle VM when launched from Firebase Hosting / static mirrors,
   // and skip Microsoft Dev Tunnels' anti-phishing HTML warning on API fetch calls.
   (function () {
-    var VM_RE = /(\.trycloudflare\.com|\.devtunnels\.ms|\.nip\.io|\.sslip\.io|\.edgecompute\.app|\.fastly\.net|\.duckdns\.org|\.twilightparadox\.com|^localhost$|^127\.0\.0\.1$)/i;
+    var VM_RE = /(\.trycloudflare\.com|\.devtunnels\.ms|\.tunnl\.gg|\.nip\.io|\.sslip\.io|\.edgecompute\.app|\.fastly\.net|\.duckdns\.org|\.twilightparadox\.com|^localhost$|^127\.0\.0\.1$)/i;
     if (!VM_RE.test(location.hostname)) {
       var last = '';
       try { last = localStorage.getItem('herb.shell.last') || localStorage.getItem('herb.tunnel') || ''; } catch (e) {}

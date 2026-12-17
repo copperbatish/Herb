@@ -4,7 +4,7 @@
 // Nothing here can run code: a banner is plain text, a kick just goes where the person's own panic key goes.
 (function () {
   if (!window.HerbAuth || !HerbAuth.available()) return;
-  var VMHOST = /(\.trycloudflare\.com|\.nip\.io|\.sslip\.io|\.duckdns\.org|\.twilightparadox\.com|\.edgecompute\.app|\.fastly\.net|\.devtunnels\.ms|\.app\.github\.dev|\.deno\.dev|\.vercel\.app|\.netlify\.app|\.is-a\.dev)$/i, base = null, timer = 0, gtimer = 0, since = null, gsince = null, on = false, signedIn = false, K = 'herb.inbox.';
+  var VMHOST = /(\.trycloudflare\.com|\.nip\.io|\.sslip\.io|\.duckdns\.org|\.twilightparadox\.com|\.edgecompute\.app|\.fastly\.net|\.devtunnels\.ms|\.tunnl\.gg|\.app\.github\.dev|\.deno\.dev|\.vercel\.app|\.netlify\.app|\.is-a\.dev)$/i, base = null, timer = 0, gtimer = 0, since = null, gsince = null, on = false, signedIn = false, K = 'herb.inbox.';
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   function where() {
     if (base) return Promise.resolve(base);
