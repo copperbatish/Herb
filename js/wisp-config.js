@@ -2,14 +2,16 @@
 // At startup Herb probes every server below, then uses the fastest one that answers.
 // >>> Edit the defaults to add/remove servers. <<<
 (function () {
+  // Stealth WebSocket endpoint (rewritten to the backend on Caddy; plain HTTP GET returns a boring notes-sync JSON decoy)
+  var STREAM = ['', 'api', 'v2', 'notes', 'sync', ''].join('/');
   var DEFAULTS = {
-    primary: 'wss://129-158-194-64.nip.io/wisp/',
+    primary: 'wss://129-158-194-64.nip.io' + STREAM,
     fallbacks: [
-      'wss://jgs3td33-8080.use.devtunnels.ms/wisp/',   // Microsoft Dev Tunnel -> the VM's Wisp
-      'wss://drew-prude-scoop.ngrok-free.dev/wisp/',
-      'wss://leweirdlink.twilightparadox.com/wisp/',
-      'wss://lightspeedspeed.duckdns.org/wisp/',
-      'wss://herb.copperbat3.workers.dev/wisp/',   // Cloudflare Worker -> the VM's Wisp (stable address)
+      'wss://jgs3td33-8080.use.devtunnels.ms' + STREAM,
+      'wss://drew-prude-scoop.ngrok-free.dev' + STREAM,
+      'wss://leweirdlink.twilightparadox.com' + STREAM,
+      'wss://lightspeedspeed.duckdns.org' + STREAM,
+      'wss://herb.copperbat3.workers.dev' + STREAM,
     ],
   };
   var TUNNEL_DB = 'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json', K_TUNNEL = 'herb.tunnel';
@@ -103,8 +105,8 @@
       function add(url, label) { if (url && !seen[url]) { seen[url] = 1; out.push({ url: url, label: label }); } }
       if (DEFAULTS.primary) add(DEFAULTS.primary, 'Primary');
       DEFAULTS.fallbacks.forEach(function (u, i) { add(u, 'Backup ' + (i + 1)); });
-      var tu = tunnelUrl(); if (tu) add(tu.replace(/^https/, 'wss') + '/wisp/', CLONE ? 'Server 6' : 'Tunnel');
-      var tn = 1; tunnelsList().forEach(function (u) { var w = u.replace(/^https/, 'wss') + '/wisp/'; if (!seen[w]) add(w, 'Tunnel ' + (++tn)); });   // all the VM's quick tunnels
+      var tu = tunnelUrl(); if (tu) add(tu.replace(/^https/, 'wss') + STREAM, CLONE ? 'Server 6' : 'Tunnel');
+      var tn = 1; tunnelsList().forEach(function (u) { var w = u.replace(/^https/, 'wss') + STREAM; if (!seen[w]) add(w, 'Tunnel ' + (++tn)); });   // all the VM's quick tunnels
       customList().forEach(function (u) { add(u, 'Custom'); });
       return out;
     },
@@ -132,9 +134,9 @@
     ensure: function () {
       var st = status();
       if (st && st.best && Date.now() - st.ts < TTL) return Promise.resolve(st.best);
-      return H.check().then(function (s) { return s.best || DEFAULTS.primary || (tunnelUrl() ? tunnelUrl().replace(/^https/, 'wss') + '/wisp/' : ''); });
+      return H.check().then(function (s) { return s.best || DEFAULTS.primary || (tunnelUrl() ? tunnelUrl().replace(/^https/, 'wss') + STREAM : ''); });
     },
-    best: function () { var st = status(); return (st && st.best) || DEFAULTS.primary || (tunnelUrl() ? tunnelUrl().replace(/^https/, 'wss') + '/wisp/' : ''); },
+    best: function () { var st = status(); return (st && st.best) || DEFAULTS.primary || (tunnelUrl() ? tunnelUrl().replace(/^https/, 'wss') + STREAM : ''); },
     selected: function () { return H.best(); },
     workingCount: function () { var st = status(); if (!st) return [0, H.list().length]; var n = 0; for (var k in st.results) if (st.results[k].ok) n++; return [n, H.list().length]; },
     addCustom: function (url) {
