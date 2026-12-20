@@ -14,6 +14,7 @@
   };
   var TUNNEL_DB = 'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json', K_TUNNEL = 'herb.tunnel';
   var TUNNL_DB = 'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnl/url.json', K_TUNNL = 'herb.tunnl';
+  var DEVTUNNEL_DB = 'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/devtunnel/url.json', K_DEVT = 'herb.devtunnel';
   var CLONE = window.HERB_CLONE;
   if (CLONE) { DEFAULTS = { primary: '', fallbacks: [] }; }   // clones: server 6 only, its address comes from CLONE.server6
   var K_STATUS = 'herb.wisp.status', K_CUSTOM = 'herb.wisp.custom', K_PIN = 'herb.wisp.pin', TTL = 90000;
@@ -42,29 +43,33 @@
   var K_TUNNELS = 'herb.tunnels', QT = /^https:\/\/[a-z0-9.-]+\.(trycloudflare\.com|edgecompute\.app|fastly\.net|devtunnels\.ms|tunnl\.gg|app\.github\.dev|deno\.dev|vercel\.app|netlify\.app|sslip\.io|is-a\.dev)$/i;
   function tunnelsList() { try { var a = JSON.parse(get(K_TUNNELS) || '[]'); return Array.isArray(a) ? a.filter(function (u) { return QT.test(u); }) : []; } catch (e) { return []; } }
   function tunnlUrl() { var u = get(K_TUNNL); return QT.test(u || '') ? u : ''; }
-  function fetchTunnels() {
-    if (CLONE) return Promise.resolve();
-    // Grab the live rotating tunnl.gg URL straight from Firebase RTDB (always unblocked) so the whole site follows rotations automatically.
-    var getTunnl = fetch(TUNNL_DB, { cache: 'no-store' })
+  function devtUrl() { var u = get(K_DEVT); return QT.test(u || '') ? u : ''; }
+  function fetchDbUrl(dbUrl, key) {
+    return fetch(dbUrl, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (u) {
         if (u && typeof u === 'object') u = u.url;
-        if (typeof u === 'string' && QT.test(u)) {
-          set(K_TUNNL, u);
-          var cur = tunnelsList().filter(function (x) { return x !== u; });
-          set(K_TUNNELS, JSON.stringify([u].concat(cur).slice(0, 6)));
-          return u;
-        }
+        if (typeof u === 'string' && QT.test(u)) { set(key, u); return u; }
         return '';
       }).catch(function () { return ''; });
-    return getTunnl.then(function (tu) {
-      var hosts = [tu, tunnlUrl(), tunnelUrl(), 'https://jgs3td33-8080.use.devtunnels.ms'].concat(tunnelsList(), ['https://129-158-194-64.nip.io', 'https://129-158-194-64.sslip.io', 'https://lightspeedspeed.duckdns.org', 'https://leweirdlink.twilightparadox.com']).filter(Boolean);
+  }
+  function fetchTunnels() {
+    if (CLONE) return Promise.resolve();
+    // Grab the live rotating tunnl.gg + daily Dev Tunnel URLs straight from Firebase RTDB (always unblocked).
+    return Promise.all([fetchDbUrl(TUNNL_DB, K_TUNNL), fetchDbUrl(DEVTUNNEL_DB, K_DEVT)]).then(function (res) {
+      var tu = res[0], du = res[1];
+      var live = [tu, du].filter(Boolean);
+      if (live.length) {
+        var cur = tunnelsList().filter(function (x) { return live.indexOf(x) < 0; });
+        set(K_TUNNELS, JSON.stringify(live.concat(cur).slice(0, 6)));
+      }
+      var hosts = [tu, du, tunnlUrl(), devtUrl(), tunnelUrl(), 'https://jgs3td33-8080.use.devtunnels.ms'].concat(tunnelsList(), ['https://129-158-194-64.nip.io', 'https://129-158-194-64.sslip.io', 'https://lightspeedspeed.duckdns.org', 'https://leweirdlink.twilightparadox.com']).filter(Boolean);
       return hosts.reduce(function (p, h) {
         return p.catch(function () { var c = typeof AbortController === 'function' ? new AbortController() : null, t = c && setTimeout(function () { c.abort(); }, 3500);
           return fetch(h + '/tunnels.json', { cache: 'no-store', signal: c ? c.signal : undefined }).then(function (r) { if (t) clearTimeout(t); if (!r.ok) throw 0; return r.json(); }); });
       }, Promise.reject(0)).then(function (j) {
         var a = ((j && j.urls) || []).filter(function (u) { return QT.test(u); });
-        if (tu && a.indexOf(tu) < 0) a.unshift(tu);
+        live.slice().reverse().forEach(function (u) { if (a.indexOf(u) < 0) a.unshift(u); });
         a = a.slice(0, 6);
         if (a.length) set(K_TUNNELS, JSON.stringify(a));
       }).catch(function () {});

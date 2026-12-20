@@ -26,7 +26,9 @@ function makePayload(targetPath, appLabel, iconFile) {
     'https://129-158-194-64.sslip.io'
   ];
   var DB = 'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json';
-  var OK = /^https:\\/\\/[a-z0-9.-]+\\.(trycloudflare\\.com|edgecompute\\.app|fastly\\.net|devtunnels\\.ms|app\\.github\\.dev|deno\\.dev|vercel\\.app|netlify\\.app|sslip\\.io|nip\\.io|is-a\\.dev)$/i;
+  var DB_TUNNL = 'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnl/url.json';
+  var DB_DEVT = 'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/devtunnel/url.json';
+  var OK = /^https:\\/\\/[a-z0-9.-]+\\.(trycloudflare\\.com|edgecompute\\.app|fastly\\.net|devtunnels\\.ms|tunnl\\.gg|app\\.github\\.dev|deno\\.dev|vercel\\.app|netlify\\.app|sslip\\.io|nip\\.io|is-a\\.dev)$/i;
   var PATH = ${JSON.stringify(targetPath)};
   var ICON = ${JSON.stringify(iconFile)};
   var NAME = ${JSON.stringify(appLabel)};
@@ -59,7 +61,9 @@ function makePayload(targetPath, appLabel, iconFile) {
     var last = ls('herb.shell.last'); if(last && OK.test(last)) add(last);
     SEEDS.forEach(function(u){if(OK.test(u))add(u);});
     try{JSON.parse(ls('herb.tunnels')||'[]').forEach(function(u){if(OK.test(u))add(u);});}catch(e){}
-    return timed(DB,3500).then(function(r){return r.json();}).then(function(u){if(typeof u==='string'&&OK.test(u))add(u);return out;},function(){return out;});
+    return Promise.all([DB_TUNNL, DB_DEVT, DB].map(function(d){
+      return timed(d,3500).then(function(r){return r.json();}).then(function(u){if(typeof u==='string'&&OK.test(u))add(u);}).catch(function(){});
+    })).then(function(){return out;});
   }
   function probe(b){
     if(b===location.origin) return timed(b+'/uv/uv.config.js?t='+Date.now(),4000).then(function(){return b;});
