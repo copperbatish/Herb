@@ -143,6 +143,33 @@ html.ab-b .how{border-radius:18px;border:.5px solid var(--as-line)}
   html.ab-b .tabs button{min-height:42px;padding:4px 16px;border-radius:999px}
   html.ab-b .tabs button.on{background:rgba(10,122,255,.12)}
 }
+/* Silent animated Home Screen install walkthrough (no audio track, zero sound) */
+.vguide{margin-top:16px;border-radius:16px;overflow:hidden;border:.5px solid var(--as-line);background:#0c0f12;color:#f5f5f7}
+.vg-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:.5px solid rgba(255,255,255,.1);font-size:12.5px}
+.vg-top b{color:#fff!important;font-weight:600}
+.vg-mute{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.1);color:#a1a1a8}
+.vg-stage{position:relative;aspect-ratio:16/9;width:100%;background:radial-gradient(circle at 50% 0%,#1a222b,#0b0e12 72%);overflow:hidden;display:flex;align-items:center;justify-content:center;padding:16px}
+.vg-ipad{position:relative;width:min(82%,340px);aspect-ratio:4/3;border-radius:18px;border:3px solid #2c2f36;background:#14171c;overflow:hidden;box-shadow:0 14px 36px rgba(0,0,0,.55);display:flex;flex-direction:column}
+.vg-bar{height:24px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;background:#1d2128;border-bottom:.5px solid rgba(255,255,255,.08);font-size:10px;color:#9ea4b0}
+.vg-url{padding:2px 10px;border-radius:6px;background:rgba(255,255,255,.08);color:#e5e7eb;font-size:9.5px}
+.vg-body{flex:1;position:relative;padding:12px;display:flex;flex-direction:column;justify-content:center;gap:8px;font-size:11.5px;color:#e5e7eb}
+.vg-row{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.06);border:.5px solid rgba(255,255,255,.08)}
+.vg-ic{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#34d399,#0a7aff);flex:none}
+.vg-pill{margin-left:auto;padding:4px 10px;border-radius:99px;background:#0a7aff;color:#fff;font-weight:700;font-size:10px}
+.vg-sheet{padding:9px 10px;border-radius:10px;background:#232730;border:.5px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:space-between;font-size:11px;animation:vgPop .35s ease}
+.vg-tap{position:absolute;width:24px;height:24px;border-radius:50%;background:rgba(10,122,255,.35);border:2px solid #5ac8fa;transform:translate(-50%,-50%);pointer-events:none;transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1);animation:vgPulse 1.1s infinite}
+@keyframes vgPop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes vgPulse{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.95}50%{transform:translate(-50%,-50%) scale(1.25);opacity:.55}}
+.vg-cap{padding:10px 14px;background:#12161b;border-top:.5px solid rgba(255,255,255,.08);min-height:54px}
+.vg-cap b{display:block;font-size:13px;color:#fff!important;margin-bottom:2px}
+.vg-cap span{font-size:12px;color:#a1a1a8}
+.vg-prog{height:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.vg-prog i{display:block;height:100%;background:#0a7aff;width:0%;transition:width .2s linear}
+.vg-ctrl{display:flex;align-items:center;gap:6px;padding:8px 12px;background:#0e1216;flex-wrap:wrap}
+.vg-ctrl button{min-height:34px;padding:0 10px;border-radius:8px;border:.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#e5e7eb;font:600 11.5px/1 inherit;cursor:pointer}
+.vg-ctrl button.on{background:#0a7aff;border-color:transparent;color:#fff}
+.vg-ctrl .vg-play{min-width:64px}
+@media (prefers-reduced-motion:reduce){.vg-tap,.vg-sheet{animation:none!important;transition:none!important}}
 </style>
 <script>try { var t = localStorage.getItem('as.theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script></head>
 <body>
@@ -151,7 +178,26 @@ html.ab-b .how{border-radius:18px;border:.5px solid var(--as-line)}
   <div class="srchw" id="srchw" hidden><input id="q" type="search" placeholder="Games, Apps and More" autocomplete="off" hidden><button type="button" id="qclr" aria-label="Clear search" hidden>✕</button></div>
   <div id="feat" class="feat"></div>
   <div id="sections"></div>
-  <div class="how"><b>How to get an app</b><ol><li>Tap <b>GET</b>, pick a name and icon, then tap <b>Install</b> on iPad/iPhone (or <b>Open in Safari</b>).</li><li>For a setup file, open <b>Settings</b> › <b>Profile Downloaded</b> › <b>Install</b>. In Safari, tap <b>Share</b> (then <b>More</b> if needed) and <b>Add to Home Screen</b>.</li></ol>Apps open full screen and load through Herb’s proxy, so they work on networks that block the site.</div>
+  <div class="how"><b>How to get an app</b><ol><li>Tap <b>GET</b>, pick a name and icon, then tap <b>Install</b> on iPad/iPhone (or <b>Open in Safari</b>).</li><li>For a setup file, open <b>Settings</b> › <b>Profile Downloaded</b> › <b>Install</b>. In Safari, tap <b>Share</b> (then <b>More</b> if needed) and <b>Add to Home Screen</b>.</li></ol>Apps open full screen and load through Herb’s proxy, so they work on networks that block the site.
+    <div class="vguide" id="vguide" aria-label="Silent visual guide to adding apps to your Home Screen">
+      <div class="vg-top"><b>Visual guide: every way to add to Home Screen</b><span class="vg-mute">Silent · No sound</span></div>
+      <div class="vg-stage">
+        <div class="vg-ipad">
+          <div class="vg-bar"><span id="vg-left">App Store</span><span class="vg-url" id="vg-url">cloud-4f3d4.web.app</span><span id="vg-right">↑</span></div>
+          <div class="vg-body" id="vg-body"></div>
+          <div class="vg-tap" id="vg-tap" style="left:82%;top:42%"></div>
+        </div>
+      </div>
+      <div class="vg-prog"><i id="vg-bar"></i></div>
+      <div class="vg-cap"><b id="vg-ct">1. Profile Install (fastest)</b><span id="vg-cd">Tap GET on any app to open its install sheet.</span></div>
+      <div class="vg-ctrl">
+        <button type="button" class="vg-play" id="vg-play">Pause</button>
+        <button type="button" class="on" data-ch="0">1. Profile</button>
+        <button type="button" data-ch="1">2. Safari Share</button>
+        <button type="button" data-ch="2">3. Batch Select</button>
+      </div>
+    </div>
+  </div>
 </div>
 <div class="pickbar" id="pickbar"><button type="button" class="pcan" id="pickcan">Cancel</button><span id="pickn">Choose apps</span><button type="button" class="pgo" id="pickgo" disabled>Install</button></div>
 <nav class="tabs" id="tabs">
@@ -477,6 +523,55 @@ html.ab-b .how{border-radius:18px;border:.5px solid var(--as-line)}
   }
   $('q').oninput = filter;
   $('qclr').onclick = function () { $('q').value = ''; filter(); $('q').focus(); };
+  // Silent looping visual guide for all 3 Home Screen install methods (no audio, zero external video)
+  (function () {
+    var root = document.getElementById('vguide'); if (!root) return;
+    var SCENES = [
+      { ch: 0, left: 'App Store', url: 'catalog', right: '9:41', x: '84%', y: '48%',
+        t: 'Method 1: One-Tap Profile (.mobileconfig)', d: 'Tap GET on any app or game, then pick a custom name and icon if you want.',
+        h: '<div class="vg-row"><span class="vg-ic"></span><div><b>Minecraft</b><div style="font-size:9.5px;color:#9ea4b0">Games</div></div><span class="vg-pill">GET</span></div><div class="vg-row" style="opacity:.55"><span class="vg-ic"></span><div><b>Messages</b><div style="font-size:9.5px;color:#9ea4b0">Social</div></div><span class="vg-pill">GET</span></div>' },
+      { ch: 0, left: 'Install', url: 'Profile', right: '9:41', x: '76%', y: '68%',
+        t: 'Method 1: Download & Allow Profile', d: 'Tap Install, then tap Allow when iPadOS asks to download the configuration profile.',
+        h: '<div class="vg-sheet"><span>Download configuration profile?</span><span class="vg-pill">Allow</span></div>' },
+      { ch: 0, left: 'Settings', url: 'iPad Settings', right: '9:41', x: '74%', y: '46%',
+        t: 'Method 1: Install in iPad Settings', d: 'Open Settings → Profile Downloaded → Install (top-right). The app icon appears right on your Home Screen!',
+        h: '<div class="vg-row"><div><b>Profile Downloaded</b><div style="font-size:9.5px;color:#9ea4b0">Tap to install onto Home Screen</div></div><span class="vg-pill">Install</span></div>' },
+      { ch: 1, left: 'Safari', url: 'apps/app', right: '↑', x: '91%', y: '10%',
+        t: 'Method 2: Safari Share → Add to Home Screen', d: 'Tap Open in Safari from GET, then tap the Share button (↑) in Safari’s top bar.',
+        h: '<div class="vg-row"><span class="vg-ic"></span><div><b>Ready to add</b><div style="font-size:9.5px;color:#9ea4b0">Tap Share (↑) at the top right</div></div></div>' },
+      { ch: 1, left: 'Safari', url: 'Share Sheet', right: '↑', x: '56%', y: '66%',
+        t: 'Method 2: Add to Home Screen', d: 'Scroll the Share sheet (tap More if needed), tap Add to Home Screen, then tap Add.',
+        h: '<div class="vg-sheet"><span>Add to Home Screen</span><span style="font-weight:700;color:#5ac8fa">+</span></div><div class="vg-row" style="justify-content:flex-end"><span class="vg-pill">Add</span></div>' },
+      { ch: 2, left: 'App Store', url: 'Batch Select', right: 'Select', x: '86%', y: '10%',
+        t: 'Method 3: Multi-Select Batch Install', d: 'Tap Select in the top-right corner of the App Store to pick multiple apps at once.',
+        h: '<div class="vg-row"><span style="color:#34d399;font-weight:700">✓</span><span class="vg-ic"></span><b>Messages</b></div><div class="vg-row"><span style="color:#34d399;font-weight:700">✓</span><span class="vg-ic"></span><b>Among Us</b></div>' },
+      { ch: 2, left: 'App Store', url: '2 Selected', right: 'Done', x: '78%', y: '78%',
+        t: 'Method 3: One Profile for All Selected Apps', d: 'Tap Install at the bottom bar — installs every selected app in a single iPad Settings profile!',
+        h: '<div class="vg-sheet"><span>2 apps selected</span><span class="vg-pill">Install</span></div>' }
+    ];
+    var idx = 0, playing = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches), elapsed = 0, DUR = 3200;
+    function show(i) {
+      idx = (i + SCENES.length) % SCENES.length; elapsed = 0;
+      var s = SCENES[idx];
+      document.getElementById('vg-left').textContent = s.left;
+      document.getElementById('vg-url').textContent = s.url;
+      document.getElementById('vg-right').textContent = s.right;
+      document.getElementById('vg-body').innerHTML = s.h;
+      var tap = document.getElementById('vg-tap'); tap.style.left = s.x; tap.style.top = s.y;
+      document.getElementById('vg-ct').textContent = s.t;
+      document.getElementById('vg-cd').textContent = s.d;
+      root.querySelectorAll('[data-ch]').forEach(function (b) { b.classList.toggle('on', +b.dataset.ch === s.ch); });
+      document.getElementById('vg-bar').style.width = ((idx + 1) / SCENES.length * 100) + '%';
+    }
+    var playBtn = document.getElementById('vg-play');
+    playBtn.textContent = playing ? 'Pause' : 'Play';
+    playBtn.onclick = function () { playing = !playing; playBtn.textContent = playing ? 'Pause' : 'Play'; };
+    root.querySelectorAll('[data-ch]').forEach(function (b) {
+      b.onclick = function () { var ch = +b.dataset.ch; var first = SCENES.findIndex(function (x) { return x.ch === ch; }); if (first >= 0) show(first); };
+    });
+    show(0);
+    setInterval(function () { if (!playing) return; elapsed += 200; if (elapsed >= DUR) show(idx + 1); }, 200);
+  })();
 })();
 </script>
 </body></html>

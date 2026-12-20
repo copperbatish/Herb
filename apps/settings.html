@@ -179,6 +179,7 @@ html.lite .nolite{display:none!important}
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)}, S=HerbSettings, I=HerbIcons.glyph;
+function findDesktop(){var w=window;for(var i=0;i<6;i++){try{if(w.HerbDesktop)return w.HerbDesktop;if(w===w.parent)break;w=w.parent}catch(e){break}}return null}
 var SECTIONS=[['interface','Interface','ui','Look'],['appearance','Appearance','appearance'],['desktop','Desktop','apps'],['taskbar','Taskbar','settings'],['proxy','Proxy','proxy','Connection'],['browser','Browser','browser'],['tv','TV','movies'],['privacy','Privacy','shield','Safety'],['faq','Help & FAQ','search','Help'],['about','About','info']];
 var LITE=(function(){try{for(var w=window;w!==w.parent;){w=w.parent;if(w.HERB_LITE===true)return true}}catch(e){}return false})();   // any frame above us: Settings can be a browser tab, inside Herb, inside the SVG launcher. Frames all the way down
 if(LITE){SECTIONS=SECTIONS.filter(function(x){return['interface','tv','desktop','taskbar'].indexOf(x[0])<0});document.documentElement.classList.add('lite')}   // Lite: no mode picker, no Video Cloak, no Desktop/Taskbar pages (Standard mode has neither)
@@ -189,12 +190,12 @@ var GRP=null;   // group labels follow whatever pages survive (Lite and clones h
 SECTIONS.forEach(function(s){if(!MAC){var g=s[3]||GRP||'';if(g!==GRP){GRP=g;if(g){var l=document.createElement('div');l.className='ng';l.textContent=g;$('nav').appendChild(l)}}}
  var b=document.createElement('button');b.dataset.s=s[0];b.innerHTML=I(s[2],18)+s[1]+(s[0]==='proxy'?'<span class="st" id="navst"></span>':'');b.onclick=function(){show(s[0])};$('nav').appendChild(b)});
 function show(id){document.querySelectorAll('section').forEach(function(e){e.classList.toggle('on',e.id==='s-'+id)});document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.s===id)})}
-function seg(id,key,opts){var box=$(id);function draw(){box.innerHTML='';opts.forEach(function(o){var b=document.createElement('button');b.textContent=o[1];b.className=S.get(key)===o[0]?'on':'';b.onclick=function(){S.set(key,o[0]);draw();if(key==='iconSize'||key==='taskbarSize')try{parent.HerbDesktop.layout()}catch(e){}};box.appendChild(b)})}draw()}
+function seg(id,key,opts){var box=$(id);function draw(){box.innerHTML='';opts.forEach(function(o){var b=document.createElement('button');b.textContent=o[1];b.className=S.get(key)===o[0]?'on':'';b.onclick=function(){S.set(key,o[0]);draw();if(key==='iconSize'||key==='taskbarSize'){var D=findDesktop();if(D&&D.layout)try{D.layout()}catch(e){}}};box.appendChild(b)})}draw()}
 // interface
 var UIS=[['desktop','Desktop','Menu bar, Dock and windows','<div class="b" style="left:0;right:0;top:0;height:7px;opacity:.7"></div><div class="w" style="left:12%;top:18%;width:46%;height:46%;border-radius:5px"><i style="position:absolute;left:4px;top:4px;width:4px;height:4px;border-radius:50%;background:#ff5f57;box-shadow:6px 0 #febc2e,12px 0 #28c840"></i></div><div class="w" style="left:42%;top:30%;width:44%;height:40%;border-radius:5px"></div><div class="b" style="left:26%;right:26%;bottom:5px;height:11px;border-radius:5px"></div>'],
- ['standard','Standard proxy','Sidebar and tabs; every app opens as a herb:// tab','<div class="b" style="left:0;right:0;top:0;height:14px"></div><div class="a" style="left:8%;top:3px;width:12px;height:8px;background:#34d399"></div><div class="w" style="left:6%;right:6%;top:22px;bottom:8px"></div>'],
+ ['standard','Standard proxy','Sidebar or Bar; every app opens as a herb:// tab','<div class="b" style="left:0;top:0;bottom:0;width:16px"></div><div class="w" style="left:22px;right:6px;top:6px;bottom:6px;border-radius:5px"></div>'],
  ['ipad','iPadOS style','Home screen of icons and a dock','<div class="a" style="left:14%;top:12%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="a" style="left:36%;top:12%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="a" style="left:58%;top:12%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="a" style="left:14%;top:42%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="a" style="left:36%;top:42%;width:14%;height:20%;background:rgba(var(--accent-rgb),.45)"></div><div class="b" style="left:22%;right:22%;bottom:6px;height:14px;border-radius:8px"></div>']];
-function uis(){var box=$('uis');box.innerHTML='';UIS.forEach(function(u){var b=document.createElement('button');b.className='ui-card'+((S.get('ui')||'desktop')===u[0]?' on':'');b.innerHTML='<div class="mock">'+u[3]+'</div><span>'+u[1]+'</span><small>'+u[2]+'</small>';b.onclick=function(){if((S.get('ui')||'desktop')===u[0])return;S.set('ui',u[0]);uis();if(typeof stdPick==='function')stdPick()};box.appendChild(b)})}
+function uis(){var box=$('uis');box.innerHTML='';UIS.forEach(function(u){var b=document.createElement('button');b.className='ui-card'+((S.get('ui')||'desktop')===u[0]?' on':'');b.innerHTML='<div class="mock">'+u[3]+'</div><span>'+u[1]+'</span><small>'+u[2]+'</small>';b.onclick=function(){if((S.get('ui')||'desktop')===u[0])return;S.set('ui',u[0]);uis();if(typeof stdPick==='function')stdPick();var sub=document.querySelector('#s-interface .sub');if(sub)sub.textContent=window===window.top?'Saved ('+u[1]+') — open or reload Herb to apply.':'Switching to '+u[1]+'…'};box.appendChild(b)})}
 uis();
 // Standard proxy layout: the original sidebar, or the new bar (tabs on top, apps along the bottom)
 var STDS=[['sidebar','Sidebar','Apps down the left, like the original','<div class="b" style="left:0;top:0;bottom:0;width:18px"></div><div class="w" style="left:24px;right:6px;top:6px;bottom:6px"></div>'],
@@ -204,13 +205,13 @@ function stdPick(){var inStd=(S.get('ui')||'desktop')==='standard';
   STDS.forEach(function(u){var b=document.createElement('button');b.className='ui-card'+((S.get('stdStyle')||'sidebar')===u[0]?' on':'');b.innerHTML='<div class="mock">'+u[3]+'</div><span>'+u[1]+'</span><small>'+u[2]+'</small>';b.onclick=function(){S.set('stdStyle',u[0]);stdPick()};box.appendChild(b)})})}
 stdPick();
 (function(){var A=window.HerbUIAB;if(!A||A.released())return;$('nlrow').style.display='';
- var OPTS=[['a','Classic (A)'],['b','New Look (B)'],['c','Botanical (C)']];
+ var OPTS=[['a','Classic'],['b','New Look'],['c','Botanical']];
  function paintAB(){var box=$('newlook'),cur=A.group();box.innerHTML='';
   OPTS.forEach(function(o){var b=document.createElement('button');b.textContent=o[1];b.className=cur===o[0]?'on':'';b.onclick=function(){A.set(o[0]);paintAB()};box.appendChild(b)})}
  paintAB();
  $('nlask').onclick=function(e){e.preventDefault();A.ask()};
 })();
-$('tutbtn').onclick=function(){var ok=false;try{ok=parent.HerbDesktop.replayTutorial()}catch(e){}$('tutmsg').textContent=ok?'Started – look at the home screen.':'Switch to the iPadOS style above to see the tutorial.'};
+$('tutbtn').onclick=function(){var ok=false,D=findDesktop();try{ok=D&&D.replayTutorial()}catch(e){}$('tutmsg').textContent=ok?'Started – look at the home screen.':'Switch to the iPadOS style above to see the tutorial.'};
 // appearance
 function THEMEBG(t){return 'radial-gradient(circle at 82% 8%,'+t[8]+'66,transparent 55%),linear-gradient(180deg,'+t[4]+','+t[2]+')'}
 function walls(){$('walls').innerHTML='';S.THEMES.forEach(function(t){var b=document.createElement('button');b.className='wall'+(S.get('theme')===t[0]?' on':'');b.innerHTML='<div class="th" style="background:'+THEMEBG(t)+'"><i style="background:'+t[8]+';"></i><u style="background:'+t[5]+'"></u></div><span>'+t[1]+'</span>';b.onclick=function(){S.set('accent',t[8]);S.set('theme',t[0]);walls();accents()};$('walls').appendChild(b)})}
