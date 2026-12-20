@@ -53,10 +53,36 @@
     var t = { loaded: false }; t.el = document.createElement('div'); t.el.className = 'tab';
     t.el.innerHTML = '<span class="ti">' + I('leaf', 14, 2) + '</span><span class="tl"></span><button class="x" title="Close">' + I('close', 12, 2.4) + '</button>';
     t.label = t.el.querySelector('.tl'); t.ic = t.el.querySelector('.ti'); tabsEl.insertBefore(t.el, $('newtab'));
-    t.frame = document.createElement('iframe'); t.frame.setAttribute('allow', 'fullscreen; gamepad; clipboard-read; clipboard-write; autoplay'); t.frame.addEventListener('load', function () { render(); siteIcon(t); }); views.appendChild(t.frame);
+    t.frame = document.createElement('iframe'); t.frame.setAttribute('allow', 'fullscreen; gamepad; clipboard-read; clipboard-write; autoplay; microphone; camera; publickey-credentials-get; identity-credentials-get'); t.frame.addEventListener('load', function () { render(); siteIcon(t); patchPopups(t); }); views.appendChild(t.frame);
     t.el.onclick = function () { active = t; render(); };
     t.el.querySelector('.x').onclick = function (e) { e.stopPropagation(); close(t); };
     tabs.push(t); active = t; render(); $('q').focus(); return t;
+  }
+  function patchPopups(t) {
+    // In bare/standalone iPad mode, OAuth popups (Claude/ChatGPT Google/Apple sign-in) often get blocked by Safari.
+    // Hook window.open as a fallback: if native popup is blocked, open the sign-in flow in a dismissible same-window sheet.
+    try {
+      var w = t.frame.contentWindow; if (!w || w.__herbPopPatched) return;
+      var origOpen = w.open; if (typeof origOpen !== 'function') return;
+      w.__herbPopPatched = true;
+      w.open = function (url, target, feats) {
+        var win = null;
+        try { win = origOpen.apply(w, arguments); } catch (e) {}
+        if (win || !url || url === 'about:blank') return win;
+        try {
+          var dest = new URL(String(url), w.location.href).href;
+          var ov = document.getElementById('herb-pop-ov'); if (ov) ov.remove();
+          ov = document.createElement('div'); ov.id = 'herb-pop-ov';
+          ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.7);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';
+          ov.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:#111;color:#fff;font:600 13px system-ui,-apple-system,sans-serif"><span>Sign in</span><button type="button" id="herb-pop-x" style="border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer">Done</button></div><iframe style="flex:1;border:0;width:100%;background:#fff" allow="publickey-credentials-get; identity-credentials-get; clipboard-read; clipboard-write"></iframe>';
+          document.body.appendChild(ov);
+          ov.querySelector('#herb-pop-x').onclick = function () { ov.remove(); };
+          var pf = ov.querySelector('iframe');
+          pf.src = dest;
+          return pf.contentWindow;
+        } catch (e) { return null; }
+      };
+    } catch (e) {}
   }
   function close(t) {
     var i = tabs.indexOf(t); tabs.splice(i, 1); t.el.remove(); t.frame.remove();

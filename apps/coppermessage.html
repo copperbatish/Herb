@@ -63,6 +63,16 @@ input,textarea{font:inherit;color:var(--t1)}
 .side-hd{position:sticky;top:0;z-index:2;background:var(--hdr);backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);border-bottom:.5px solid transparent;transition:border-color .18s}
 .side-hd.scrolled{border-bottom-color:var(--line)}
 .sh{padding:calc(8px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 4px calc(14px + env(safe-area-inset-left));display:flex;align-items:center;justify-content:space-between}
+.sh-r{display:flex;align-items:center;gap:2px}
+.ico.muted{color:#ff9f0a;background:rgba(255,159,10,.14)}
+.mute-bar{margin:0 calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left));padding:8px 12px;border-radius:10px;background:rgba(255,159,10,.14);color:var(--t1);font-size:13px;display:flex;align-items:center;gap:8px}
+.mute-bar[hidden]{display:none}
+.mute-bar svg{width:15px;height:15px;color:#ff9f0a;flex-shrink:0}
+.mute-bar span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mute-bar button{color:var(--blue);font-weight:600;font-size:13px;padding:4px 6px;flex-shrink:0}
+.row .muted-ic{display:inline-flex;align-items:center;color:var(--t2);opacity:.72;flex-shrink:0;margin-left:2px}
+.row .muted-ic svg{width:13px;height:13px}
+.row.on .muted-ic{color:#fff;opacity:.85}
 .sh .ed{color:var(--blue);font-size:17px;min-height:40px;min-width:44px;padding:0 4px;display:inline-flex;align-items:center}
 .sh-title{font-size:32px;font-weight:700;letter-spacing:.3px;padding:2px calc(16px + env(safe-area-inset-right)) 8px calc(16px + env(safe-area-inset-left))}
 .ico{color:var(--blue);display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%}.ico:active{background:rgba(118,118,128,.16)}.ico svg{width:24px;height:24px}
@@ -405,6 +415,8 @@ const SVG = {
   down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
   search: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+  bellOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><line x1="2" y1="2" x2="22" y2="22"/></svg>',
   bubble: '<svg viewBox="0 0 24 24" width="46" height="46" fill="#fff"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.5 1.4 4.7 3.6 6.2-.2 1.3-.8 2.6-1.9 3.6 2.2.1 4.1-.7 5.4-1.8.9.2 1.9.3 2.9.3 5.5 0 10-3.6 10-8.1S17.5 3 12 3z"/></svg>',
 };
 const NOCHAT = `<div class="nochat"><div class="nochat-in"><div class="nochat-glyph">${SVG.bubble}</div><span>Select a conversation or start a new one.</span></div></div>`;
@@ -537,7 +549,7 @@ let pendingShare = '';
 /* ---------- state ---------- */
 let me = null, prof = null;
 let calls = null;   // voice/video calls (apps/cm-call.js), only when turned on for testing
-const S = { dms: [], groups: [], reads: {}, open: null, pane: 'list', filter: '', composing: false };
+const S = { dms: [], groups: [], reads: {}, mutes: {}, open: null, pane: 'list', filter: '', composing: false };
 const subs = { top: [], chat: null, typ: null };
 let chat = null;   // { id, kind, path, title, other, members, list, lim, more, typers, img }
 
@@ -586,11 +598,14 @@ function renderHandle() {
 
 /* ---------- shell ---------- */
 function renderShell() {
-  $('R').innerHTML = `<aside class="side"><div class="side-hd" id="shd"><div class="sh"><button class="ed" id="so">Settings</button><button class="ico" id="nw" title="New message" aria-label="New message">${SVG.compose}</button></div><h1 class="sh-title">Messages</h1>
-      <div class="srch" role="search">${SVG.search}<input id="sf" placeholder="Search" aria-label="Search messages" autocomplete="off"><button type="button" class="sfc" id="sfc" aria-label="Clear search" hidden>✕</button></div></div><div class="list" id="list"></div></aside>
+  $('R').innerHTML = `<aside class="side"><div class="side-hd" id="shd"><div class="sh"><button class="ed" id="so">Settings</button><div class="sh-r"><button class="ico" id="mt" title="Mute notifications" aria-label="Mute notifications">${SVG.bell}</button><button class="ico" id="nw" title="New message" aria-label="New message">${SVG.compose}</button></div></div><h1 class="sh-title">Messages</h1>
+      <div class="srch" role="search">${SVG.search}<input id="sf" placeholder="Search" aria-label="Search messages" autocomplete="off"><button type="button" class="sfc" id="sfc" aria-label="Clear search" hidden>✕</button></div><div class="mute-bar" id="mbar" hidden>${SVG.bellOff}<span id="mbart">Notifications muted</span><button type="button" id="mbarx">Unmute</button></div></div><div class="list" id="list"></div></aside>
     <main class="chat" id="chat">${NOCHAT}</main>`;
   $('so').onclick = openSettings;
+  $('mt').onclick = () => openMuteMenu('_all', 'All Notifications');
+  $('mbarx').onclick = () => { setMute('_all', null); toast('Notifications unmuted.'); };
   $('nw').onclick = () => openNew();
+  paintMuteUi();
   const sf = $('sf'), sfc = $('sfc'), list = $('list'), shd = $('shd');
   document.querySelector('.srch').onclick = (e) => { if (!e.target.closest('#sfc')) sf.focus(); };
   sf.oninput = (e) => { S.filter = e.target.value.trim().toLowerCase(); sfc.hidden = !e.target.value; paintList(); };
@@ -615,13 +630,14 @@ async function paintList() {
   const rows = cs.filter((c) => !S.filter || (c.kind === 'dm' ? (nameOf(c.other) + ' ' + ((known.get(c.other) || {}).handle || '')) : c.d.name).toLowerCase().includes(S.filter));
   el.innerHTML = rows.map((c) => {
     const name = c.kind === 'dm' ? nameOf(c.other) : c.d.name, pv = c.d.lastText ? (c.kind === 'grp' && c.d.lastFrom ? (c.d.lastFrom === me.uid ? 'You' : nameOf(c.d.lastFrom).split(' ')[0]) + ': ' : '') + c.d.lastText : 'No messages yet';
-    return `<div class="row ${unread(c) ? 'unread' : ''} ${S.open === c.id && innerWidth > 760 ? 'on' : ''}" role="button" tabindex="0" data-c="${esc(c.id)}"><span class="dotu"></span>${c.kind === 'dm' ? av(known.get(c.other)) : grpAv('', c.d)}<div class="body"><div class="top"><span class="nm">${esc(name)}</span><span class="tm">${esc(when(ms(c.d.lastAt)))}</span></div><div class="pv">${esc(pv)}</div></div></div>`;
+    const muted = isChatMuted(c.id);
+    return `<div class="row ${unread(c) ? 'unread' : ''} ${S.open === c.id && innerWidth > 760 ? 'on' : ''}" role="button" tabindex="0" data-c="${esc(c.id)}"><span class="dotu"></span>${c.kind === 'dm' ? av(known.get(c.other)) : grpAv('', c.d)}<div class="body"><div class="top"><span class="nm">${esc(name)}</span>${muted ? `<span class="muted-ic" title="Alerts hidden" aria-label="Alerts hidden">${SVG.bellOff}</span>` : ''}<span class="tm">${esc(when(ms(c.d.lastAt)))}</span></div><div class="pv">${esc(pv)}</div></div></div>`;
   }).join('') || `<div class="empty">${S.filter ? 'No results.' : 'No conversations yet.<br>Tap the pencil to start one.'}</div>`;
   el.querySelectorAll('.row').forEach((r) => {
     r.onclick = () => openChat(r.dataset.c);
     r.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openChat(r.dataset.c); } };
   });
-  const n = cs.filter(unread).length, bn = document.querySelector('.back .n'); if (bn) { bn.textContent = n; bn.style.display = n ? 'flex' : 'none'; }
+  const n = isAllMuted() ? 0 : cs.filter((c) => unread(c) && !isChatMuted(c.id)).length, bn = document.querySelector('.back .n'); if (bn) { bn.textContent = n; bn.style.display = n ? 'flex' : 'none'; }
   document.title = n ? `${window.CM_NAME} (${n})` : window.CM_NAME;
   try { navigator.setAppBadge && (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()); } catch (e) {}
 }
@@ -1113,12 +1129,12 @@ async function openInfo() {
   async function draw() {
     const seq = ++infoSeq;
     if (isG) { g = gOf(); if (!g) return close(); head(); }   // keep the chat's header in step with the freshest group
-    const muted = pref('mute.' + chat.id) === '1', B = $('dtb'), owner = isG && g.ownerId === me.uid;
+    const muted = isChatMuted(chat.id), B = $('dtb'), owner = isG && g.ownerId === me.uid;
     if (!isG) {
       const o = chat.other;
       B.innerHTML = `<div class="dthd">${av(o, 'xl')}<h2></h2><p>@${esc(o.handle)}</p></div>
         <div class="dtacts">${calls ? `<button data-dc="voice">${ICN.call}<span>call</span></button><button data-dc="video">${ICN.video}<span>video</span></button>` : ''}<button id="dtcp">${ICN.copy}<span>copy @</span></button></div>
-        <div class="stgrp" style="margin-top:22px"><label class="strow"><span class="stt">Hide Alerts<small>No banners from this chat on this device</small></span><span class="sw ${muted ? 'on' : ''}" id="dtmute"></span></label></div>`;
+        <div class="stgrp" style="margin-top:22px"><label class="strow" id="dtmuteRow"><span class="stt">Hide Alerts<small>Silences banners and push notifications for this chat</small></span><span class="sw ${muted ? 'on' : ''}" id="dtmute"></span></label></div>`;
       B.querySelector('h2').textContent = o.name;
       $('dtcp').onclick = () => { try { navigator.clipboard.writeText('@' + o.handle); toast('Copied @' + o.handle); } catch (e) {} };
     } else {
@@ -1130,7 +1146,7 @@ async function openInfo() {
         <div class="stgrp">${people.map((p) => `<button class="strow dtp" data-u="${esc(p.uid)}">${av(p, 'rw')}<span class="stt">${esc(p.name)}${p.uid === me.uid ? ' <i class="dtme">(You)</i>' : ''}<small>@${esc(p.handle)}</small></span>${p.uid === g.ownerId ? '<span class="dtown">Owner</span>' : ''}<span class="dtchev">›</span></button>`).join('')}
           ${owner && people.length < 12 ? `<button class="strow" id="dtadd"><span class="dtplus">+</span><span class="stt" style="color:var(--blue)">Add Contact</span></button>` : ''}</div>
         <div class="stgrp" id="dtfind" style="display:none;margin-top:10px"><div class="strow"><input id="dtq" placeholder="Search by @handle" autocapitalize="none" autocorrect="off" spellcheck="false"></div><div id="dtres"></div></div>
-        <div class="stgrp" style="margin-top:22px"><label class="strow"><span class="stt">Hide Alerts<small>No banners from this group on this device</small></span><span class="sw ${muted ? 'on' : ''}" id="dtmute"></span></label></div>
+        <div class="stgrp" style="margin-top:22px"><label class="strow" id="dtmuteRow"><span class="stt">Hide Alerts<small>Silences banners and push notifications for this group</small></span><span class="sw ${muted ? 'on' : ''}" id="dtmute"></span></label></div>
         <div class="stgrp"><button class="strow stout" id="dtlv"><span class="stt">${owner ? 'Delete Conversation' : 'Leave this Conversation'}</span></button></div>`;
       B.querySelector('h2').textContent = g.name;
       $('dted').onclick = () => pickAvatar({ title: 'Name and Photo', photo: g.photo, name: g.name, nameLabel: 'Group name', nameMax: 40, group: true,
@@ -1156,7 +1172,7 @@ async function openInfo() {
         });
       };
     }
-    $('dtmute').onclick = (e) => { e.preventDefault(); const on = pref('mute.' + chat.id) !== '1'; pref('mute.' + chat.id, on ? '1' : '0'); $('dtmute').classList.toggle('on', on); };
+    $('dtmuteRow').onclick = (e) => { e.preventDefault(); const on = !isChatMuted(chat.id); setMute(chat.id, on ? 0 : null); $('dtmute').classList.toggle('on', on); toast(on ? 'Alerts hidden for this chat.' : 'Alerts unmuted.'); };
     B.querySelectorAll('[data-dc]').forEach((b) => { b.onclick = () => { close(); calls && calls.start({ to: chat.members.filter((u) => u !== me.uid), name: chat.title, video: b.dataset.dc === 'video' }); }; });
   }
   draw();
@@ -1179,6 +1195,63 @@ function applyTheme() { const t = pref('theme') || 'auto'; if (t === 'auto') doc
 applyTheme();
 const canNotify = () => 'Notification' in window;
 const notifyOn = () => canNotify() && Notification.permission === 'granted' && pref('notify') !== 'off';
+// mutes: synced to cc_users/{uid}/mutes/{chatId} so the push server actually respects them too ('_all' = global mute; until: 0 = forever, >0 = epoch ms)
+function muteUntil(id) {
+  let u = Object.prototype.hasOwnProperty.call(S.mutes, id) ? S.mutes[id] : undefined;
+  if (u === undefined) {
+    const raw = pref('mute.' + id);
+    if (raw === '1') u = 0;
+    else if (raw && raw !== '0' && /^\d+$/.test(raw)) u = +raw;
+    else return null;
+  }
+  if (u === null || u === undefined) return null;
+  if (u > 0 && u <= Date.now()) { setMute(id, null, true); return null; }
+  return u;
+}
+const isChatMuted = (id) => !!id && muteUntil(id) !== null;
+const isAllMuted = () => muteUntil('_all') !== null;
+const isMuted = (id) => isAllMuted() || isChatMuted(id);
+function muteLabel(u) {
+  if (u === null || u === undefined) return 'Off';
+  if (u === 0) return 'Until turned off';
+  return 'Until ' + new Date(u).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+let muteWake = 0;
+function paintMuteUi() {
+  clearTimeout(muteWake);
+  const u = muteUntil('_all'), on = u !== null;
+  const mt = $('mt'); if (mt) { mt.classList.toggle('muted', on); mt.innerHTML = on ? SVG.bellOff : SVG.bell; mt.title = on ? 'Notifications muted (' + muteLabel(u) + ')' : 'Mute notifications'; mt.setAttribute('aria-label', mt.title); }
+  const bar = $('mbar'); if (bar) { bar.hidden = !on; if (on && $('mbart')) $('mbart').textContent = 'Notifications muted · ' + muteLabel(u); }
+  if (on && u > Date.now()) muteWake = setTimeout(() => { paintMuteUi(); soonList(); }, Math.min(2147483000, u - Date.now() + 500));
+}
+function setMute(id, until, silent) {
+  if (until === null || until === undefined) {
+    delete S.mutes[id]; pref('mute.' + id, '0');
+    if (me) deleteDoc(doc(db, 'cc_users', me.uid, 'mutes', id)).catch(() => {});
+  } else {
+    const v = Math.max(0, Math.floor(Number(until) || 0));
+    S.mutes[id] = v; pref('mute.' + id, v === 0 ? '1' : String(v));
+    if (me) setDoc(doc(db, 'cc_users', me.uid, 'mutes', id), { until: v, at: serverTimestamp() }).catch(() => {});
+  }
+  if (!silent) { paintMuteUi(); soonList(); }
+}
+function openMuteMenu(id, title, onDone) {
+  const cur = muteUntil(id), items = [];
+  if (cur !== null) items.push({ label: 'Unmute Notifications', go: () => { setMute(id, null); toast('Notifications unmuted.'); onDone && onDone(); } });
+  items.push({ label: 'Mute for 1 Hour', go: () => { setMute(id, Date.now() + 3600000); toast('Muted for 1 hour.'); onDone && onDone(); } });
+  items.push({ label: 'Mute for 8 Hours', go: () => { setMute(id, Date.now() + 28800000); toast('Muted for 8 hours.'); onDone && onDone(); } });
+  items.push({ label: 'Mute Until Turned Off', go: () => { setMute(id, 0); toast('Notifications muted.'); onDone && onDone(); } });
+  const a = document.createElement('div'); a.className = 'ov sheet stg-bg dtact';
+  a.innerHTML = `<div class="dtas"><div class="dtag"><div class="dtat"></div>${items.map((it, i) => `<button data-i="${i}">${esc(it.label)}</button>`).join('')}</div><div class="dtag"><button class="cx">Cancel</button></div></div>`;
+  a.querySelector('.dtat').textContent = cur !== null ? `${title} · ${muteLabel(cur)}` : title;
+  document.body.appendChild(a);
+  const shut = () => { document.removeEventListener('keydown', onKey); a.remove(); };
+  const onKey = (e) => { if (e.key === 'Escape') shut(); };
+  document.addEventListener('keydown', onKey);
+  a.onclick = (e) => { if (e.target === a) shut(); };
+  a.querySelector('.cx').onclick = shut;
+  a.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => { shut(); items[+b.dataset.i].go(); }; });
+}
 let swReg = null;
 function swReady() {
   if (swReg || !('serviceWorker' in navigator)) return Promise.resolve(swReg);
@@ -1207,7 +1280,7 @@ async function askNotify() {
 }
 // a banner for a message that arrived while you're not looking at that chat
 async function banner(title, body, chatId, tag) {
-  if (!notifyOn() || (!document.hidden && chat && chat.id === chatId)) return;
+  if (!notifyOn() || isMuted(chatId) || (!document.hidden && chat && chat.id === chatId)) return;
   const opts = { body: String(body || '').slice(0, 180), tag: tag || chatId, renotify: true, icon: '/images/coppermessage/icon-192.png', data: { chat: chatId } };
   try { const r = await swReady(); if (r) return r.showNotification(title, opts); } catch (e) {}
   try { const n = new Notification(title, opts); n.onclick = () => { focus(); openChat(chatId); n.close(); }; } catch (e) {}
@@ -1224,7 +1297,7 @@ function notifyNew() {
   for (const c of convs()) {
     const t = ms(c.d.lastAt), prev = seenAt.get(c.id); seenAt.set(c.id, t);
     if (prev === undefined || t <= prev || c.d.lastFrom === me.uid || !c.d.lastText) continue;
-    if (pref('mute.' + c.id) === '1') continue;   // Hide Alerts is on: this chat may whisper, never shout
+    if (isMuted(c.id)) continue;   // Hide Alerts or global mute is on: this chat may whisper, never shout
     getUser(c.d.lastFrom).then((u) => banner(c.kind === 'grp' ? c.d.name : u.name, c.kind === 'grp' ? u.name + ': ' + c.d.lastText : c.d.lastText, c.id, c.kind === 'grp' ? 'grp-' + c.d.id : 'dm-' + c.d.lastFrom));
   }
 }
@@ -1256,11 +1329,14 @@ function openSettings() {
     <div class="stbody">
       <button class="stme" id="sme">${av(prof, 'lg')}<div style="flex:1;text-align:left"><b>${esc(prof.name)}</b><span>@${esc(prof.handle)} · Edit name and photo</span></div><span class="dtchev">›</span></button>
       <div class="stlbl">Notifications</div>
-      <div class="stgrp"><label class="strow">${ICON('#ff3b30', '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>')}<span class="stt">Allow Notifications<small>${hint}</small></span><span class="sw ${notifyOn() ? 'on' : ''}" id="snf"></span></label></div>
+      <div class="stgrp">
+        <label class="strow" id="snfRow">${ICON('#ff3b30', '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>')}<span class="stt">Allow Notifications<small>${hint}</small></span><span class="sw ${notifyOn() ? 'on' : ''}" id="snf"></span></label>
+        <button class="strow" id="smute">${ICON('#ff9f0a', '<path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><line x1="2" y1="2" x2="22" y2="22"/>')}<span class="stt">Mute All Notifications<small id="smutesub">${isAllMuted() ? muteLabel(muteUntil('_all')) : 'Off · silences banners and pushes on all devices'}</small></span><span class="dtchev">›</span></button>
+      </div>
       <div class="stlbl">Appearance</div>
       <div class="stgrp stthemes" id="sth">${theme('auto', 'Automatic')}${theme('light', 'Light')}${theme('dark', 'Dark')}</div>
       <div class="stlbl">Links</div>
-      <div class="stgrp"><label class="strow">${ICON('#34c759', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>')}<span class="stt">Open Links Through Herb<small>Links open through Herb’s proxy, so they work on blocked Wi-Fi. Off: links open directly.</small></span><span class="sw ${!window.HerbLinks || HerbLinks.mode() === 'proxy' ? 'on' : ''}" id="slk"></span></label></div>
+      <div class="stgrp"><label class="strow" id="slkRow">${ICON('#34c759', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>')}<span class="stt">Open Links Through Herb<small>Links open through Herb’s proxy, so they work on blocked Wi-Fi. Off: links open directly.</small></span><span class="sw ${!window.HerbLinks || HerbLinks.mode() === 'proxy' ? 'on' : ''}" id="slk"></span></label></div>
       <div class="stlbl">TV</div>
       <div class="stgrp"><button class="strow" id="svc">${ICON('#5856d6', '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>')}<span class="stt">Video Cloak<small>When you cast or mirror, the TV plays a video you choose</small></span></button></div>
       <div class="stlbl">About</div>
@@ -1276,8 +1352,9 @@ function openSettings() {
   document.addEventListener('keydown', onKey);
   $('sx').onclick = close; ov.onclick = (e) => { if (e.target === ov) close(); };
   $('sme').onclick = () => editMe(() => { const m = $('sme'); if (m) { m.querySelector('.av').outerHTML = av(prof, 'lg'); m.querySelector('b').textContent = prof.name; } });
-  $('snf').onclick = async (e) => { e.preventDefault(); const el = $('snf'); if (el.classList.contains('on')) { pref('notify', 'off'); el.classList.remove('on'); pushOff(); } else if (await askNotify()) el.classList.add('on'); };
-  $('slk').onclick = (e) => { e.preventDefault(); if (!window.HerbLinks) return; const on = HerbLinks.mode() !== 'proxy'; HerbLinks.setMode(on ? 'proxy' : 'direct'); $('slk').classList.toggle('on', on); };
+  $('snfRow').onclick = async (e) => { e.preventDefault(); const el = $('snf'); if (el.classList.contains('on')) { pref('notify', 'off'); el.classList.remove('on'); pushOff(); } else if (await askNotify()) el.classList.add('on'); };
+  $('smute').onclick = () => openMuteMenu('_all', 'All Notifications', () => { const s = $('smutesub'); if (s) s.textContent = isAllMuted() ? muteLabel(muteUntil('_all')) : 'Off · silences banners and pushes on all devices'; });
+  $('slkRow').onclick = (e) => { e.preventDefault(); if (!window.HerbLinks) return; const on = HerbLinks.mode() !== 'proxy'; HerbLinks.setMode(on ? 'proxy' : 'direct'); $('slk').classList.toggle('on', on); };
   $('sth').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; pref('theme', b.dataset.t); applyTheme(); [...$('sth').children].forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.querySelector('.stck').textContent = on ? '✓' : ''; }); };
   $('sso').onclick = () => confirmSheet('Sign out of Messages?', 'Sign Out', () => { close(); signOut(auth); });
   $('svc').onclick = () => { close(); if (window.HerbCloak) HerbCloak.openSettings(); else toast('Video Cloak is still loading.'); };
@@ -1421,7 +1498,7 @@ setTimeout(() => { if (authSeen) return; const m = $('ldm'); if (!m) return; m.i
 onAuthStateChanged(auth, (u) => {
   authSeen = true;
   window.__authSeen = true; window.__appUp && window.__appUp();
-  subs.top.forEach((x) => x()); subs.top = []; leaveChat(); me = u; prof = null; S.dms = []; S.groups = []; S.reads = {};
+  subs.top.forEach((x) => x()); subs.top = []; leaveChat(); me = u; prof = null; S.dms = []; S.groups = []; S.reads = {}; S.mutes = {};
   if (calls) { calls.stop(); calls = null; }
   if (u && window.CMCall && CMCall.enabled()) calls = CMCall.create({ me: u.uid, signal: CMCall.firestoreSignal({ db, doc, collection, setDoc, updateDoc, onSnapshot, query, where, serverTimestamp }), nameOf: (uid) => getUser(uid).then((x) => x.name || 'Someone') });
   if (!u) {
@@ -1444,6 +1521,12 @@ onAuthStateChanged(auth, (u) => {
     subs.top.push(onSnapshot(query(collection(db, 'cc_dms'), where('members', 'array-contains', u.uid)), (q) => { S.dms = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); soonList(); relayRooms(); notifyNew(); if (chat) markRead(); }, fail));
     subs.top.push(onSnapshot(query(collection(db, 'cc_groups'), where('members', 'array-contains', u.uid)), (q) => { S.groups = q.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); if (chat && chat.kind === 'grp') { const g = S.groups.find((x) => 'g_' + x.id === chat.id); if (g) { chat.members = g.members; const w = document.querySelector('.ch .who'); if (w && w.textContent !== g.name) w.textContent = chat.title = g.name; const st = $('cst'); if (st) st.textContent = g.members.length + ' people'; } } soonList(); relayRooms(); notifyNew(); }, fail));
     subs.top.push(onSnapshot(collection(db, 'cc_users', u.uid, 'reads'), (q) => { S.reads = Object.fromEntries(q.docs.map((d) => [d.id, ms(d.data().at)])); soonList(); }, () => {}));
+    subs.top.push(onSnapshot(collection(db, 'cc_users', u.uid, 'mutes'), (q) => {
+      const next = {};
+      q.docs.forEach((d) => { const v = Number(d.data().until) || 0; next[d.id] = v; pref('mute.' + d.id, v === 0 ? '1' : String(v)); });
+      Object.keys(S.mutes).forEach((k) => { if (!Object.prototype.hasOwnProperty.call(next, k)) pref('mute.' + k, '0'); });
+      S.mutes = next; paintMuteUi(); soonList();
+    }, () => {}));
   }, fail));
 });
 </script>

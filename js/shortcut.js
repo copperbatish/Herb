@@ -51,7 +51,7 @@
   }
   function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
   // address of an app without its icon (a profile carries the icon itself)
-  function appUrl(o, n) { return o.kind === 'direct' ? o.path + '?n=' + encodeURIComponent(n) : '/apps/app.html?' + (o.kind === 'game' ? 'g=' + encodeURIComponent(o.file) : o.kind === 'page' ? 'a=' + encodeURIComponent(o.page) : 'u=' + encodeURIComponent(o.url)) + '&n=' + encodeURIComponent(n); }
+  function appUrl(o, n) { return o.kind === 'direct' ? o.path + '?n=' + encodeURIComponent(n) : '/apps/app.html?' + (o.kind === 'game' ? 'g=' + encodeURIComponent(o.file) : o.kind === 'page' ? 'a=' + encodeURIComponent(o.page) : 'u=' + encodeURIComponent(o.url)) + '&n=' + encodeURIComponent(n) + (o.auth ? '&auth=1' : ''); }
   // small JPEG of an icon for the trip to Safari (the profile page redraws it as a PNG)
   function smallIcon(d) { return new Promise(function (ok) { if (!d) return ok(''); var im = new Image(); im.onload = function () { try { var c = document.createElement('canvas'); c.width = c.height = 180; var x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 180, 180); x.drawImage(im, 0, 0, 180, 180); ok(c.toDataURL('image/jpeg', .88)); } catch (e) { ok(''); } }; im.onerror = function () { ok(''); }; im.src = d; }); }
   // hand a list of apps [{n, u, i}] to the profile page in Safari, which builds one setup file for all of them

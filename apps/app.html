@@ -41,10 +41,18 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font:14px/1.45 sy
 #conn .slow button{min-height:44px;min-width:112px;padding:10px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-weight:600;cursor:pointer}
 #conn .slow button.pri{border:0;background:#34d399;color:#03110a;font-weight:700}
 #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:calc(24px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left))}
+#authfab{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));z-index:6;border:1px solid rgba(255,255,255,.16);background:rgba(14,20,18,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#e9f1ec;font:600 12px/1 system-ui,-apple-system,sans-serif;padding:9px 12px;border-radius:999px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4);display:none}
+#authpop{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:18px}
+#authpop .box{width:min(380px,100%);background:#0e1412;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#authpop h3{margin:0 0 6px;font-size:17px}#authpop p{margin:0 0 12px;font-size:13px;color:#9aa8a1;line-height:1.5}
+#authpop .acts{display:flex;flex-direction:column;gap:8px}#authpop button{min-height:42px;padding:10px 14px;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;font:600 13.5px system-ui,-apple-system,sans-serif;cursor:pointer}
+#authpop button.pri{border:0;background:#34d399;color:#03110a;font-weight:700}
 </style></head>
 <body>
 <div id="conn"><img id="conni" alt="" hidden><div class="t"><span class="s"></span><span id="connt">Connecting…</span></div><div class="slow" id="connslow"><p>This is taking longer than usual.</p><div class="acts"><button type="button" class="pri" id="connretry">Retry</button><button type="button" id="connopen">Open anyway</button></div></div></div>
-<iframe id="f" class="wait" allow="fullscreen; gamepad; autoplay; clipboard-read; clipboard-write; pointer-lock; microphone; camera; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+<iframe id="f" class="wait" allow="fullscreen; gamepad; autoplay; clipboard-read; clipboard-write; pointer-lock; microphone; camera; encrypted-media; picture-in-picture; publickey-credentials-get; identity-credentials-get" allowfullscreen></iframe>
+<button type="button" id="authfab">Sign-in help</button>
+<div id="authpop"><div class="box"><h3>Sign-in options</h3><p>For Claude &amp; ChatGPT through the proxy, <b>Continue with Email</b> (one-time code) works best — Google sign-in often blocks proxies. You can also switch proxy engine or open directly if your Wi-Fi allows it.</p><div class="acts"><button type="button" class="pri" id="authsw">Switch proxy engine (Scramjet / UV)</button><button type="button" id="authdir">Open directly (no proxy)</button><button type="button" id="authx">Close</button></div></div></div>
 <div id="tip"><div class="r"><img id="tipi" alt=""><div><b>Add this app to your Home Screen</b><br>Tap <b>Share</b> &#x2191;, then <b>More</b> &hellip; if needed, then <b>Add to Home Screen</b> and <b>Add</b>. It opens full screen like a real app, through the proxy.</div></div><button id="tipok">Got it</button></div>
 <div id="err"></div>
 <script>
@@ -52,7 +60,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font:14px/1.45 sy
   if (window.__installOnly) return;   // not installed: only the install steps are shown, the site or game never loads
   var q = new URLSearchParams(location.search), u = q.get('u'), g = q.get('g'), a = q.get('a'), f = document.getElementById('f');
   var PAGES = { homestore: '/apps/homestore.html',   // homestore: only App Store icons added before it installed itself directly
-                coppermessage: '/apps/coppermessage.html', bubbles: '/apps/coppermessage.html', gfn: '/apps/cloud.html?site=geforcenow', xbox: '/apps/cloud.html?site=xbox' };   // Herb pages that can be home-screen apps
+                coppermessage: '/apps/coppermessage.html', bubbles: '/apps/coppermessage.html', gfn: '/apps/cloud.html?site=geforcenow', xbox: '/apps/cloud.html?site=xbox', ai: '/apps/ai.html' };   // Herb pages that can be home-screen apps
   var standalone = false; try { standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch (e) {}
   var loaded = false;
   f.addEventListener('load', function () {
@@ -62,7 +70,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font:14px/1.45 sy
     } catch (e) { loaded = true; }
   });
   var cl = /^[a-z]{2,20}$/.test(q.get('clone') || '') ? '&clone=' + q.get('clone') : '';   // a plant clone's shortcut keeps its look
-  if (u && /^https?:\/\//i.test(u)) f.src = '/apps/browser.html?bare=1' + cl + '&url=' + encodeURIComponent(u);   // just the site, full screen, like a real app
+  var isAuthApp = q.get('auth') === '1' || /(^|\.)(claude\.ai|chatgpt\.com|openai\.com)$/i.test((function () { try { return new URL(u || '').hostname; } catch (e) { return ''; } })());
+  if (u && /^https?:\/\//i.test(u)) f.src = '/apps/browser.html?bare=1' + cl + (isAuthApp ? '&auth=1' : '') + '&url=' + encodeURIComponent(u);   // just the site, full screen, like a real app
   else if (g && /^[^\/\\]+\.html$/i.test(g)) {
     f.src = '/games/' + encodeURIComponent(g);
     if (/^(1\.5|1\.8|1\.12)[^\/\\]*\.html$/i.test(g)) { var mt = document.createElement('script'); mt.src = '/js/mc-touch.js'; mt.onload = function () { try { McTouch.start(f); } catch (e) {} }; document.head.appendChild(mt); }   // Minecraft only understands a keyboard and mouse: lay touch controls over it (js/mc-touch.js)
@@ -101,6 +110,24 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font:14px/1.45 sy
     var rbtn = document.getElementById('connretry'), obtn = document.getElementById('connopen');
     if (rbtn) rbtn.onclick = function () { clearInterval(iv); loaded = false; var src = f.src; f.src = 'about:blank'; setTimeout(function () { f.src = src; iv = startPoll(); }, 40); };
     if (obtn) obtn.onclick = function () { clearInterval(iv); show(); };
+  }
+  if (isAuthApp && u && /^https?:\/\//i.test(u)) {
+    var fab = document.getElementById('authfab'), pop = document.getElementById('authpop');
+    if (fab && pop) {
+      fab.style.display = 'block';
+      fab.onclick = function () { pop.style.display = 'flex'; };
+      document.getElementById('authx').onclick = function () { pop.style.display = 'none'; };
+      pop.onclick = function (e) { if (e.target === pop) pop.style.display = 'none'; };
+      document.getElementById('authsw').onclick = function () {
+        try {
+          var s = JSON.parse(localStorage.getItem('herb.settings') || '{}');
+          s.proxyEngine = s.proxyEngine === 'uv' ? 'scramjet' : 'uv';
+          localStorage.setItem('herb.settings', JSON.stringify(s));
+        } catch (e) {}
+        pop.style.display = 'none'; location.reload();
+      };
+      document.getElementById('authdir').onclick = function () { pop.style.display = 'none'; window.open(u, '_blank', 'noopener'); };
+    }
   }
   if (window.__herbFresh && !standalone) {
     var t = document.getElementById('tip'), ic = document.querySelector('link[rel="apple-touch-icon"]');
