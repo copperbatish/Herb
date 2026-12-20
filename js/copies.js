@@ -32,23 +32,50 @@
   function noId() { return !window.__installOnly && !framed() && !myId() && PATHRE.test(LAUNCHED ? PAGE : location.pathname); }
   function framed() { if (LAUNCHED) return false; try { return window.top !== window; } catch (e) { return true; } }   // the launcher IS the top page, so it gets the strict rules, not the Herb-window exemption
 
-  // where the VM lives: the same page if we're already on it, else the address Herb keeps in the database (same trick the chat relay uses)
-  function where() {
-    if (base) return Promise.resolve(base);
-    if (window.__TUNNEL_BASE) return Promise.resolve((base = window.__TUNNEL_BASE));   // the launcher already found a live server
-    try { var o = ls('cc_relay'); if (/^http:\/\/localhost:\d+$/.test(o || '')) return Promise.resolve((base = o)); } catch (e) {}
-    if (VMHOST.test(location.hostname)) return Promise.resolve((base = location.origin));
-    return fetch('https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json', { cache: 'no-store' }).then(function (r) { return r.json(); })
-      .then(function (u) { return /^https:\/\/[a-z0-9.-]+$/i.test(u || '') ? (base = u) : null; }).catch(function () { return null; });
+  // where the VM lives: the same page if we're already on it, else live rotating tunnl.gg / daily Dev Tunnel / legacy tunnel from Firebase RTDB
+  var RTDB_URLS = [
+    'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnl/url.json',
+    'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/devtunnel/url.json',
+    'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json'
+  ];
+  function candidates() {
+    if (base) return Promise.resolve([base]);
+    if (window.__TUNNEL_BASE) return Promise.resolve([window.__TUNNEL_BASE]);
+    try { var o = ls('cc_relay'); if (/^http:\/\/localhost:\d+$/.test(o || '')) return Promise.resolve([o]); } catch (e) {}
+    if (VMHOST.test(location.hostname)) return Promise.resolve([location.origin]);
+    var list = [], seen = {};
+    function add(u) { u = String(u || '').trim().replace(/\/+$/, ''); if (/^https:\/\/[a-z0-9.-]+$/i.test(u) && !seen[u]) { seen[u] = 1; list.push(u); } }
+    return Promise.all(RTDB_URLS.map(function (src) {
+      return fetch(src, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    })).then(function (vals) {
+      vals.forEach(function (u) { if (u && typeof u === 'object') u = u.url; add(u); });
+      try { JSON.parse(ls('herb.tunnels') || '[]').forEach(add); } catch (e) {}
+      return list;
+    });
   }
+  function where() { return candidates().then(function (l) { return l[0] || null; }); }
   function api(path, o) {   // -> { status, ...json }; status 0 means the VM could not be reached
     o = o || {};
-    return where().then(function (b) {
-      if (!b) return { status: 0 };
-      var h = { 'Content-Type': 'application/json' }; if (o.token) h.Authorization = 'Bearer ' + o.token;
-      if (!o.body) path += (path.indexOf('?') < 0 ? '?' : '&') + 'app=' + APP; else o.body.app = o.body.app || APP;
-      return fetch(b + '/api/copies/' + path, { method: o.body ? 'POST' : 'GET', headers: h, body: o.body ? JSON.stringify(o.body) : undefined, cache: 'no-store' })
-        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.status = r.status; return j; }); });
+    var p = path;
+    if (!o.body) p += (p.indexOf('?') < 0 ? '?' : '&') + 'app=' + APP; else o.body.app = o.body.app || APP;
+    return candidates().then(function (list) {
+      if (!list.length) return { status: 0 };
+      function tryIdx(i) {
+        if (i >= list.length) return Promise.resolve({ status: 0 });
+        var b = list[i];
+        var h = { 'Content-Type': 'application/json' };
+        if (o.token) h.Authorization = 'Bearer ' + o.token;
+        if (/\.devtunnels\.ms$/i.test(b)) h['X-Tunnel-Skip-AntiPhishing-Page'] = 'true';
+        return fetch(b + '/api/copies/' + p, { method: o.body ? 'POST' : 'GET', headers: h, body: o.body ? JSON.stringify(o.body) : undefined, cache: 'no-store' })
+          .then(function (r) {
+            base = b;
+            return r.json().catch(function () { return {}; }).then(function (j) { j.status = r.status; return j; });
+          }, function () {
+            if (base === b) base = null;
+            return tryIdx(i + 1);
+          });
+      }
+      return tryIdx(0);
     }).catch(function () { return { status: 0 }; });
   }
 
