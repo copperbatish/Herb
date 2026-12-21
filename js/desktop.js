@@ -9,7 +9,6 @@
     { id: 'sprout-direct', title: 'Sprout Direct', icon: 'leaf', iconStr: 'glyph:leaf:#7ee787:#059669', src: '/apps/sprout-direct.html', w: 1100, h: 720 },
     { id: 'movies', title: 'Movies', icon: 'movies', src: '/apps/movies.html', w: 1020, h: 700 },
     { id: 'games', title: 'Games', icon: 'games', src: '/apps/launcher.html?type=games', w: 920, h: 640 },
-    { id: 'openings', title: 'Opening Trainer', icon: 'games', src: '/apps/opening-trainer.html', w: 980, h: 700 },
     { id: 'ai', title: 'Herb AI', icon: 'ai', src: '/apps/ai.html', w: 860, h: 660 },
     { id: 'store', title: 'Herb App Store', icon: 'store', src: '/apps/store.html', w: 900, h: 640 },
     { id: 'cloak', title: 'Video Cloak', icon: 'cloak', src: '/apps/cloak.html', w: 640, h: 760 },
