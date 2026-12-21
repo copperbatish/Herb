@@ -75,7 +75,7 @@ button{font:inherit}
   <button class="ib" id="exb" title="Extensions"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 0 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 0 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg><span class="cnt" id="exn"></span></button>
   <button class="ib" id="fs" title="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
 </div>
-<div id="ext"><h3>Extensions</h3><div id="exl"></div><button class="man" id="exman">Manage extensions</button></div>
+<div id="ext"><h3>Extensions</h3><div id="exl"></div><button class="man" id="exdirbtn" style="color:#7ee787">Open Sprout Direct (no proxy)</button><button class="man" id="exman">Manage extensions</button></div>
 <div id="stage"></div>
 <div id="toast"></div>
 <input type="file" id="exfi" accept=".zip,.crx,application/zip,application/x-chrome-extension" hidden><input type="file" id="exdi" webkitdirectory hidden>
@@ -210,6 +210,7 @@ $('exdi').onchange = function () {
     .then(function () { return install(HerbExt.fromFiles(out)); }).catch(function (e) { toast(e.message || 'That folder couldn’t be read.'); });
 };
 $('exb').onclick = function (e) { e.stopPropagation(); $('ext').classList.toggle('on'); };
+$('exdirbtn').onclick = function () { $('ext').classList.remove('on'); try { if (parent !== window && parent.HerbDesktop && parent.HerbDesktop.open) { parent.HerbDesktop.open('sprout-direct'); return; } } catch (e) {} location.href = '/apps/sprout-direct.html' + (cur && cur.url ? '?url=' + encodeURIComponent(cur.url) : ''); };
 $('exman').onclick = function () { $('ext').classList.remove('on'); openExtPage(); };
 document.addEventListener('click', function (e) { if (!$('ext').contains(e.target) && e.target !== $('exb')) $('ext').classList.remove('on'); });
 function openExtPage() { var t = TABS.filter(function (x) { return x.page === 'ext'; })[0]; if (!t) { t = { id: ++nid, page: 'ext', url: '', title: '' }; TABS.push(t); } drawPage(t, true); show(t); }

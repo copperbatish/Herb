@@ -6,6 +6,7 @@
     { id: 'coppermessage', title: 'Messages', icon: 'bubble', src: '/apps/coppermessage.html', w: 900, h: 640 },   // took Copperchat's seat. no hard feelings.
     { id: 'browser', title: 'Web Browser', icon: 'browser', src: '/apps/browser.html', w: 1100, h: 700 },
     { id: 'vm', title: 'Sprout', icon: 'leaf', src: '/apps/proxied.html', w: 1100, h: 720 },   // the VM retired; Sprout (tabs, Inspect, extensions) moved into its seat, id and all, so Dock pins survive
+    { id: 'sprout-direct', title: 'Sprout Direct', icon: 'leaf', iconStr: 'glyph:leaf:#7ee787:#059669', src: '/apps/sprout-direct.html', w: 1100, h: 720 },
     { id: 'movies', title: 'Movies', icon: 'movies', src: '/apps/movies.html', w: 1020, h: 700 },
     { id: 'games', title: 'Games', icon: 'games', src: '/apps/launcher.html?type=games', w: 920, h: 640 },
     { id: 'openings', title: 'Opening Trainer', icon: 'games', src: '/apps/opening-trainer.html', w: 980, h: 700 },

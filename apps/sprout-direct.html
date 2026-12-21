@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/images/logo/herb.svg" type="image/svg+xml"><title>Sprout Direct</title>
+<link rel="stylesheet" href="/css/herb.css"><link rel="stylesheet" href="/css/app.css">
+<style>
+/* Sprout Direct: proxy-free version of Sprout. Opens websites directly and runs your Sprout extensions via a 1-click Bookmarklet, auto-running Userscript, or direct same-origin frame. */
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:#0c0f14;color:#e8eaed;font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
+button{font:inherit}
+#tabs{flex:none;display:flex;align-items:flex-end;gap:2px;padding:6px 8px 0;background:#1f2228;overflow-x:auto;scrollbar-width:none}
+.tab{display:flex;align-items:center;gap:8px;height:32px;padding:0 6px 0 12px;border-radius:9px 9px 0 0;background:transparent;color:#aab0b8;border:0;cursor:pointer;width:200px;min-width:90px;flex:0 1 200px}
+.tab:hover{background:#2a2e35}.tab.on{background:#30343b;color:#fff}
+.tab .fav{width:16px;height:16px;border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff;background:#5f6368}
+.tab .tt{flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab .x{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#9aa0a6;font-size:15px;line-height:1;flex:none}
+.tab .x:hover{background:#4a4f57;color:#fff}
+#newt{width:28px;height:28px;margin:0 0 2px 4px;border-radius:50%;border:0;background:transparent;color:#c4c7cc;font-size:20px;cursor:pointer;flex:none}#newt:hover{background:#2a2e35}
+#bar{flex:none;display:flex;align-items:center;gap:6px;padding:6px 8px;background:#30343b;border-bottom:1px solid #000}
+#bar button.ib{width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:#d6d9de;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;flex:none}
+#bar button.ib:hover{background:#41454d}#bar button.ib.on{background:#3b4a64;color:#8ab4f8}
+#bar svg{width:18px;height:18px}
+#addr{flex:1;min-width:0;height:32px;border-radius:16px;border:0;background:#1f2228;color:#e8eaed;padding:0 14px;font:inherit;font-size:14px;outline:none}
+#addr:focus{box-shadow:0 0 0 2px #34d399}
+#bar .cnt{position:absolute;top:2px;right:1px;min-width:15px;height:15px;border-radius:8px;background:#34d399;color:#0c0f14;font-size:10px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 3px}
+#modebtn{height:28px;padding:0 10px;border-radius:14px;border:1px solid #4a5568;background:#1f2228;color:#7ee787;font-size:11.5px;font-weight:600;cursor:pointer;flex:none;white-space:nowrap;display:flex;align-items:center;gap:5px}
+#modebtn:hover{background:#282c34;border-color:#7ee787}
+#modebtn .dot{width:7px;height:7px;border-radius:50%;background:#34d399}
+#modebtn.frame .dot{background:#8ab4f8}
+#modebtn.frame{color:#8ab4f8}
+#stage{flex:1;position:relative;min-height:0;background:#202124}
+#stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+#stage iframe.off,.page.off{display:none}
+.page{position:absolute;inset:0;overflow:auto;background:#202124;color:#e8eaed}
+/* Frame notice banner (only shown in Direct Frame mode) */
+#fbar{position:absolute;left:12px;right:12px;bottom:12px;z-index:12;background:rgba(24,26,31,.94);backdrop-filter:blur(8px);border:1px solid #3c4043;border-radius:12px;padding:9px 12px;display:none;align-items:center;gap:10px;font-size:12px;color:#c4c7cc;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+#fbar.on{display:flex}
+#fbar .fmsg{flex:1;min-width:0}
+#fbar button{height:28px;border-radius:14px;border:1px solid #5f6368;background:transparent;color:#8ab4f8;padding:0 12px;cursor:pointer;font-size:12px;white-space:nowrap}
+#fbar button.pri{background:#34d399;color:#0c0f14;border-color:#34d399;font-weight:600}
+#fbar button:hover{filter:brightness(1.08)}
+/* New Tab */
+.ntp{display:flex;flex-direction:column;align-items:center;padding:9vh 20px 44px}
+.ntp h1{font-size:42px;font-weight:600;margin:0 0 8px;letter-spacing:-.02em;display:flex;align-items:center;gap:12px}
+.ntp h1 span{background:linear-gradient(90deg,#7ee787,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ntp .badge{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#34d399;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.3);padding:3px 10px;border-radius:999px;margin-bottom:18px}
+.ntp .hint{color:#9aa0a6;font-size:13px;text-align:center;max-width:520px;line-height:1.5;margin:0 0 22px}
+.ntp input{width:min(560px,100%);height:46px;border-radius:23px;border:1px solid #5f6368;background:#303134;color:#e8eaed;padding:0 20px;font-size:16px;outline:none}
+.ntp input:focus{background:#3c4043;border-color:#34d399;box-shadow:0 1px 10px rgba(52,211,153,.18)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,96px);gap:8px;justify-content:center;width:min(640px,100%);margin-top:26px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 4px;border-radius:10px;border:0;background:transparent;color:#e8eaed;cursor:pointer;font-size:12.5px}
+.tile:hover{background:#303134}
+.tile i{width:48px;height:48px;border-radius:50%;background:#303134;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:20px;color:#fff}
+/* Direct runner strip (shared by NTP, Direct Tab card, Extensions page) */
+.runner{width:min(680px,100%);margin-top:28px;background:#292a2d;border:1px solid #3c4043;border-radius:14px;padding:16px 18px;box-sizing:border-box}
+.runner h3{margin:0 0 6px;font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:8px;color:#fff}
+.runner p{margin:0 0 12px;color:#9aa0a6;font-size:12.5px;line-height:1.5}
+.rrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+a.bmbtn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 16px;border-radius:17px;background:linear-gradient(135deg,#34d399,#10b981);color:#091410;font-weight:700;text-decoration:none;cursor:grab;font-size:12.5px;user-select:none}
+a.bmbtn:active{cursor:grabbing}
+a.bmbtn:hover{filter:brightness(1.06)}
+.rbtn{height:34px;border-radius:17px;border:1px solid #5f6368;background:transparent;color:#e8eaed;padding:0 14px;font-weight:500;cursor:pointer;font-size:12.5px}
+.rbtn:hover{background:#35363a}
+.rbtn.pri{border-color:#8ab4f8;color:#8ab4f8}
+.rmeta{margin-top:10px;font-size:11.5px;color:#9aa0a6;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.rmeta label{display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:#c4c7cc}
+/* Direct Tab Launch Card */
+.dwrap{max-width:680px;margin:0 auto;padding:32px 20px 60px}
+.dcard{background:#292a2d;border:1px solid #3c4043;border-radius:14px;padding:20px;margin-bottom:16px}
+.dhead{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.dico{width:46px;height:46px;border-radius:12px;background:#3c4043;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#fff;flex:none}
+.dhead h2{margin:0;font-size:18px;font-weight:600;color:#fff;word-break:break-word}
+.dhead .durl{color:#9aa0a6;font-size:12.5px;word-break:break-all;margin-top:2px}
+.dacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.dacts button{height:36px;border-radius:18px;border:1px solid #5f6368;background:transparent;color:#e8eaed;padding:0 16px;font-weight:600;cursor:pointer}
+.dacts button.open{background:#34d399;color:#091410;border-color:#34d399}
+.dacts button:hover{filter:brightness(1.08)}
+.mchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mchip{background:#35363a;border:1px solid #4a4f57;border-radius:999px;padding:4px 10px;font-size:12px;color:#e8eaed;display:inline-flex;align-items:center;gap:6px}
+.mchip.none{color:#9aa0a6;border-style:dashed}
+/* Extensions page */
+.xp{max-width:760px;margin:0 auto;padding:26px 22px 60px}
+.xp h1{font-size:22px;font-weight:500;margin:0 0 4px}.xp h2{font-size:15px;font-weight:500;margin:30px 0 10px;color:#c4c7cc}
+.xp .sub{color:#9aa0a6;line-height:1.5;margin:0}
+.xbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.xbtns button,.xc .act button{height:34px;border-radius:17px;border:1px solid #5f6368;background:transparent;color:#8ab4f8;padding:0 16px;font-weight:500;cursor:pointer}
+.xbtns button:hover,.xc .act button:hover{background:#35363a}
+.xgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.xc{background:#292a2d;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.xc .hd{display:flex;gap:12px;align-items:flex-start}
+.xc .ei{width:40px;height:40px;border-radius:8px;background:#3c4043;flex:none;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:20px}
+.xc b{display:block;font-size:14px;font-weight:500}.xc small{display:block;color:#9aa0a6;font-size:12px;margin-top:3px;line-height:1.4}
+.xc .act{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.xc .act .sp{flex:1}
+.xc .act button.rm{color:#f28b82;border-color:transparent}
+.xc .act button.bm1{height:28px;padding:0 10px;font-size:11.5px;color:#7ee787;border-color:rgba(126,231,135,.4)}
+.xc .act button.inst{background:#8ab4f8;color:#202124;border-color:#8ab4f8}.xc .act button.inst:disabled{background:transparent;color:#9aa0a6;border-color:#5f6368}
+.none{color:#9aa0a6;padding:6px 0}
+.sw{width:34px;height:20px;border-radius:10px;background:#5f6368;position:relative;cursor:pointer;flex:none;border:0;padding:0}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:#34d399}.sw.on::after{left:17px}
+/* extensions menu (puzzle piece) */
+#ext{position:fixed;top:84px;right:10px;width:min(340px,calc(100vw - 20px));max-height:calc(100vh - 100px);overflow:auto;background:#292b2f;border:1px solid #3c4043;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.5);z-index:30;display:none;padding:6px 0}
+#ext.on{display:block}
+#ext h3{margin:0;padding:10px 16px 6px;font-size:14px;font-weight:600}
+.er{display:flex;align-items:center;gap:10px;padding:8px 16px}
+.er .ei{width:24px;height:24px;border-radius:5px;background:#3c4043;flex:none;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:13px}
+.er .et{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ext .man{display:block;width:100%;text-align:left;padding:10px 16px;border:0;border-top:1px solid #3c4043;margin-top:6px;background:none;color:#e8eaed;cursor:pointer}#ext .man:hover{background:#35363a}
+#ext .man.hl{color:#7ee787;font-weight:600}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#e8eaed;color:#202124;padding:10px 16px;border-radius:8px;font-size:13px;z-index:40;display:none;max-width:90vw}
+</style></head>
+<body>
+<div id="tabs"></div>
+<div id="bar">
+  <button class="ib" id="bk" title="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+  <button class="ib" id="fw" title="Forward"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+  <button class="ib" id="rl" title="Reload / Re-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></button>
+  <input id="addr" spellcheck="false" autocomplete="off" autocapitalize="none" placeholder="Search or type a web address (opens directly, no proxy)">
+  <button id="modebtn" title="Switch between opening sites directly in a new tab or in a direct iframe"><span class="dot"></span><span id="modelbl">Direct Tab</span></button>
+  <button class="ib" id="insp" title="Inspect (developer tools)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h10v4M4 4v10h4"/><path d="M11 11l9 3.5-4 1.5-1.5 4z"/></svg></button>
+  <button class="ib" id="exb" title="Extensions"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 0 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 0 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg><span class="cnt" id="exn"></span></button>
+  <button class="ib" id="fs" title="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+</div>
+<div id="ext">
+  <h3>Extensions (Direct)</h3>
+  <div id="exl"></div>
+  <button class="man hl" id="excopy">Copy Bookmarklet (run in any tab)</button>
+  <button class="man" id="exdl">Download Userscript (.user.js)</button>
+  <button class="man" id="exman">Manage extensions</button>
+</div>
+<div id="stage">
+  <div id="fbar"><span class="fmsg" id="fmsg">Direct frame (no proxy).</span><button id="fpop" class="pri">Open in New Tab ↗</button><button id="fbm">Copy Bookmarklet</button><button id="fhide">Hide</button></div>
+</div>
+<div id="toast"></div>
+<input type="file" id="exfi" accept=".zip,.crx,application/zip,application/x-chrome-extension" hidden><input type="file" id="exdi" webkitdirectory hidden>
+<script src="/js/herb-settings.js"></script><script src="/js/herb-config.js"></script><script src="/js/herb-ext.js"></script><script src="/js/icons.js"></script>
+<script>
+var $ = function (i) { return document.getElementById(i); };
+var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+var SITES = {
+  kahoot: { name: 'Kahoot!', url: 'https://kahoot.it/', c: '#46178f', l: 'K' },
+  blooket: { name: 'Blooket', url: 'https://play.blooket.com/play', c: '#0bc2cf', l: 'B' },
+  youtube: { name: 'YouTube', url: 'https://www.youtube.com/', c: '#ff0033', l: '▶' },
+  google: { name: 'Google', url: 'https://www.google.com/', c: '#4285f4', l: 'G' },
+  wikipedia: { name: 'Wikipedia', url: 'https://en.wikipedia.org/', c: '#5f6368', l: 'W' },
+  nitro: { name: 'nitro.car', url: 'https://nitro.car/', c: '#f76808', l: 'N' },
+};
+function toast(t) { var e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { e.style.display = 'none'; }, 3400); }
+
+/* ---------- direct URL resolver (no proxy) ---------- */
+function toUrl(input) {
+  input = (input || '').trim();
+  if (!input) return null;
+  if (/^herb:\/\/extensions\/?$/i.test(input)) return 'herb://extensions';
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(input)) return input;
+  if (/^[^\s]+\.[^\s]{2,}$/.test(input) && !/\s/.test(input)) return 'https://' + input;
+  var eng = 'https://duckduckgo.com/?q=';
+  try {
+    var k = JSON.parse(localStorage.getItem('herb.settings') || '{}').search;
+    if (window.HerbSettings && HerbSettings.ENGINES && HerbSettings.ENGINES[k]) eng = HerbSettings.ENGINES[k][1];
+  } catch (e) {}
+  return eng + encodeURIComponent(input);
+}
+
+/* ---------- direct open mode: 'tab' (real browser tab) or 'frame' (direct iframe, no proxy) ---------- */
+var MODE_KEY = 'herb.sproutDirect.mode';
+var openMode = 'tab';
+try { openMode = localStorage.getItem(MODE_KEY) === 'frame' ? 'frame' : 'tab'; } catch (e) {}
+var includeInspect = false;
+try { includeInspect = localStorage.getItem('herb.sproutDirect.inspect') === '1'; } catch (e) {}
+function syncModeBtn() {
+  var b = $('modebtn');
+  b.classList.toggle('frame', openMode === 'frame');
+  $('modelbl').textContent = openMode === 'frame' ? 'Direct Frame' : 'Direct Tab';
+}
+syncModeBtn();
+$('modebtn').onclick = function () {
+  openMode = openMode === 'tab' ? 'frame' : 'tab';
+  try { localStorage.setItem(MODE_KEY, openMode); } catch (e) {}
+  syncModeBtn();
+  toast(openMode === 'tab' ? 'Direct Tab mode: sites open straight in a real browser tab.' : 'Direct Frame mode: sites load directly in an iframe (no proxy).');
+};
+
+/* ---------- tabs ---------- */
+var TABS = [], cur = null, nid = 0;
+function tabTitle(t) {
+  if (t.page === 'ntp') return 'New Tab';
+  if (t.page === 'ext') return 'Extensions';
+  if (t.page === 'direct') {
+    var s = siteOf(t.url);
+    return (s && s.name) || hostOf(t.url) || t.url || 'Direct Tab';
+  }
+  return t.title || hostOf(t.url) || t.url || 'Loading…';
+}
+function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
+function siteOf(url) {
+  if (!url) return null;
+  for (var k in SITES) {
+    try { if (new URL(url).hostname.replace(/^www\./, '') === new URL(SITES[k].url).hostname.replace(/^www\./, '')) return SITES[k]; } catch (e) {}
+  }
+  return null;
+}
+function drawTabs() {
+  var T = $('tabs'); T.innerHTML = '';
+  TABS.forEach(function (t) {
+    var b = document.createElement('div'); b.className = 'tab' + (t === cur ? ' on' : ''); b.setAttribute('role', 'tab');
+    var s = siteOf(t.url);
+    b.innerHTML = '<span class="fav"' + (s ? ' style="background:' + s.c + '"' : '') + '>' + (t.page === 'ext' ? '🧩' : s ? s.l : (t.url ? hostOf(t.url).charAt(0).toUpperCase() : '🌱')) + '</span><span class="tt"></span><span class="x" title="Close tab">×</span>';
+    b.querySelector('.tt').textContent = tabTitle(t);
+    b.onclick = function (e) { if (e.target.classList.contains('x')) { closeTab(t); return; } show(t); };
+    T.appendChild(b);
+  });
+  var n = document.createElement('button'); n.id = 'newt'; n.title = 'New tab'; n.textContent = '+'; n.onclick = function () { show(newTab()); $('addr').focus(); }; T.appendChild(n);
+  document.title = cur ? tabTitle(cur) + ' — Sprout Direct' : 'Sprout Direct';
+}
+function newTab(url) {
+  var t = { id: ++nid, url: '', title: '', page: url ? null : 'ntp', frame: null, el: null, fbarHidden: false };
+  TABS.push(t);
+  if (url) navigate(t, url); else drawPage(t);
+  return t;
+}
+function updateFrameBar() {
+  var fb = $('fbar');
+  if (!cur || cur.page || !cur.frame || cur.fbarHidden) { fb.classList.remove('on'); return; }
+  var same = false;
+  try { same = !!(cur.frame.contentWindow && cur.frame.contentWindow.document); } catch (e) { same = false; }
+  if (same) {
+    fb.classList.remove('on');
+    return;
+  }
+  $('fmsg').textContent = 'Direct frame (no proxy). Browser security blocks auto-injecting into cross-origin iframes — open in a real tab & tap your Sprout Bookmarklet, or install the Userscript.';
+  fb.classList.add('on');
+}
+function show(t) {
+  cur = t;
+  TABS.forEach(function (x) {
+    if (x.frame) x.frame.classList.toggle('off', x !== t || !!x.page);
+    if (x.el) x.el.classList.toggle('off', x !== t || !x.page);
+  });
+  if (t.page && !t.el) drawPage(t);
+  $('addr').value = t.page === 'ext' ? 'herb://extensions' : t.page === 'ntp' ? '' : (t.url || '');
+  $('insp').classList.toggle('on', !!t.inspect);
+  drawTabs();
+  updateFrameBar();
+}
+function closeTab(t) {
+  var i = TABS.indexOf(t); if (i < 0) return;
+  if (t.frame) t.frame.remove();
+  if (t.el) t.el.remove();
+  TABS.splice(i, 1);
+  if (!TABS.length) newTab();
+  if (cur === t) show(TABS[Math.min(i, TABS.length - 1)]); else drawTabs();
+}
+function openDirectWindow(url) {
+  var w = null;
+  try { w = window.open(url, '_blank'); } catch (e) {}
+  return !!w;
+}
+function navigate(t, input, forceMode) {
+  var url = toUrl(input); if (!url) return;
+  if (url === 'herb://extensions') { t.page = 'ext'; t.url = ''; drawPage(t, true); if (t === cur) show(t); return; }
+  var mode = forceMode || openMode;
+  t.url = url; t.title = ''; t.fbarHidden = false;
+  if (mode === 'tab') {
+    if (t.frame) { t.frame.remove(); t.frame = null; }
+    t.page = 'direct';
+    t.opened = openDirectWindow(url);
+    drawPage(t, true);
+    if (t === cur) show(t); else drawTabs();
+    return;
+  }
+  // Direct Frame mode: load directly in iframe, zero proxy
+  t.page = null;
+  if (t.el) { t.el.remove(); t.el = null; }
+  if (!t.frame) {
+    t.frame = document.createElement('iframe');
+    t.frame.setAttribute('allow', 'fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-read; clipboard-write; microphone; camera');
+    t.frame.allowFullscreen = true;
+    t.frame.addEventListener('load', function () { if (t === cur) updateFrameBar(); });
+    $('stage').appendChild(t.frame);
+  }
+  t.frame.src = url;
+  if (t === cur) show(t); else drawTabs();
+}
+$('addr').onkeydown = function (e) { if (e.key !== 'Enter') return; navigate(cur, this.value); this.blur(); };
+$('addr').onfocus = function () { this.select(); };
+$('bk').onclick = function () { try { cur.frame.contentWindow.history.back(); } catch (e) {} };
+$('fw').onclick = function () { try { cur.frame.contentWindow.history.forward(); } catch (e) {} };
+$('rl').onclick = function () {
+  if (!cur) return;
+  if (cur.page === 'direct' && cur.url) { openDirectWindow(cur.url); return; }
+  if (cur.page) { drawPage(cur, true); return; }
+  try { cur.frame.contentWindow.location.reload(); } catch (e) { cur.frame.src = cur.url; }
+};
+$('fs').onclick = function () { var el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen(); };
+$('fpop').onclick = function () { if (cur && cur.url) openDirectWindow(cur.url); };
+$('fbm').onclick = function () { copyBookmarklet(); };
+$('fhide').onclick = function () { if (cur) { cur.fbarHidden = true; updateFrameBar(); } };
+addEventListener('keydown', function (e) {
+  if ((e.metaKey || e.ctrlKey) && e.key === 't') { e.preventDefault(); show(newTab()); $('addr').focus(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'w' && TABS.length > 1) { e.preventDefault(); closeTab(cur); }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'l') { e.preventDefault(); $('addr').focus(); }
+});
+
+/* ---------- Inspect (Eruda): works automatically in same-origin frames, or via Bookmarklet on external tabs ---------- */
+var erudaCode = null;
+function getEruda() {
+  if (erudaCode) return Promise.resolve(erudaCode);
+  var srcs = ['/js/vendor/eruda.js', 'https://cdn.jsdelivr.net/npm/eruda@3/eruda.min.js', 'https://fastly.jsdelivr.net/npm/eruda@3/eruda.min.js', 'https://unpkg.com/eruda@3/eruda.min.js'];
+  return srcs.reduce(function (p, u) { return p.catch(function () { return fetch(u).then(function (r) { if (!r.ok) throw 0; return r.text(); }); }); }, Promise.reject()).then(function (t) { erudaCode = t; return t; });
+}
+function erudaIn(w, showIt) {
+  if (!w) return;
+  if (w.eruda && w.eruda._isInit) { showIt ? w.eruda.show() : w.eruda.hide(); return; }
+  if (!showIt) return;
+  getEruda().then(function (code) { try { w.eval(code); w.eval('eruda.init({tool:["elements","console","network","resources","sources","info"],defaults:{theme:"Dark"}});eruda.show("elements")'); } catch (e) { toast('Inspect couldn’t start on this page.'); } })
+    .catch(function () { toast('Couldn’t download the inspector. Check your connection.'); });
+}
+$('insp').onclick = function () {
+  if (!cur) return;
+  if (!cur.page && cur.frame) {
+    try {
+      var w = cur.frame.contentWindow;
+      if (w && w.document) {
+        cur.inspect = !cur.inspect; this.classList.toggle('on', cur.inspect);
+        erudaIn(w, cur.inspect);
+        return;
+      }
+    } catch (e) {}
+  }
+  // Cross-origin or direct tab: copy a 1-click Inspect (Eruda) bookmarklet
+  var bm = 'javascript:' + encodeURIComponent('(function(){if(window.eruda){window.eruda.show();return}var s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/eruda@3/eruda.min.js";s.onload=function(){eruda.init({defaults:{theme:"Dark"}});eruda.show("elements")};document.head.appendChild(s)})();');
+  copyText(bm, 'Copied Inspect (Eruda) bookmarklet! Paste it into a bookmark or tap it on any direct tab.');
+};
+
+/* ---------- Extensions: shared IndexedDB ("herb-extensions") with Sprout ---------- */
+var DB = null, EXTS = [];
+function idb() { if (DB) return Promise.resolve(DB); return new Promise(function (ok, no) { var r = indexedDB.open('herb-extensions', 1); r.onupgradeneeded = function () { r.result.createObjectStore('ext', { keyPath: 'id' }); }; r.onsuccess = function () { DB = r.result; ok(DB); }; r.onerror = function () { no(r.error); }; }); }
+function tx(mode, fn) { return idb().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction('ext', mode), s = t.objectStore('ext'), out = fn(s); t.oncomplete = function () { ok(out && out.result); }; t.onerror = function () { no(t.error); }; }); }); }
+function saveExt(x) { return tx('readwrite', function (s) { var c = Object.assign({}, x); delete c.urls; return s.put(c); }); }
+function loadExts() { return tx('readonly', function (s) { return s.getAll(); }).then(function (l) { EXTS = (l || []).map(prep); drawExts(); }); }
+function txt(ext, path) { return HerbExt.txt(ext.files, path); }
+function mime(p) { var x = (p.split('.').pop() || '').toLowerCase(); return { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', css: 'text/css', json: 'application/json', html: 'text/html', woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf', mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', mp4: 'video/mp4', webm: 'video/webm' }[x] || 'application/octet-stream'; }
+function prep(ext) {
+  ext.urls = {};
+  Object.keys(ext.files).forEach(function (f) {
+    if (/\.(js|map|md|txt)$/i.test(f) || f === 'manifest.json' || /^_metadata\//.test(f) || ext.files[f].length > 4e6) return;
+    ext.urls[f] = 'data:' + mime(f) + ';base64,' + HerbExt.b64(ext.files[f]);
+  });
+  return ext;
+}
+function iconOf(x) { var ic = x.manifest.icons || {}, best = Object.keys(ic).sort(function (a, b) { return b - a; })[0]; return best && x.urls && x.urls[String(ic[best]).replace(/^\.?\//, '')]; }
+function install(e, storeId) {
+  var old = storeId && EXTS.filter(function (x) { return x.storeId === storeId; })[0];
+  var ext = { id: old ? old.id : 'x' + Date.now().toString(36), manifest: e.manifest, name: e.name, version: e.version, desc: e.desc, files: e.files, enabled: true, storeId: storeId || null };
+  if (!(e.manifest.content_scripts || []).length) toast('Heads up: “' + e.name + '” has no content scripts, so it may not do anything on pages.');
+  return saveExt(ext).then(function () {
+    EXTS = EXTS.filter(function (x) { return x.id !== ext.id; }); EXTS.push(prep(ext));
+    drawExts(); reloadMatching(ext); toast('Added “' + ext.name + '”. Bookmarklet & Userscript updated!'); return ext;
+  }).catch(function (er) { toast('Couldn’t save the extension (storage full?).'); throw er; });
+}
+function reloadMatching(ext) {
+  TABS.forEach(function (t) {
+    if (!t.page && t.url && t.frame && (ext.manifest.content_scripts || []).some(function (c) { return csMatches(c, t.url); })) {
+      try { t.frame.contentWindow.location.reload(); } catch (er) {}
+    }
+  });
+}
+$('exfi').onchange = function () { var f = this.files[0]; this.value = ''; if (!f) return; f.arrayBuffer().then(HerbExt.open).then(function (e) { return install(e); }).catch(function (e) { toast(e.message || 'That file couldn’t be opened.'); }); };
+$('exdi').onchange = function () {
+  var fl = [].slice.call(this.files); this.value = ''; if (!fl.length) return; var out = {};
+  Promise.all(fl.map(function (f) { return f.arrayBuffer().then(function (b) { out[(f.webkitRelativePath || f.name).split('/').slice(1).join('/') || f.name] = new Uint8Array(b); }); }))
+    .then(function () { return install(HerbExt.fromFiles(out)); }).catch(function (e) { toast(e.message || 'That folder couldn’t be read.'); });
+};
+$('exb').onclick = function (e) { e.stopPropagation(); $('ext').classList.toggle('on'); };
+$('exman').onclick = function () { $('ext').classList.remove('on'); openExtPage(); };
+$('excopy').onclick = function () { $('ext').classList.remove('on'); copyBookmarklet(); };
+$('exdl').onclick = function () { $('ext').classList.remove('on'); downloadUserscript(); };
+document.addEventListener('click', function (e) { if (!$('ext').contains(e.target) && e.target !== $('exb')) $('ext').classList.remove('on'); });
+function openExtPage() { var t = TABS.filter(function (x) { return x.page === 'ext'; })[0]; if (!t) { t = { id: ++nid, page: 'ext', url: '', title: '' }; TABS.push(t); } drawPage(t, true); show(t); }
+function sitesText(x) { var m = HerbExt.sites(x.manifest); return m.length ? 'Runs on ' + m.slice(0, 3).join(', ') + (m.length > 3 ? '…' : '') : 'Doesn’t run on any sites'; }
+function toggle(x, on) { x.enabled = on; saveExt(x); drawExts(); reloadMatching(x); }
+function remove(x) { if (!confirm('Remove “' + x.name + '”?')) return; tx('readwrite', function (s) { return s.delete(x.id); }).then(function () { EXTS = EXTS.filter(function (y) { return y !== x; }); drawExts(); reloadMatching(x); }); }
+
+/* ---------- Chrome match patterns + CSS url() fixer ---------- */
+function matchOne(pat, url) {
+  if (pat === '<all_urls>') return /^(https?|file):/.test(url);
+  var m = /^(\*|https?|file):\/\/([^/]*)(\/.*)$/.exec(pat); if (!m) return false;
+  var u; try { u = new URL(url); } catch (e) { return false; }
+  if (m[1] !== '*' && u.protocol !== m[1] + ':') return false; if (m[1] === '*' && !/^https?:$/.test(u.protocol)) return false;
+  var h = m[2]; if (h !== '*') { if (h.indexOf('*.') === 0) { var base = h.slice(2); if (u.hostname !== base && !u.hostname.endsWith('.' + base)) return false; } else if (u.hostname !== h) return false; }
+  var re = new RegExp('^' + m[3].replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$'); return re.test(u.pathname + u.search);
+}
+function globOk(list, url, want) { if (!list || !list.length) return want; return list.some(function (g) { return new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$').test(url); }); }
+function csMatches(c, url) {
+  if (!(c.matches || []).some(function (p) { return matchOne(p, url); })) return false;
+  if ((c.exclude_matches || []).some(function (p) { return matchOne(p, url); })) return false;
+  if (!globOk(c.include_globs, url, true)) return false; if (c.exclude_globs && globOk(c.exclude_globs, url, false)) return false;
+  return true;
+}
+function fixCss(ext, css, base) {
+  return css.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, function (all, q, p) {
+    if (/^(data:|https?:|blob:|#)/.test(p)) return all;
+    var path = p.replace(/^chrome-extension:\/\/[^/]+\//, '').replace(/^\//, ''); if (!/^chrome-extension:/.test(p) && base && p[0] !== '/') path = (base + p).replace(/[^/]+\/\.\.\//g, '').replace(/\.\//g, '');
+    var d = ext.urls[path]; return d ? 'url("' + d + '")' : all;
+  });
+}
+
+/* ---------- Direct Runner Builder: compiles enabled Sprout extensions into a Bookmarklet or auto-running Userscript ---------- */
+function enabledExts(onlyExt) {
+  if (onlyExt) return [onlyExt];
+  return EXTS.filter(function (x) { return x.enabled; });
+}
+function messagesOf(ext) {
+  try { var loc = ext.manifest.default_locale || 'en'; return JSON.parse(txt(ext, '_locales/' + loc + '/messages.json') || txt(ext, '_locales/en/messages.json') || '{}'); } catch (e) { return {}; }
+}
+// Build the shared runtime + extension payload as pure JS (no eval/new Function needed at runtime, so it works even on stricter CSP pages).
+function buildRunnerBody(list, opts) {
+  opts = opts || {};
+  var isUserscript = !!opts.userscript;
+  var withInspect = !!opts.inspect;
+  // Cap per-asset size in bookmarklets so Safari/Chrome bookmark URLs stay snappy
+  var maxAsset = isUserscript ? 4e6 : 250000;
+  var entries = list.map(function (ext) {
+    var urls = {};
+    Object.keys(ext.urls || {}).forEach(function (k) { if (ext.urls[k].length <= maxAsset) urls[k] = ext.urls[k]; });
+    var csArr = (ext.manifest.content_scripts || []).map(function (c) {
+      var cssText = (c.css || []).map(function (p) { return fixCss(ext, txt(ext, p), p.replace(/[^/]*$/, '')); }).join('\n');
+      var jsText = (c.js || []).map(function (p) { return txt(ext, p); }).join('\n;\n');
+      // Verify the JS parses cleanly inside a function wrapper; if not, keep it safe so one broken script can't break the whole bundle
+      var fnStr = 'null';
+      if (jsText.trim()) {
+        try {
+          new Function('chrome', 'browser', jsText);
+          fnStr = 'function(chrome,browser){\n' + jsText + '\n}';
+        } catch (e) {
+          fnStr = 'function(){console.error(' + JSON.stringify('[Sprout Direct] Syntax error in ' + ext.name + ': ' + e.message) + ')}';
+        }
+      }
+      return '{matches:' + JSON.stringify(c.matches || []) +
+        ',exclude_matches:' + JSON.stringify(c.exclude_matches || []) +
+        ',include_globs:' + JSON.stringify(c.include_globs || []) +
+        ',exclude_globs:' + JSON.stringify(c.exclude_globs || []) +
+        ',run_at:' + JSON.stringify(c.run_at || 'document_idle') +
+        ',css:' + JSON.stringify(cssText) +
+        ',run:' + fnStr + '}';
+    });
+    return '{id:' + JSON.stringify(ext.id) +
+      ',name:' + JSON.stringify(ext.name) +
+      ',manifest:' + JSON.stringify(ext.manifest) +
+      ',urls:' + JSON.stringify(urls) +
+      ',msgs:' + JSON.stringify(messagesOf(ext)) +
+      ',cs:[' + csArr.join(',') + ']}';
+  });
+
+  var code = '(function(){\n' +
+    'var URL_NOW=location.href;\n' +
+    'function matchOne(p,u){if(p==="<all_urls>")return/^(https?|file):/.test(u);var m=/^(\\*|https?|file):\\/\\/([^/]*)(\\/.*)$/.exec(p);if(!m)return false;var o;try{o=new URL(u)}catch(e){return false}if(m[1]!=="*"&&o.protocol!==m[1]+":")return false;if(m[1]==="*"&&!/^https?:$/.test(o.protocol))return false;var h=m[2];if(h!=="*"){if(h.indexOf("*.")===0){var b=h.slice(2);if(o.hostname!==b&&!o.hostname.endsWith("."+b))return false}else if(o.hostname!==h)return false}return new RegExp("^"+m[3].replace(/[.+?^${}()|[\\]\\\\]/g,"\\\\$&").replace(/\\*/g,".*")+"$").test(o.pathname+o.search)}\n' +
+    'function globOk(l,u,w){if(!l||!l.length)return w;return l.some(function(g){return new RegExp("^"+g.replace(/[.+^${}()|[\\]\\\\]/g,"\\\\$&").replace(/\\*/g,".*").replace(/\\?/g,".")+"$").test(u)})}\n' +
+    'function csOk(c,u){if(!(c.matches||[]).some(function(p){return matchOne(p,u)}))return false;if((c.exclude_matches||[]).some(function(p){return matchOne(p,u)}))return false;if(!globOk(c.include_globs,u,true))return false;if(c.exclude_globs&&globOk(c.exclude_globs,u,false))return false;return true}\n' +
+    'function mkShim(x){var K="__herbext_"+x.id,U=x.urls,M=x.msgs,MAN=x.manifest,ID=x.id,lis=[];' +
+      'function rd(){try{return JSON.parse(localStorage.getItem(K)||"{}")}catch(e){return{}}}' +
+      'function wr(o){try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}}' +
+      'function area(){return{get:function(k,cb){var o=rd(),r={};if(k==null)r=o;else if(typeof k==="string")r[k]=o[k];else if(Array.isArray(k))k.forEach(function(y){if(y in o)r[y]=o[y]});else Object.keys(k).forEach(function(y){r[y]=y in o?o[y]:k[y]});cb&&setTimeout(function(){cb(r)});return Promise.resolve(r)},' +
+      'set:function(v,cb){var o=rd(),ch={};Object.keys(v).forEach(function(y){ch[y]={oldValue:o[y],newValue:v[y]};o[y]=v[y]});wr(o);lis.forEach(function(f){try{f(ch,"local")}catch(e){}});cb&&setTimeout(cb);return Promise.resolve()},' +
+      'remove:function(k,cb){var o=rd();[].concat(k).forEach(function(y){delete o[y]});wr(o);cb&&setTimeout(cb);return Promise.resolve()},clear:function(cb){wr({});cb&&setTimeout(cb);return Promise.resolve()}}}' +
+      'var ev=function(){return{addListener:function(){},removeListener:function(){},hasListener:function(){return false}}};' +
+      'var c={runtime:{id:ID,getURL:function(p){p=String(p).replace(/^\\.?\\//,"");return U[p]||p},getManifest:function(){return MAN},sendMessage:function(){var cb=[].slice.call(arguments).pop();if(typeof cb==="function")setTimeout(function(){cb()});return Promise.resolve()},onMessage:ev(),onConnect:ev(),onInstalled:ev(),connect:function(){return{postMessage:function(){},onMessage:ev(),onDisconnect:ev(),disconnect:function(){}}},lastError:undefined},' +
+      'storage:{local:area(),sync:area(),session:area(),onChanged:{addListener:function(f){lis.push(f)},removeListener:function(){}}},' +
+      'i18n:{getMessage:function(k){var y=Object.keys(M).filter(function(z){return z.toLowerCase()===String(k).toLowerCase()})[0];return y?M[y].message:""},getUILanguage:function(){return navigator.language}},extension:{getURL:function(p){return c.runtime.getURL(p)}}};' +
+      'return c}\n' +
+    'function addCss(id,css){if(!css)return;try{if(typeof GM_addStyle==="function"){GM_addStyle(css);return}}catch(e){}var s=document.createElement("style");s.setAttribute("data-herb-ext",id);s.textContent=css;(document.head||document.documentElement).appendChild(s)}\n' +
+    'var EXTS=[' + entries.join(',\n') + '];\n' +
+    'function execCS(x,c){var sh=(window.__herbExt=window.__herbExt||{})[x.id]||(window.__herbExt[x.id]=mkShim(x));if(c.css)addCss(x.id,c.css);if(c.run){try{c.run.call(window,sh,sh)}catch(e){console.error("[Sprout Direct: "+x.name+"]",e)}}}\n';
+
+  if (isUserscript) {
+    code += 'function runStage(st){EXTS.forEach(function(x){x.cs.forEach(function(c){if(c.run_at===st&&csOk(c,URL_NOW))execCS(x,c)})})}\n' +
+      'runStage("document_start");\n' +
+      'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){runStage("document_end")},{once:true});else runStage("document_end");\n' +
+      'if(document.readyState==="complete")runStage("document_idle");else window.addEventListener("load",function(){runStage("document_idle")},{once:true});\n';
+  } else {
+    code += 'var ran=[];EXTS.forEach(function(x){var hit=false;x.cs.forEach(function(c){if(csOk(c,URL_NOW)){hit=true;execCS(x,c)}});if(hit)ran.push(x.name)});\n';
+    if (withInspect) {
+      code += 'if(window.eruda){window.eruda.show()}else{var es=document.createElement("script");es.src="https://cdn.jsdelivr.net/npm/eruda@3/eruda.min.js";es.onload=function(){eruda.init({defaults:{theme:"Dark"}});eruda.show("elements")};(document.head||document.documentElement).appendChild(es)}\n';
+    }
+    code += 'var n=document.createElement("div");n.textContent=ran.length?"🌱 Sprout Direct: ran "+ran.join(", "):"🌱 Sprout Direct: no enabled extensions matched this site.";' +
+      'n.style.cssText="position:fixed;right:14px;bottom:14px;z-index:2147483647;background:#181a1f;color:#e8eaed;border:1px solid #34d399;padding:9px 14px;border-radius:10px;font:600 12.5px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45)";' +
+      '(document.body||document.documentElement).appendChild(n);setTimeout(function(){n.remove()},3200);\n';
+  }
+  code += '})();';
+  return code;
+}
+
+function buildBookmarklet(onlyExt) {
+  var list = enabledExts(onlyExt);
+  return 'javascript:' + encodeURIComponent(buildRunnerBody(list, { userscript: false, inspect: !onlyExt && includeInspect }));
+}
+
+function buildUserscript(onlyExt) {
+  var list = enabledExts(onlyExt);
+  var matches = [];
+  list.forEach(function (x) {
+    (x.manifest.content_scripts || []).forEach(function (c) {
+      (c.matches || []).forEach(function (m) {
+        var norm = m === '<all_urls>' ? '*://*/*' : m;
+        if (matches.indexOf(norm) < 0) matches.push(norm);
+      });
+    });
+  });
+  if (!matches.length) matches.push('*://*/*');
+  var header = [
+    '// ==UserScript==',
+    '// @name         ' + (onlyExt ? 'Sprout Direct — ' + onlyExt.name : 'Sprout Direct Extensions'),
+    '// @namespace    https://herb.direct/',
+    '// @version      1.0.' + Math.floor(Date.now() / 1000),
+    '// @description  Runs your installed Sprout extensions directly on matching websites (no proxy).',
+    matches.map(function (m) { return '// @match        ' + m; }).join('\n'),
+    '// @run-at       document-start',
+    '// @grant        GM_addStyle',
+    '// ==/UserScript==',
+    '',
+  ].join('\n');
+  return header + buildRunnerBody(list, { userscript: true });
+}
+
+function fmtSize(n) { return n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB'; }
+function copyText(str, okMsg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(str).then(function () { toast(okMsg); }, function () { fallbackCopy(str, okMsg); });
+  } else fallbackCopy(str, okMsg);
+}
+function fallbackCopy(str, okMsg) {
+  var ta = document.createElement('textarea'); ta.value = str; ta.style.cssText = 'position:fixed;opacity:0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); toast(okMsg); } catch (e) { prompt('Copy this code:', str); }
+  ta.remove();
+}
+function copyBookmarklet(onlyExt) {
+  var list = enabledExts(onlyExt);
+  if (!list.length && !includeInspect) return toast('Add or turn on an extension first.');
+  var bm = buildBookmarklet(onlyExt);
+  copyText(bm, 'Copied ' + (onlyExt ? '“' + onlyExt.name + '” ' : 'Sprout Direct ') + 'bookmarklet (' + fmtSize(bm.length) + ')!');
+}
+function downloadUserscript(onlyExt) {
+  var list = enabledExts(onlyExt);
+  if (!list.length) return toast('Add or turn on an extension first.');
+  var us = buildUserscript(onlyExt);
+  var blob = new Blob([us], { type: 'text/javascript;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = onlyExt ? ('sprout-' + onlyExt.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.user.js') : 'sprout-extensions.user.js';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  toast('Downloaded ' + a.download + ' — install in Tampermonkey, Violentmonkey, or Safari Userscripts.');
+}
+
+/* ---------- Runner widget HTML (used on New Tab, Direct Tab card, and Extensions page) ---------- */
+function mountRunner(container) {
+  var enabled = EXTS.filter(function (x) { return x.enabled; });
+  var bm = (enabled.length || includeInspect) ? buildBookmarklet() : '';
+  var box = document.createElement('div'); box.className = 'runner';
+  box.innerHTML =
+    '<h3>⚡ Run Extensions on Direct Tabs</h3>' +
+    '<p>Because sites open <b>directly</b> (no proxy), browser security won’t let one tab reach into another. Drag the bookmarklet below to your bookmarks bar to run your enabled extensions with 1 click on any real tab, or install the Userscript so they run automatically.</p>' +
+    '<div class="rrow">' +
+      '<a class="bmbtn" id="rbm" href="#" title="Drag me to your bookmarks bar">🌱 Sprout Extensions</a>' +
+      '<button class="rbtn pri" id="rcopy">Copy Bookmarklet</button>' +
+      '<button class="rbtn" id="rus">Download Userscript (.user.js)</button>' +
+      '<button class="rbtn" id="rcus">Copy Userscript</button>' +
+    '</div>' +
+    '<div class="rmeta">' +
+      '<span id="rstat"></span>' +
+      '<label><input type="checkbox" id="rinsp"> Include Inspect (Eruda) in bookmarklet</label>' +
+    '</div>';
+  var a = box.querySelector('#rbm');
+  if (bm) {
+    a.href = bm;
+    a.onclick = function (e) { e.preventDefault(); toast('Drag this button to your bookmarks bar (or click Copy Bookmarklet for iPad/Safari).'); };
+  } else {
+    a.style.opacity = '.55';
+    a.onclick = function (e) { e.preventDefault(); toast('Add or turn on an extension first.'); };
+  }
+  box.querySelector('#rcopy').onclick = function () { copyBookmarklet(); };
+  box.querySelector('#rus').onclick = function () { downloadUserscript(); };
+  box.querySelector('#rcus').onclick = function () {
+    if (!enabled.length) return toast('Add or turn on an extension first.');
+    copyText(buildUserscript(), 'Copied Userscript (.user.js)!');
+  };
+  var cb = box.querySelector('#rinsp'); cb.checked = includeInspect;
+  cb.onchange = function () {
+    includeInspect = cb.checked;
+    try { localStorage.setItem('herb.sproutDirect.inspect', includeInspect ? '1' : '0'); } catch (e) {}
+    refreshPages();
+  };
+  box.querySelector('#rstat').textContent = enabled.length
+    ? enabled.length + ' extension' + (enabled.length === 1 ? '' : 's') + ' bundled · Bookmarklet ' + fmtSize(bm.length) + (bm.length > 60000 ? ' (large — consider Userscript or per-extension bookmarklet)' : '')
+    : '0 enabled extensions yet — open Extensions (🧩) to add one.';
+  container.appendChild(box);
+}
+
+/* ---------- built-in pages: New Tab, Direct Launch Card, Extensions ---------- */
+function drawPage(t, again) {
+  if (t.el && !again) return;
+  if (t.el) t.el.remove();
+  var el = document.createElement('div'); el.className = 'page' + (t === cur ? '' : ' off'); t.el = el; $('stage').appendChild(el);
+  if (t.page === 'ntp') {
+    el.innerHTML = '<div class="ntp"><h1>🌱 <span>Sprout Direct</span></h1><div class="badge">No Proxy · Direct Open</div>' +
+      '<p class="hint">Opens websites directly with zero proxy lag. Your Sprout extensions run natively in real tabs via the 1-click Bookmarklet or auto-running Userscript.</p>' +
+      '<input placeholder="Search the web or type an address (opens directly)" spellcheck="false" autocapitalize="none"><div class="tiles"></div></div>';
+    var inp = el.querySelector('input'); inp.onkeydown = function (e) { if (e.key === 'Enter' && this.value.trim()) navigate(t, this.value); };
+    Object.keys(SITES).forEach(function (k) {
+      var s = SITES[k], b = document.createElement('button'); b.className = 'tile';
+      b.innerHTML = '<i style="background:' + s.c + '">' + s.l + '</i><span></span>'; b.lastChild.textContent = s.name;
+      b.onclick = function () { navigate(t, s.url); };
+      el.querySelector('.tiles').appendChild(b);
+    });
+    mountRunner(el.querySelector('.ntp'));
+    if (t === cur) setTimeout(function () { inp.focus(); }, 50);
+  } else if (t.page === 'direct') {
+    var s = siteOf(t.url), host = hostOf(t.url) || t.url;
+    var matched = EXTS.filter(function (x) { return x.enabled && (x.manifest.content_scripts || []).some(function (c) { return csMatches(c, t.url); }); });
+    el.innerHTML = '<div class="dwrap"><div class="dcard">' +
+      '<div class="dhead"><div class="dico"' + (s ? ' style="background:' + s.c + '"' : '') + '>' + esc(s ? s.l : host.charAt(0).toUpperCase() || '🌐') + '</div><div><h2>' + esc(s ? s.name : host) + '</h2><div class="durl">' + esc(t.url) + '</div></div></div>' +
+      '<div style="color:#c4c7cc;font-size:13px;line-height:1.5">' + (t.opened ? 'Opened directly in a new browser tab (no proxy).' : 'Your browser blocked the automatic popup — click <b>Open Directly ↗</b> below.') + '</div>' +
+      '<div class="mchips">' + (matched.length
+        ? matched.map(function (x) { return '<span class="mchip">🧩 ' + esc(x.name) + '</span>'; }).join('')
+        : '<span class="mchip none">No enabled extensions match this URL</span>') + '</div>' +
+      '<div class="dacts"><button class="open" id="dopen">Open Directly ↗</button><button id="dframe">Try Direct Frame</button><button id="dext">Manage Extensions</button></div>' +
+      '</div></div>';
+    el.querySelector('#dopen').onclick = function () { t.opened = openDirectWindow(t.url); if (t.opened) toast('Opened directly in a new tab.'); };
+    el.querySelector('#dframe').onclick = function () { navigate(t, t.url, 'frame'); };
+    el.querySelector('#dext').onclick = function () { openExtPage(); };
+    mountRunner(el.querySelector('.dwrap'));
+  } else if (t.page === 'ext') drawExtPage(t);
+}
+function refreshPages() {
+  TABS.forEach(function (t) { if (t.page && t.el) drawPage(t, true); });
+}
+
+/* ---------- Extensions UI + Herb App Store extensions ---------- */
+function drawExts() {
+  var L = $('exl'); L.innerHTML = EXTS.length ? '' : '<div class="er" style="color:#9aa0a6">No extensions yet.</div>';
+  EXTS.forEach(function (x) {
+    var r = document.createElement('div'), src = iconOf(x); r.className = 'er';
+    r.innerHTML = (src ? '<img class="ei" alt="">' : '<span class="ei">🧩</span>') + '<span class="et"></span><button class="sw' + (x.enabled ? ' on' : '') + '" title="On / off"></button>';
+    if (src) r.querySelector('img').src = src; r.querySelector('.et').textContent = x.name;
+    r.querySelector('.sw').onclick = function (e) { e.stopPropagation(); toggle(x, !x.enabled); };
+    L.appendChild(r);
+  });
+  var n = EXTS.filter(function (x) { return x.enabled; }).length;
+  $('exn').textContent = n; $('exn').style.display = n ? 'flex' : 'none';
+  refreshPages();
+}
+var STORE = 'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/store/', storeList = null;
+function loadStore() {
+  return fetch(STORE + 'apps.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (o) {
+    storeList = Object.keys(o || {}).map(function (k) { return Object.assign({ id: k }, o[k]); }).filter(function (a) { return a.kind === 'ext'; }).sort(function (a, b) { return (b.approvedAt || b.at || 0) - (a.approvedAt || a.at || 0); });
+  }).catch(function () { storeList = 'err'; });
+}
+function storeInstall(a, btn) {
+  btn.disabled = true; btn.textContent = 'Installing…';
+  fetch(STORE + 'files/' + encodeURIComponent(a.id) + '.json', { cache: 'no-store' }).then(function (r) { return r.json(); })
+    .then(function (b64) { if (typeof b64 !== 'string') throw new Error('That extension’s file is missing.'); return HerbExt.open(HerbExt.unb64(b64).buffer); })
+    .then(function (e) { return install(e, a.id); })
+    .catch(function (e) { toast(e.message || 'Couldn’t install it.'); btn.disabled = false; btn.textContent = 'Add to Sprout Direct'; });
+}
+function drawExtPage(t) {
+  var el = t.el; if (!el) return;
+  el.innerHTML = '<div class="xp"><h1>Extensions (Sprout Direct)</h1><p class="sub">Shared with Sprout. Add Chrome extensions (.zip, .crx, or unpacked folder) or install from the Herb App Store, then run them on direct tabs with the Bookmarklet or Userscript below.</p>' +
+    '<div class="xbtns"><button id="xzip">Add .zip or .crx</button><button id="xdir">Load unpacked folder</button></div>' +
+    '<div id="xrun"></div>' +
+    '<h2>Installed</h2><div class="xgrid" id="xmine"></div><h2>From the Herb App Store</h2><p class="sub" id="xsn">Extensions people posted, checked by an admin. Post your own in the Herb App Store (Submit an app → A browser extension).</p><div class="xgrid" id="xstore" style="margin-top:12px"></div></div>';
+  el.querySelector('#xzip').onclick = function () { $('exfi').click(); };
+  el.querySelector('#xdir').onclick = function () { $('exdi').click(); };
+  mountRunner(el.querySelector('#xrun'));
+  var M = el.querySelector('#xmine'); if (!EXTS.length) M.innerHTML = '<div class="none">Nothing yet. Add one above or from the store below.</div>';
+  EXTS.forEach(function (x) {
+    var c = document.createElement('div'), src = iconOf(x); c.className = 'xc';
+    c.innerHTML = '<div class="hd">' + (src ? '<img class="ei" alt="">' : '<span class="ei">🧩</span>') + '<div><b></b><small class="d"></small><small class="s"></small></div></div><div class="act"><button class="rm">Remove</button><button class="bm1" title="Copy a standalone bookmarklet for just this extension">Copy Bookmarklet</button><span class="sp"></span><button class="sw' + (x.enabled ? ' on' : '') + '" title="On / off"></button></div>';
+    if (src) c.querySelector('img').src = src;
+    c.querySelector('b').textContent = x.name + (x.version ? '  ' + x.version : '');
+    c.querySelector('.d').textContent = x.desc || (x.storeId ? 'From the Herb App Store' : 'Added from a file');
+    c.querySelector('.s').textContent = sitesText(x);
+    c.querySelector('.rm').onclick = function () { remove(x); };
+    c.querySelector('.bm1').onclick = function () { copyBookmarklet(x); };
+    c.querySelector('.sw').onclick = function () { toggle(x, !x.enabled); };
+    M.appendChild(c);
+  });
+  var S = el.querySelector('#xstore');
+  if (storeList === null) { S.innerHTML = '<div class="none">Loading…</div>'; loadStore().then(function () { if (t.el === el) drawExtPage(t); }); return; }
+  if (storeList === 'err') { S.innerHTML = '<div class="none">Couldn’t reach the store.</div>'; return; }
+  if (!storeList.length) { S.innerHTML = '<div class="none">No extensions in the store yet. Be the first!</div>'; return; }
+  storeList.forEach(function (a) {
+    var c = document.createElement('div'), have = EXTS.some(function (x) { return x.storeId === a.id; }); c.className = 'xc';
+    c.innerHTML = '<div class="hd"><span class="ei"></span><div><b></b><small class="d"></small><small class="s"></small></div></div><div class="act"><span class="sp"></span><button class="inst"></button></div>';
+    var ei = c.querySelector('.ei'); if (a.icon && window.HerbIcons && HerbIcons.parse && HerbIcons.parse(a.icon)) { ei.innerHTML = HerbIcons.app({ id: 'e' + a.id, title: a.title, icon: 'puzzle', iconStr: a.icon }, 40); ei.style.background = 'none'; } else ei.textContent = '🧩';
+    c.querySelector('b').textContent = a.title; c.querySelector('.d').textContent = a.desc || ''; c.querySelector('.s').textContent = 'by ' + (a.byName || 'someone');
+    var b = c.querySelector('.inst'); b.textContent = have ? 'Added' : 'Add to Sprout Direct'; b.disabled = have; b.onclick = function () { storeInstall(a, b); };
+    S.appendChild(c);
+  });
+}
+
+/* ---------- Same-origin Direct Frame auto-injection (works automatically on Herb pages / same-origin sites) ---------- */
+function shimCode(ext) {
+  var m = messagesOf(ext);
+  return '(function(){var U=' + JSON.stringify(ext.urls) + ',M=' + JSON.stringify(m) + ',MAN=' + JSON.stringify(ext.manifest) + ',ID=' + JSON.stringify(ext.id) + ',K="__herbext_"+ID;' +
+    'function rd(){try{return JSON.parse(localStorage.getItem(K)||"{}")}catch(e){return{}}}function wr(o){try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}}' +
+    'var lis=[];function area(){return{get:function(k,cb){var o=rd(),r={};if(k==null)r=o;else if(typeof k==="string")r[k]=o[k];else if(Array.isArray(k))k.forEach(function(x){if(x in o)r[x]=o[x]});else Object.keys(k).forEach(function(x){r[x]=x in o?o[x]:k[x]});cb&&setTimeout(function(){cb(r)});return Promise.resolve(r)},' +
+    'set:function(v,cb){var o=rd(),ch={};Object.keys(v).forEach(function(x){ch[x]={oldValue:o[x],newValue:v[x]};o[x]=v[x]});wr(o);lis.forEach(function(f){try{f(ch,"local")}catch(e){}});cb&&setTimeout(cb);return Promise.resolve()},' +
+    'remove:function(k,cb){var o=rd();[].concat(k).forEach(function(x){delete o[x]});wr(o);cb&&setTimeout(cb);return Promise.resolve()},clear:function(cb){wr({});cb&&setTimeout(cb);return Promise.resolve()}}}' +
+    'var ev=function(){return{addListener:function(){},removeListener:function(){},hasListener:function(){return false}}};' +
+    'var c={runtime:{id:ID,getURL:function(p){p=String(p).replace(/^\\.?\\//,"");return U[p]||p},getManifest:function(){return MAN},sendMessage:function(){var cb=[].slice.call(arguments).pop();if(typeof cb==="function")setTimeout(function(){cb()});return Promise.resolve()},onMessage:ev(),onConnect:ev(),onInstalled:ev(),connect:function(){return{postMessage:function(){},onMessage:ev(),onDisconnect:ev(),disconnect:function(){}}},lastError:undefined},' +
+    'storage:{local:area(),sync:area(),session:area(),onChanged:{addListener:function(f){lis.push(f)},removeListener:function(){}}},' +
+    'i18n:{getMessage:function(k){var x=Object.keys(M).filter(function(y){return y.toLowerCase()===String(k).toLowerCase()})[0];return x?M[x].message:""},getUILanguage:function(){return navigator.language}},extension:{getURL:function(p){return c.runtime.getURL(p)}}};' +
+    '(window.__herbExt=window.__herbExt||{})[ID]=c})();';
+}
+var NATIVE_TEXT = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent').set;
+function addScript(doc, code) { var s = doc.createElement('script'); s.textContent = code; (doc.head || doc.documentElement).appendChild(s); s.remove(); }
+function runStage(stage, doc, url) {
+  EXTS.forEach(function (ext) {
+    if (!ext.enabled) return;
+    (ext.manifest.content_scripts || []).forEach(function (c) {
+      if ((c.run_at || 'document_idle') !== stage || !csMatches(c, url)) return;
+      try {
+        (c.css || []).forEach(function (p) { var st = doc.createElement('style'); st.setAttribute('data-herb-ext', ext.id); NATIVE_TEXT.call(st, fixCss(ext, txt(ext, p), p.replace(/[^/]*$/, ''))); (doc.head || doc.documentElement).appendChild(st); });
+        if ((c.js || []).length) {
+          if (!doc.__herbShim) doc.__herbShim = {};
+          if (!doc.__herbShim[ext.id]) { addScript(doc, shimCode(ext)); doc.__herbShim[ext.id] = 1; }
+          var code = (c.js || []).map(function (p) { return txt(ext, p); }).join('\n;\n');
+          addScript(doc, '(function(chrome,browser){try{\n' + code + '\n}catch(e){console.error("[extension ' + ext.name.replace(/["\\]/g, '') + ']",e)}}).call(window,window.__herbExt[' + JSON.stringify(ext.id) + '],window.__herbExt[' + JSON.stringify(ext.id) + ']);');
+        }
+      } catch (e) { console.warn('extension', ext.name, e); }
+    });
+  });
+}
+var seen = new WeakMap();
+setInterval(function () {
+  TABS.forEach(function (t) {
+    if (t.page || !t.frame) return;
+    var w, d, url;
+    try { w = t.frame.contentWindow; d = w.document; url = w.location.href; } catch (e) { return; }
+    if (!d || !url || !/^https?:/.test(url)) return;
+    var title = d.title || '';
+    if (url !== t.url || title !== t.title) { t.url = url; t.title = title; if (t === cur && document.activeElement !== $('addr')) $('addr').value = url; drawTabs(); }
+    var st = seen.get(d); if (!st) { st = {}; seen.set(d, st); }
+    if (!st.s) { st.s = 1; runStage('document_start', d, url); }
+    if (!st.e && d.readyState !== 'loading') { st.e = 1; runStage('document_end', d, url); }
+    if (!st.i && d.readyState === 'complete') { st.i = 1; runStage('document_idle', d, url); if (t.inspect) erudaIn(w, true); }
+  });
+}, 80);
+
+/* ---------- start: ?site=..., ?url=..., ?page=extensions, or New Tab ---------- */
+(function () {
+  var q = new URLSearchParams(location.search), k = q.get('site'), u = q.get('url');
+  if (q.get('mode') === 'frame') { openMode = 'frame'; syncModeBtn(); }
+  show(newTab(SITES[k] ? SITES[k].url : u || undefined));
+  if (q.get('page') === 'extensions') openExtPage();
+})();
+loadExts().catch(function () { drawExts(); });
+addEventListener('storage', function (e) { if (e.key === 'herb.settings') try { HerbSettings.apply(); } catch (x) {} });
+</script></body></html>
