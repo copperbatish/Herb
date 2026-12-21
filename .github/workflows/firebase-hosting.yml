@@ -1,0 +1,71 @@
+name: Deploy to Firebase Hosting
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'README.md'
+      - 'CONTRIBUTING.md'
+      - 'LICENSE'
+      - 'server/**'
+      - 'ios/**'
+      - 'gas-launcher/**'
+      - 'proxies/**'
+      - 'test/**'
+      - '.github/workflows/cloak-ios.yml'
+      - '.github/workflows/icons.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: firebase-hosting-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Firebase service account secret
+        id: check_secret
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SA" ]; then
+            echo "has_secret=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping Firebase deploy because the FIREBASE_SERVICE_ACCOUNT repository secret is not configured yet."
+          else
+            echo "has_secret=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure Firebase hosting target
+        if: steps.check_secret.outputs.has_secret == 'true'
+        run: |
+          cat > .firebaserc << 'EOF'
+          {
+            "projects": {
+              "default": "copperchat-4cb91"
+            },
+            "targets": {
+              "copperchat-4cb91": {
+                "hosting": {
+                  "herb": [
+                    "cloud-4f3d4"
+                  ]
+                }
+              }
+            }
+          }
+          EOF
+
+      - name: Deploy to Firebase Hosting (cloud-4f3d4)
+        if: steps.check_secret.outputs.has_secret == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          channelId: live
+          projectId: copperchat-4cb91
+          target: herb
