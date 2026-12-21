@@ -63,7 +63,8 @@
       function tryIdx(i) {
         if (i >= list.length) return Promise.resolve({ status: 0 });
         var b = list[i];
-        var h = { 'Content-Type': 'application/json' };
+        var h = {};
+        if (o.body) h['Content-Type'] = 'application/json';
         if (o.token) h.Authorization = 'Bearer ' + o.token;
         if (/\.devtunnels\.ms$/i.test(b)) h['X-Tunnel-Skip-AntiPhishing-Page'] = 'true';
         return fetch(b + '/api/copies/' + p, { method: o.body ? 'POST' : 'GET', headers: h, body: o.body ? JSON.stringify(o.body) : undefined, cache: 'no-store' })
