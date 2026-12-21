@@ -46,10 +46,10 @@ jobs:
           cat > .firebaserc << 'EOF'
           {
             "projects": {
-              "default": "copperchat-4cb91"
+              "default": "cloud-4f3d4"
             },
             "targets": {
-              "copperchat-4cb91": {
+              "cloud-4f3d4": {
                 "hosting": {
                   "herb": [
                     "cloud-4f3d4"
@@ -67,5 +67,5 @@ jobs:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           channelId: live
-          projectId: copperchat-4cb91
+          projectId: cloud-4f3d4
           target: herb
