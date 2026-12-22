@@ -80,11 +80,29 @@
   function tunnelUrl() { var u = get(K_TUNNEL); return QT.test(u || '') ? u : ''; }
   function fetchTunnel() {
     var c = typeof AbortController === 'function' ? new AbortController() : null, t = c && setTimeout(function () { c.abort(); }, 4000);
-    var srcs = CLONE ? [].concat(CLONE.server6 || []) : [TUNNEL_DB];
-    var go = srcs.reduce(function (p, src) { return p.catch(function () { return fetch(src + (CLONE ? (src.indexOf('?') < 0 ? '?' : '&') + 't=' + Math.floor(Date.now() / 60000) : ''), c ? { signal: c.signal, cache: 'no-store' } : { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }); }, Promise.reject());
-    return go.then(function (u) { if (u && typeof u === 'object') u = u.url;
-      if (typeof u === 'string' && QT.test(u)) set(K_TUNNEL, u);
-    }).catch(function () {}).then(function () { if (t) clearTimeout(t); fetchTunnels(); return tunnelUrl(); });   // fetchTunnels runs on the side: it never holds start-up up
+    if (CLONE) {
+      var srcs = [].concat(CLONE.server6 || []);
+      var go = srcs.reduce(function (p, src) { return p.catch(function () { return fetch(src + (src.indexOf('?') < 0 ? '?' : '&') + 't=' + Math.floor(Date.now() / 60000), c ? { signal: c.signal, cache: 'no-store' } : { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }); }, Promise.reject());
+      return go.then(function (u) { if (u && typeof u === 'object') u = u.url;
+        if (typeof u === 'string' && QT.test(u)) set(K_TUNNEL, u);
+      }).catch(function () {}).then(function () { if (t) clearTimeout(t); return tunnelUrl(); });
+    }
+    // Await BOTH live RTDB tunnel pointers (non-Microsoft tunnl.gg + Microsoft Dev Tunnel + legacy quick tunnel)
+    // BEFORE probing so Firebase Hosting (cloud-4f3d4.web.app) auto-connects on the very first check.
+    return Promise.all([
+      fetchDbUrl(TUNNL_DB, K_TUNNL),
+      fetchDbUrl(DEVTUNNEL_DB, K_DEVT),
+      fetchDbUrl(TUNNEL_DB, K_TUNNEL)
+    ]).then(function (res) {
+      if (t) clearTimeout(t);
+      var live = [res[0], res[1]].filter(Boolean);
+      if (live.length) {
+        var cur = tunnelsList().filter(function (x) { return live.indexOf(x) < 0; });
+        set(K_TUNNELS, JSON.stringify(live.concat(cur).slice(0, 6)));
+      }
+      fetchTunnels();   // refresh extra mirrors from /tunnels.json in the background
+      return res[0] || res[1] || res[2] || tunnlUrl() || devtUrl() || tunnelUrl();
+    });
   }
   // A server you picked in Settings is used whenever it answers; if it is down Herb falls back to the fastest working one until it is back.
   function pinned() { var p = get(K_PIN) || ''; return p && H.list().some(function (x) { return x.url === p; }) ? p : ''; }
@@ -103,6 +121,9 @@
     list: function () {
       var seen = {}, out = [];
       function add(url, label) { if (url && !seen[url]) { seen[url] = 1; out.push({ url: url, label: label }); } }
+      // Put live RTDB tunnels (tunnl.gg + Microsoft Dev Tunnel) first so Firebase Hosting connects right away.
+      var tgg = tunnlUrl(); if (tgg) add(tgg.replace(/^https/, 'wss') + STREAM, 'Tunnel (tunnl.gg)');
+      var dvt = devtUrl(); if (dvt) add(dvt.replace(/^https/, 'wss') + STREAM, 'Tunnel (DevTunnel)');
       if (DEFAULTS.primary) add(DEFAULTS.primary, 'Primary');
       DEFAULTS.fallbacks.forEach(function (u, i) { add(u, 'Backup ' + (i + 1)); });
       var tu = tunnelUrl(); if (tu) add(tu.replace(/^https/, 'wss') + STREAM, CLONE ? 'Server 6' : 'Tunnel');

@@ -96,16 +96,38 @@
   // Apps that need the proxy's service worker are framed from the server. Some browsers (Safari, strict privacy settings) block that
   // for pages embedded on another site, so every such window gets an "open in a new tab" shortcut: in its own tab it always works.
   function openChip() {}   // the "Not loading? Open in a new tab" shortcut was removed
-  // Which of Herb's addresses answer from this network? Remembered in localStorage so apiBase() can stay synchronous.
+  // Which of Herb's VM/tunnel addresses answer from this network? Pulls live tunnl.gg + Microsoft Dev Tunnel from Firebase RTDB first.
+  var RTDB_URLS = [
+    ['https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnl/url.json', 'herb.tunnl'],
+    ['https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/devtunnel/url.json', 'herb.devtunnel'],
+    ['https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json', 'herb.tunnel']
+  ];
   function probeApi() {
-    var c = [], seen = {}; function add(u) { u = clean(u); if (u && !seen[u]) { seen[u] = 1; c.push(u); } }
-    try { if (VM_HOST_RE.test(window.top.location.hostname)) add(window.top.location.origin); } catch (e) {}
-    try { if (VM_HOST_RE.test(location.hostname)) add(location.origin); } catch (e) {}
-    add(ls('herb.tunnel')); PAGE_HOSTS.forEach(add); add(DEFAULT_API_URL);
-    return Promise.all(c.map(function (h) {
-      var ac = typeof AbortController === 'function' ? new AbortController() : null, t = ac && setTimeout(function () { ac.abort(); }, 4500);
-      return fetch(h + '/api/cloud/me', { cache: 'no-store', signal: ac ? ac.signal : undefined }).then(function () { return true; }, function () { return false; }).then(function (ok) { if (t) clearTimeout(t); return ok; });
-    })).then(function (oks) { for (var i = 0; i < c.length; i++) if (oks[i]) { ls('herb.apibase', c[i]); return c[i]; } return ''; });
+    var c = [], seen = {};
+    function add(u) {
+      u = clean(u);
+      if (!u || seen[u] || /\.(web\.app|firebaseapp\.com)$/i.test(u.replace(/^https?:\/\//, ''))) return;   // Firebase Hosting has no /api/* backend
+      seen[u] = 1; c.push(u);
+    }
+    return Promise.all(RTDB_URLS.map(function (p) {
+      return fetch(p[0], { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (u) {
+        if (typeof u === 'string' && /^https:\/\/[a-z0-9.-]+$/i.test(u)) { ls(p[1], u); return u; }
+        return '';
+      }).catch(function () { return ''; });
+    })).then(function (live) {
+      try { if (VM_HOST_RE.test(window.top.location.hostname)) add(window.top.location.origin); } catch (e) {}
+      try { if (VM_HOST_RE.test(location.hostname)) add(location.origin); } catch (e) {}
+      live.forEach(add);
+      add(ls('herb.tunnl')); add(ls('herb.devtunnel')); add(ls('herb.tunnel'));
+      try { JSON.parse(ls('herb.tunnels') || '[]').forEach(add); } catch (e) {}
+      PAGE_HOSTS.forEach(add); add(DEFAULT_API_URL);
+      return Promise.all(c.map(function (h) {
+        var ac = typeof AbortController === 'function' ? new AbortController() : null, t = ac && setTimeout(function () { ac.abort(); }, 4500);
+        return fetch(h + '/deployed.json', { cache: 'no-store', headers: { 'X-Tunnel-Skip-AntiPhishing-Page': 'true' }, signal: ac ? ac.signal : undefined })
+          .then(function (r) { return r.ok; }, function () { return false; })
+          .then(function (ok) { if (t) clearTimeout(t); return ok; });
+      })).then(function (oks) { for (var i = 0; i < c.length; i++) if (oks[i]) { ls('herb.apibase', c[i]); return c[i]; } return ''; });
+    });
   }
   function blobFrame(frame, url) {
       fetch(url).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (h) {
@@ -126,7 +148,9 @@
       var o = clean(ls(KEY)); if (o && !/cdn\.jsdelivr\.net/.test(o)) return o;
       if (!single && VM_HOST_RE.test(location.hostname)) return '';
       try { if (VM_HOST_RE.test(window.top.location.hostname)) return window.top.location.origin; } catch (e) {}   // apps inlined into the loader page
-      return clean(ls('herb.apibase')) || DEFAULT_API_URL;
+      var saved = clean(ls('herb.apibase'));
+      if (saved && !/\.(web\.app|firebaseapp\.com)$/i.test(saved.replace(/^https?:\/\//, ''))) return saved;
+      return clean(ls('herb.tunnl')) || clean(ls('herb.devtunnel')) || clean(ls('herb.tunnel')) || DEFAULT_API_URL;
     },
     probeApi: probeApi,
     api: function () { return C.apiBase() + '/api/herb-ai'; },

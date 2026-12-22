@@ -56,15 +56,35 @@
   function smallIcon(d) { return new Promise(function (ok) { if (!d) return ok(''); var im = new Image(); im.onload = function () { try { var c = document.createElement('canvas'); c.width = c.height = 180; var x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 180, 180); x.drawImage(im, 0, 0, 180, 180); ok(c.toDataURL('image/jpeg', .88)); } catch (e) { ok(''); } }; im.onerror = function () { ok(''); }; im.src = d; }); }
   // hand a list of apps [{n, u, i}] to the profile page in Safari, which builds one setup file for all of them
   // Messages and the App Store icons need a copy ID in their link, or they can't sign in. Mint a fresh one for each (from the open link) and put it in the address.
+  function vmApiBase() {
+    var srcs = [
+      'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnl/url.json',
+      'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/devtunnel/url.json',
+      'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json'
+    ];
+    return srcs.reduce(function (p, src) {
+      return p.then(function (found) {
+        if (found) return found;
+        return fetch(src, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (u) { return /^https:\/\/[a-z0-9.-]+$/i.test(u || '') ? u : ''; }).catch(function () { return ''; });
+      });
+    }, Promise.resolve(''));
+  }
   function withCopyId(base, u) {
     base = base || location.origin;
     var full = /^https?:/.test(u) ? u : base + u, m = /\/apps\/(coppermessage|homestore)(\.html)?(\?|$)/.exec(full);
     if (!m || /[?&]c=/.test(full)) return Promise.resolve(full);
     var app = m[1] === 'homestore' ? 'store' : 'messages';
-    return fetch(base + '/api/copies/migrate?app=' + app + (app === 'messages' ? '&via=store' : ''), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
-      if (!j || !j.id) throw 0;
-      return fetch(base + '/api/copies/fork', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: j.id, app: app }) }).then(function (r) { return r.json(); });
-    }).then(function (f) { return f && f.id ? full + (full.indexOf('?') < 0 ? '?' : '&') + 'c=' + encodeURIComponent(f.id) : full; }).catch(function () { return full; });
+    var isStatic = /\.(web\.app|firebaseapp\.com)$/i.test(base.replace(/^https?:\/\//, ''));
+    var apiP = isStatic ? vmApiBase() : Promise.resolve(base);
+    return apiP.then(function (api) {
+      if (!api) return full;
+      var H = { 'X-Tunnel-Skip-AntiPhishing-Page': 'true' };
+      return fetch(api + '/api/copies/migrate?app=' + app + (app === 'messages' ? '&via=store' : ''), { cache: 'no-store', headers: H }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j || !j.id) throw 0;
+        return fetch(api + '/api/copies/fork', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, H), body: JSON.stringify({ id: j.id, app: app }) }).then(function (r) { return r.json(); });
+      }).then(function (f) { return f && f.id ? full + (full.indexOf('?') < 0 ? '?' : '&') + 'c=' + encodeURIComponent(f.id) : full; });
+    }).catch(function () { return full; });
   }
   function installProfile(list) {
     return hostBase().then(function (base) {

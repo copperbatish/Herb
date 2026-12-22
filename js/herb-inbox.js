@@ -10,8 +10,18 @@
     if (base) return Promise.resolve(base);
     var o = ls('cc_relay'); if (/^http:\/\/localhost:\d+$/.test(o || '')) return Promise.resolve((base = o));   // testing only: a server on this computer
     if (VMHOST.test(location.hostname)) return Promise.resolve((base = location.origin));
-    return fetch('https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json', { cache: 'no-store' }).then(function (r) { return r.json(); })
-      .then(function (u) { return /^https:\/\/[a-z0-9.-]+$/i.test(u || '') ? (base = u) : null; }).catch(function () { return null; });
+    var srcs = [
+      'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnl/url.json',
+      'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/devtunnel/url.json',
+      'https://copperchat-4cb91-default-rtdb.firebaseio.com/herb/tunnel/url.json'
+    ];
+    return srcs.reduce(function (p, src) {
+      return p.then(function (found) {
+        if (found) return found;
+        return fetch(src, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (u) { return /^https:\/\/[a-z0-9.-]+$/i.test(u || '') ? (base = u) : null; }).catch(function () { return null; });
+      });
+    }, Promise.resolve(null));
   }
   // a plain banner across the top, until it's dismissed
   function banner(text, from) {
@@ -33,7 +43,7 @@
     if (signedIn || document.hidden) return scheduleG();
     where().then(function (b) {
       if (!b) return; var g = guestId();
-      return fetch(b + '/api/copies/herb/inbox', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ guest: g, since: gsince }), cache: 'no-store' })
+      return fetch(b + '/api/copies/herb/inbox', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tunnel-Skip-AntiPhishing-Page': 'true' }, body: JSON.stringify({ guest: g, since: gsince }), cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
           if (!j || typeof j.last !== 'number') return; gsince = j.last; ls(K + 'g', String(gsince));
           (j.msgs || []).forEach(function (m) { if (m.kind === 'kick') kick(); });   // guests only ever get kicks
@@ -45,7 +55,7 @@
     if (!on || document.hidden) return schedule();
     Promise.all([where(), HerbAuth.token()]).then(function (a) {
       if (!a[0] || !a[1]) return;
-      return fetch(a[0] + '/api/copies/herb/inbox', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a[1] }, body: JSON.stringify({ since: since }), cache: 'no-store' })
+      return fetch(a[0] + '/api/copies/herb/inbox', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a[1], 'X-Tunnel-Skip-AntiPhishing-Page': 'true' }, body: JSON.stringify({ since: since }), cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
           if (!j || typeof j.last !== 'number') return;
           since = j.last; ls(K + (HerbAuth.state().user || {}).uid, String(since));
