@@ -47,33 +47,43 @@
   function tunnlUrl() { var u = get(K_TUNNL); return QT.test(u || '') ? u : ''; }
   function devtUrl() { var u = get(K_DEVT); return QT.test(u || '') ? u : ''; }
   function fetchDbUrl(dbUrl, key) {
-    return fetch(dbUrl, { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
+    var c = typeof AbortController === 'function' ? new AbortController() : null, t = c && setTimeout(function () { c.abort(); }, 3500);
+    return fetch(dbUrl, c ? { cache: 'no-store', signal: c.signal } : { cache: 'no-store' })
+      .then(function (r) { if (t) clearTimeout(t); return r.ok ? r.json() : null; })
       .then(function (u) {
         if (u && typeof u === 'object') u = u.url;
         if (typeof u === 'string' && QT.test(u)) { set(key, u); return u; }
         return '';
-      }).catch(function () { return ''; });
+      }).catch(function () { if (t) clearTimeout(t); return ''; });
   }
-  function fetchTunnels() {
+  function mergeLiveTunnels(tu, du, extra) {
+    var live = [tu, du].filter(Boolean);
+    var cur = (extra || tunnelsList()).filter(function (x) {
+      if (live.indexOf(x) >= 0) return false;
+      // Drop stale previous tunnl.gg / devtunnel URLs once Firebase gives us a fresher one
+      if (tu && /\.tunnl\.gg$/i.test(x)) return false;
+      if (du && /\.devtunnels\.ms$/i.test(x)) return false;
+      return true;
+    });
+    var merged = live.concat(cur).slice(0, 6);
+    if (merged.length) set(K_TUNNELS, JSON.stringify(merged));
+    return merged;
+  }
+  function fetchTunnels(preTu, preDu) {
     if (CLONE) return Promise.resolve();
-    // Grab the live rotating tunnl.gg + daily Dev Tunnel URLs straight from Firebase RTDB (always unblocked).
-    return Promise.all([fetchDbUrl(TUNNL_DB, K_TUNNL), fetchDbUrl(DEVTUNNEL_DB, K_DEVT)]).then(function (res) {
+    var p = (preTu !== undefined || preDu !== undefined)
+      ? Promise.resolve([preTu || '', preDu || ''])
+      : Promise.all([fetchDbUrl(TUNNL_DB, K_TUNNL), fetchDbUrl(DEVTUNNEL_DB, K_DEVT)]);
+    return p.then(function (res) {
       var tu = res[0], du = res[1];
-      var live = [tu, du].filter(Boolean);
-      if (live.length) {
-        var cur = tunnelsList().filter(function (x) { return live.indexOf(x) < 0; });
-        set(K_TUNNELS, JSON.stringify(live.concat(cur).slice(0, 6)));
-      }
+      if (tu || du) mergeLiveTunnels(tu, du);
       var hosts = [tu, du, tunnlUrl(), devtUrl(), tunnelUrl(), 'https://jgs3td33-8080.use.devtunnels.ms'].concat(tunnelsList(), ['https://129-158-194-64.nip.io', 'https://129-158-194-64.sslip.io', 'https://lightspeedspeed.duckdns.org', 'https://leweirdlink.twilightparadox.com']).filter(Boolean);
-      return hosts.reduce(function (p, h) {
-        return p.catch(function () { var c = typeof AbortController === 'function' ? new AbortController() : null, t = c && setTimeout(function () { c.abort(); }, 3500);
+      return hosts.reduce(function (p2, h) {
+        return p2.catch(function () { var c = typeof AbortController === 'function' ? new AbortController() : null, t = c && setTimeout(function () { c.abort(); }, 3500);
           return fetch(h + '/tunnels.json', { cache: 'no-store', signal: c ? c.signal : undefined }).then(function (r) { if (t) clearTimeout(t); if (!r.ok) throw 0; return r.json(); }); });
       }, Promise.reject(0)).then(function (j) {
         var a = ((j && j.urls) || []).filter(function (u) { return QT.test(u); });
-        live.slice().reverse().forEach(function (u) { if (a.indexOf(u) < 0) a.unshift(u); });
-        a = a.slice(0, 6);
-        if (a.length) set(K_TUNNELS, JSON.stringify(a));
+        mergeLiveTunnels(tu || tunnlUrl(), du || devtUrl(), a);
       }).catch(function () {});
     });
   }
@@ -95,12 +105,8 @@
       fetchDbUrl(TUNNEL_DB, K_TUNNEL)
     ]).then(function (res) {
       if (t) clearTimeout(t);
-      var live = [res[0], res[1]].filter(Boolean);
-      if (live.length) {
-        var cur = tunnelsList().filter(function (x) { return live.indexOf(x) < 0; });
-        set(K_TUNNELS, JSON.stringify(live.concat(cur).slice(0, 6)));
-      }
-      fetchTunnels();   // refresh extra mirrors from /tunnels.json in the background
+      if (res[0] || res[1]) mergeLiveTunnels(res[0], res[1]);
+      fetchTunnels(res[0], res[1]);   // refresh extra mirrors from /tunnels.json in the background
       return res[0] || res[1] || res[2] || tunnlUrl() || devtUrl() || tunnelUrl();
     });
   }
